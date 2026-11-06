@@ -1,0 +1,2 @@
+# Prisma migration checksums are byte-sensitive; preserve applied SQL verbatim.
+prisma/migrations/**/migration.sql -text

@@ -1,0 +1,873 @@
+{
+  "executedAt": "2026-11-01T04:28:13.477937+00:00",
+  "environment": {
+    "database": "PostgreSQL 16.15 loopback 5434",
+    "runtimeRole": "skchicken_runtime",
+    "browser": "installed Chrome; desktop and Pixel 7 emulation",
+    "scope": "synthetic local data; production Next.js build; no physical or production certification"
+  },
+  "suites": {
+    "unit": {
+      "passed": 27,
+      "failed": 0,
+      "pending": 0,
+      "startedAt": 1793506374736,
+      "tests": [
+        {
+          "name": "dashboard data minimisation never sends business-wide metrics to drivers",
+          "status": "passed",
+          "durationMs": 4.6865999999999985
+        },
+        {
+          "name": "dashboard data minimisation hides costs and custody from sales",
+          "status": "passed",
+          "durationMs": 1.8067999999999529
+        },
+        {
+          "name": "dashboard data minimisation labels an empty database explicitly",
+          "status": "passed",
+          "durationMs": 0.9576000000000704
+        },
+        {
+          "name": "dashboard data minimisation does not return a snapshot wholesale",
+          "status": "passed",
+          "durationMs": 0.5577999999999292
+        },
+        {
+          "name": "server permission matrix OWNER has dashboard access",
+          "status": "passed",
+          "durationMs": 2.1983999999999924
+        },
+        {
+          "name": "server permission matrix SALES has dashboard access",
+          "status": "passed",
+          "durationMs": 0.23120000000005803
+        },
+        {
+          "name": "server permission matrix DRIVER has dashboard access",
+          "status": "passed",
+          "durationMs": 0.43209999999999127
+        },
+        {
+          "name": "server permission matrix ACCOUNTANT has dashboard access",
+          "status": "passed",
+          "durationMs": 0.3120000000000118
+        },
+        {
+          "name": "server permission matrix SALES cannot view audit",
+          "status": "passed",
+          "durationMs": 0.41440000000000055
+        },
+        {
+          "name": "server permission matrix DRIVER cannot view audit",
+          "status": "passed",
+          "durationMs": 0.27740000000005693
+        },
+        {
+          "name": "server permission matrix ACCOUNTANT cannot view audit",
+          "status": "passed",
+          "durationMs": 0.29369999999994434
+        },
+        {
+          "name": "server permission matrix restricts operational workspaces",
+          "status": "passed",
+          "durationMs": 0.4937999999999647
+        },
+        {
+          "name": "server permission matrix allows owner access to all implemented workspaces",
+          "status": "passed",
+          "durationMs": 0.7451999999999543
+        },
+        {
+          "name": "server permission matrix fails closed for an unknown role",
+          "status": "passed",
+          "durationMs": 0.7208000000000538
+        },
+        {
+          "name": "Trading numerical and permission boundaries requires whole pieces and permits measured thousandths of kg",
+          "status": "passed",
+          "durationMs": 3.0385999999998603
+        },
+        {
+          "name": "Trading numerical and permission boundaries rejects unsupported quantity -1",
+          "status": "passed",
+          "durationMs": 0.54300000000012
+        },
+        {
+          "name": "Trading numerical and permission boundaries rejects unsupported quantity 1e2",
+          "status": "passed",
+          "durationMs": 0.21270000000004075
+        },
+        {
+          "name": "Trading numerical and permission boundaries rejects unsupported quantity Infinity",
+          "status": "passed",
+          "durationMs": 0.17480000000000473
+        },
+        {
+          "name": "Trading numerical and permission boundaries rejects unsupported quantity NaN",
+          "status": "passed",
+          "durationMs": 0.14779999999996107
+        },
+        {
+          "name": "Trading numerical and permission boundaries rejects unsupported quantity 1.0001",
+          "status": "passed",
+          "durationMs": 0.13069999999993342
+        },
+        {
+          "name": "Trading numerical and permission boundaries rejects unsupported rate -0.01",
+          "status": "passed",
+          "durationMs": 0.19409999999993488
+        },
+        {
+          "name": "Trading numerical and permission boundaries rejects unsupported rate 1.001",
+          "status": "passed",
+          "durationMs": 0.15009999999983847
+        },
+        {
+          "name": "Trading numerical and permission boundaries rejects unsupported rate 1e2",
+          "status": "passed",
+          "durationMs": 0.10840000000007421
+        },
+        {
+          "name": "Trading numerical and permission boundaries rounds each provisional line half up using exact decimals",
+          "status": "passed",
+          "durationMs": 0.5210999999999331
+        },
+        {
+          "name": "Trading numerical and permission boundaries uses Kolkata business-day boundaries",
+          "status": "passed",
+          "durationMs": 18.5608000000002
+        },
+        {
+          "name": "Trading numerical and permission boundaries requires a valid retry key and rejects unknown fields",
+          "status": "passed",
+          "durationMs": 4.8396000000000186
+        },
+        {
+          "name": "Trading numerical and permission boundaries fails closed for unknown roles and keeps accountant mutations disabled",
+          "status": "passed",
+          "durationMs": 2.7936999999999443
+        }
+      ]
+    },
+    "integration": {
+      "passed": 16,
+      "failed": 0,
+      "pending": 0,
+      "startedAt": 1793506580486,
+      "tests": [
+        {
+          "name": "PostgreSQL constraints and fixtures connects and has all four seeded roles",
+          "status": "passed",
+          "durationMs": 383.0900999999999
+        },
+        {
+          "name": "PostgreSQL constraints and fixtures stores fixture money and quantities at fixed precision",
+          "status": "passed",
+          "durationMs": 13.144000000000005
+        },
+        {
+          "name": "PostgreSQL constraints and fixtures rejects duplicate audit references and rolls back the transaction",
+          "status": "passed",
+          "durationMs": 62.02980000000002
+        },
+        {
+          "name": "PostgreSQL constraints and fixtures rejects audit updates and deletes at database level",
+          "status": "passed",
+          "durationMs": 158.64640000000009
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT01 masters, customer terms, supplier products and controlled deactivation",
+          "status": "passed",
+          "durationMs": 382.9131
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT02 piece booking, rate locking, owner amendment history and invalid states",
+          "status": "passed",
+          "durationMs": 508.5996
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT03 measured kg, precision, rounding and immutable product units",
+          "status": "passed",
+          "durationMs": 500.80229999999983
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT04 only actual partial receipts increase stock, duplicate protection and purchase history",
+          "status": "passed",
+          "durationMs": 197.4993999999997
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT05 1000 received, 500 reserved/loaded, 480 delivered and 20 physically returned",
+          "status": "passed",
+          "durationMs": 570.7809000000002
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT06 rejected delivery, unresolved custody, shortage resolution and return receipt",
+          "status": "passed",
+          "durationMs": 505.27670000000035
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT07 opening stock, wastage, negative stock prevention and reserved stock protection",
+          "status": "passed",
+          "durationMs": 199.54570000000058
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT08 concurrent reservations, competing dispatches and replay identity",
+          "status": "passed",
+          "durationMs": 549.9179000000004
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT08b multi-order dispatch is atomic when one line exceeds its reservation",
+          "status": "passed",
+          "durationMs": 397.1853000000001
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT06b damaged returns never become available stock",
+          "status": "passed",
+          "durationMs": 332.7453000000005
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT09 role enforcement, own-driver scoping and read-only accountant",
+          "status": "passed",
+          "durationMs": 343.53880000000026
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT10 live dashboard uses correct business-day records and no financial demo totals",
+          "status": "passed",
+          "durationMs": 168.76240000000053
+        }
+      ]
+    },
+    "targeted": {
+      "passed": 33,
+      "failed": 0,
+      "pending": 0,
+      "startedAt": 1793506591262,
+      "tests": [
+        {
+          "name": "HIST-01 live invalid KG is blocked before scan; only failing records are captured",
+          "status": "passed",
+          "durationMs": 1036.0565000000001
+        },
+        {
+          "name": "HIST-02 evidenced KG reduction retains original, conserves quantity/cost and receives return",
+          "status": "passed",
+          "durationMs": 989.5087999999996
+        },
+        {
+          "name": "HIST-03 evidence confirms original 10kg without inventing stock movement",
+          "status": "passed",
+          "durationMs": 642.5099999999998
+        },
+        {
+          "name": "HIST-04 rejected KG correction remains blocked and retains all stock",
+          "status": "passed",
+          "durationMs": 596.4452000000001
+        },
+        {
+          "name": "HIST-05 legacy driver approval detected; independent Owner approval does not duplicate waste",
+          "status": "passed",
+          "durationMs": 659.6917999999996
+        },
+        {
+          "name": "HIST-06 rejected loss restores unresolved custody; verified return reconciles",
+          "status": "passed",
+          "durationMs": 683.9317000000001
+        },
+        {
+          "name": "HIST-07 non-Owner decisions and sensitive reads are denied; immutable DB history",
+          "status": "passed",
+          "durationMs": 1008.0027
+        },
+        {
+          "name": "HIST-08 retry and simultaneous decisions produce exactly one correction",
+          "status": "passed",
+          "durationMs": 2124.938799999999
+        },
+        {
+          "name": "HIST-09 unknown origin cannot become a fixture; proven fixture quarantine blocks billing permanently",
+          "status": "passed",
+          "durationMs": 1538.412400000001
+        },
+        {
+          "name": "HIST-10 original H01/H02 evidence retained and held; unsupported increases rejected",
+          "status": "passed",
+          "durationMs": 594.4403000000002
+        },
+        {
+          "name": "HIST-11 valid KG remains unflagged and invoice gate returns authoritative quantity",
+          "status": "passed",
+          "durationMs": 339.8848999999991
+        },
+        {
+          "name": "HIST-12 corrected reports use net ledger; DB rejects unsupported and duplicate corrections",
+          "status": "passed",
+          "durationMs": 997.7224999999999
+        },
+        {
+          "name": "AUD-01 driver-reported loss remains open until Owner verification",
+          "status": "passed",
+          "durationMs": 709.4266
+        },
+        {
+          "name": "AUD-02 a pre-existing draft cannot reopen a completed trip",
+          "status": "passed",
+          "durationMs": 475.8872000000001
+        },
+        {
+          "name": "AUD-03 kg delivery rejects conflicting actual measured weight",
+          "status": "passed",
+          "durationMs": 261.32040000000006
+        },
+        {
+          "name": "AUD-04 product deactivation protects an unreceived purchase",
+          "status": "passed",
+          "durationMs": 95.4706000000001
+        },
+        {
+          "name": "AUD-05 partial receipt costs reconcile to inventory value before stock leaves",
+          "status": "passed",
+          "durationMs": 171.01020000000017
+        },
+        {
+          "name": "AUD-06 draft dispatch cancellation retains the mandatory reason",
+          "status": "passed",
+          "durationMs": 223.0645000000004
+        },
+        {
+          "name": "AUD-07 database rejects a stock movement whose lot belongs to another product",
+          "status": "passed",
+          "durationMs": 166.60519999999997
+        },
+        {
+          "name": "AUD-08 source lot unit cost cannot silently mutate after receipt",
+          "status": "passed",
+          "durationMs": 98.82960000000003
+        },
+        {
+          "name": "AUD-09 rate search excludes nonmatching customers/products",
+          "status": "passed",
+          "durationMs": 89.28510000000006
+        },
+        {
+          "name": "AUD-10 concurrent duplicate delivery has exactly one outcome and stable retry",
+          "status": "passed",
+          "durationMs": 508.4779999999996
+        },
+        {
+          "name": "AUD-11 FIFO costs and returned lot cost remain traceable",
+          "status": "passed",
+          "durationMs": 494.2610000000004
+        },
+        {
+          "name": "AUD-12 multiple lots cannot evade quantity conservation or immutable outcomes",
+          "status": "passed",
+          "durationMs": 366.51810000000023
+        },
+        {
+          "name": "REM-01 driver cannot approve loss; Owner approval posts exactly once",
+          "status": "passed",
+          "durationMs": 790.3248999999996
+        },
+        {
+          "name": "REM-02 conflicting KG receipt and load measurements are rejected",
+          "status": "passed",
+          "durationMs": 271.85689999999977
+        },
+        {
+          "name": "REM-03 receipt paise residual survives dispatch, delivery and return",
+          "status": "passed",
+          "durationMs": 502.16780000000017
+        },
+        {
+          "name": "REM-04 runtime cannot bypass guards with admin, DDL, truncate or cost privileges",
+          "status": "passed",
+          "durationMs": 15.760000000000218
+        },
+        {
+          "name": "REM-05 movement and delivery searches filter by transaction reference",
+          "status": "passed",
+          "durationMs": 359.07760000000053
+        },
+        {
+          "name": "REM-06 cancellation evidence retains actor/time and posted source lines cannot change",
+          "status": "passed",
+          "durationMs": 946.6702999999998
+        },
+        {
+          "name": "REM-07 catalog includes more than 1000 active products without truncation",
+          "status": "passed",
+          "durationMs": 576.6923999999999
+        },
+        {
+          "name": "REM-08 all KG database guards reject conflicting secondary measurements",
+          "status": "passed",
+          "durationMs": 936.1954000000005
+        },
+        {
+          "name": "REM-09 direct database reservations and movements cannot consume reserved stock",
+          "status": "passed",
+          "durationMs": 502.7703999999994
+        }
+      ]
+    },
+    "browser": {
+      "passed": 38,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "startedAt": "2026-11-01T04:23:06.511Z",
+      "durationMs": 195111.543,
+      "tests": [
+        {
+          "name": "AUD-UI-01 all owner screens render and recover from a failed request",
+          "project": "desktop",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 22223
+            }
+          ]
+        },
+        {
+          "name": "AUD-SEC-01 cookies, role escalation, validation, session expiry and logout revocation",
+          "project": "desktop",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 3612
+            }
+          ]
+        },
+        {
+          "name": "AUD-SEC-02 login throttles repeated invalid passwords",
+          "project": "desktop",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 1172
+            }
+          ]
+        },
+        {
+          "name": "AUD-UI-02 device storage failure is shown as a recoverable draft error",
+          "project": "desktop",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 4060
+            }
+          ]
+        },
+        {
+          "name": "REM-UI-01 successful server save remains successful when draft cleanup fails",
+          "project": "desktop",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 3567
+            }
+          ]
+        },
+        {
+          "name": "AUD-UI-01 all owner screens render and recover from a failed request",
+          "project": "mobile",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 30878
+            }
+          ]
+        },
+        {
+          "name": "AUD-SEC-01 cookies, role escalation, validation, session expiry and logout revocation",
+          "project": "mobile",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 3611
+            }
+          ]
+        },
+        {
+          "name": "AUD-SEC-02 login throttles repeated invalid passwords",
+          "project": "mobile",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 1008
+            }
+          ]
+        },
+        {
+          "name": "AUD-UI-02 device storage failure is shown as a recoverable draft error",
+          "project": "mobile",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 3648
+            }
+          ]
+        },
+        {
+          "name": "REM-UI-01 successful server save remains successful when draft cleanup fails",
+          "project": "mobile",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 3529
+            }
+          ]
+        },
+        {
+          "name": "anonymous routes reject unauthenticated access",
+          "project": "desktop",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 1131
+            }
+          ]
+        },
+        {
+          "name": "owner sign in, authorisation and sign out",
+          "project": "desktop",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 2279
+            }
+          ]
+        },
+        {
+          "name": "sales sign in, authorisation and sign out",
+          "project": "desktop",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 2970
+            }
+          ]
+        },
+        {
+          "name": "driver sign in, authorisation and sign out",
+          "project": "desktop",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 2770
+            }
+          ]
+        },
+        {
+          "name": "accountant sign in, authorisation and sign out",
+          "project": "desktop",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 2919
+            }
+          ]
+        },
+        {
+          "name": "rejects wrong passwords, signup and cross-origin login",
+          "project": "desktop",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 1225
+            }
+          ]
+        },
+        {
+          "name": "deactivated users lose access immediately",
+          "project": "desktop",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 1442
+            }
+          ]
+        },
+        {
+          "name": "anonymous routes reject unauthenticated access",
+          "project": "mobile",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 1137
+            }
+          ]
+        },
+        {
+          "name": "owner sign in, authorisation and sign out",
+          "project": "mobile",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 2639
+            }
+          ]
+        },
+        {
+          "name": "sales sign in, authorisation and sign out",
+          "project": "mobile",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 2769
+            }
+          ]
+        },
+        {
+          "name": "driver sign in, authorisation and sign out",
+          "project": "mobile",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 2742
+            }
+          ]
+        },
+        {
+          "name": "accountant sign in, authorisation and sign out",
+          "project": "mobile",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 2816
+            }
+          ]
+        },
+        {
+          "name": "rejects wrong passwords, signup and cross-origin login",
+          "project": "mobile",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 1067
+            }
+          ]
+        },
+        {
+          "name": "deactivated users lose access immediately",
+          "project": "mobile",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 1466
+            }
+          ]
+        },
+        {
+          "name": "HIST-UI-01 Owner reviews evidenced KG correction on the actual form",
+          "project": "desktop",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 5588
+            }
+          ]
+        },
+        {
+          "name": "HIST-UI-02 existing audit fixtures remain blocked with original evidence",
+          "project": "desktop",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 2781
+            }
+          ]
+        },
+        {
+          "name": "HIST-UI-03 Accountant can inspect but cannot approve by direct API",
+          "project": "desktop",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 2641
+            }
+          ]
+        },
+        {
+          "name": "HIST-UI-04 Driver and Sales cannot read reviews or approve through APIs",
+          "project": "desktop",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 2398
+            }
+          ]
+        },
+        {
+          "name": "HIST-UI-01 Owner reviews evidenced KG correction on the actual form",
+          "project": "mobile",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 4545
+            }
+          ]
+        },
+        {
+          "name": "HIST-UI-02 existing audit fixtures remain blocked with original evidence",
+          "project": "mobile",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 2474
+            }
+          ]
+        },
+        {
+          "name": "HIST-UI-03 Accountant can inspect but cannot approve by direct API",
+          "project": "mobile",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 1911
+            }
+          ]
+        },
+        {
+          "name": "HIST-UI-04 Driver and Sales cannot read reviews or approve through APIs",
+          "project": "mobile",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 1959
+            }
+          ]
+        },
+        {
+          "name": "UAT browser: complete pieces workflow through working forms",
+          "project": "desktop",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 17728
+            }
+          ]
+        },
+        {
+          "name": "UAT browser: read-only accountant and forbidden API mutations",
+          "project": "desktop",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 6855
+            }
+          ]
+        },
+        {
+          "name": "UAT browser: kg order, safe API retries and cross-origin protection",
+          "project": "desktop",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 2619
+            }
+          ]
+        },
+        {
+          "name": "UAT browser: complete pieces workflow through working forms",
+          "project": "mobile",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 18273
+            }
+          ]
+        },
+        {
+          "name": "UAT browser: read-only accountant and forbidden API mutations",
+          "project": "mobile",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 6450
+            }
+          ]
+        },
+        {
+          "name": "UAT browser: kg order, safe API retries and cross-origin protection",
+          "project": "mobile",
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 2484
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "checks": {
+    "lint": {
+      "exitCode": 0
+    },
+    "typecheck": {
+      "exitCode": 0
+    },
+    "productionBuild": {
+      "exitCode": 0,
+      "notes": [
+        "Windows Next WASM compiler fallback warning",
+        "Upstream pg concurrent-query deprecation warning; pinned driver execution passes"
+      ]
+    },
+    "format": {
+      "exitCode": 0
+    },
+    "database": {
+      "passed": 17,
+      "failed": 0
+    },
+    "localRecovery": {
+      "matchedTables": 35,
+      "freshMigrations": 7,
+      "result": "pass",
+      "scope": "isolated local exported-snapshot verification"
+    },
+    "configuredSecrets": {
+      "browserJavaScriptFiles": 35,
+      "matches": 0,
+      "stagedSourceMatches": 0,
+      "evidence": "browser-secrets.json; pre-checkpoint staged-file scan"
+    }
+  },
+  "earlierAttempts": [
+    {
+      "check": "new targeted suite first attempt",
+      "passed": 30,
+      "failed": 1,
+      "cause": "Test tried to receive the resolved shortage rather than its separate generated return record; corrected lookup, same required final balance assertions."
+    },
+    {
+      "check": "added valid-control test first attempt",
+      "passed": 32,
+      "failed": 1,
+      "cause": "Missing fixture/outcome helper import; also detected by typecheck. Imports fixed; no assertion removed."
+    },
+    {
+      "check": "restore comparator first attempt",
+      "failedTables": [
+        "Session",
+        "RateLimit"
+      ],
+      "cause": "Live browser session writes occurred between dump and hash comparison. Preserved restore-before-snapshot-fix.json; comparator now uses one exported repeatable-read snapshot."
+    }
+  ],
+  "baseline": {
+    "checkpoint": "818686f",
+    "unitPassed": 27,
+    "integrationPassed": 16,
+    "targetedPassed": 21,
+    "browserPassed": 30,
+    "build": "pass",
+    "lint": "pass",
+    "types": "pass",
+    "format": "pass",
+    "note": "Recorded before application changes; initial DB startup attempt failed, rerun passed after native recovery."
+  }
+}

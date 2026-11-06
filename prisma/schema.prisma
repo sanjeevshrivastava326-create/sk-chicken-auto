@@ -1,0 +1,1178 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  OWNER
+  SALES
+  DRIVER
+  ACCOUNTANT
+}
+
+model User {
+  id                    String                 @id
+  name                  String
+  email                 String                 @unique
+  emailVerified         Boolean                @default(false)
+  image                 String?
+  role                  Role                   @default(SALES)
+  active                Boolean                @default(true)
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  sessions              Session[]
+  accounts              Account[]
+  audits                AuditLog[]
+  customerRates         CustomerRate[]
+  rateChanges           RateHistory[]
+  salesOrders           SalesOrder[]
+  orderChanges          OrderHistory[]
+  purchaseChanges       PurchaseHistory[]
+  goodsReceipts         GoodsReceipt[]
+  stockMovements        StockMovement[]
+  trips                 Trip[]                 @relation("DriverTrips")
+  deliveries            DeliveryConfirmation[]
+  tradingOperations     TradingOperation[]
+  exceptionReviews      ExceptionReview[]
+  cancelledDispatches   Dispatch[]             @relation("CancelledDispatches")
+  resolvedDiscrepancies DeliveryDiscrepancy[]  @relation("DiscrepancyResolver")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  action     String
+  entityType String
+  entityId   String
+  requestId  String   @unique
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+}
+
+// Explicitly isolated fixtures, never financial source records.
+model DemoSnapshot {
+  id                 String   @id
+  businessDate       String
+  sales              Decimal  @db.Decimal(18, 2)
+  purchases          Decimal  @db.Decimal(18, 2)
+  cashCollections    Decimal  @db.Decimal(18, 2)
+  digitalCollections Decimal  @db.Decimal(18, 2)
+  outstanding        Decimal  @db.Decimal(18, 2)
+  expenses           Decimal  @db.Decimal(18, 2)
+  driverCash         Decimal  @db.Decimal(18, 2)
+  stockKg            Decimal  @db.Decimal(18, 3)
+  stockPieces        Int
+  pendingOrders      Int
+  pendingDeliveries  Int
+  unreconciled       Int
+  createdAt          DateTime @default(now())
+}
+
+enum ProductUnit {
+  PIECE
+  KG
+}
+
+enum OrderStatus {
+  DRAFT
+  CONFIRMED
+  PARTIALLY_DISPATCHED
+  DISPATCHED
+  PARTIALLY_DELIVERED
+  DELIVERED
+  CANCELLED
+  EXCEPTION
+}
+
+enum StockBucket {
+  EXTERNAL
+  WAREHOUSE
+  TRANSIT
+  RETURN_PENDING
+  DELIVERED
+  WASTE
+}
+
+model Customer {
+  id               String            @id @default(cuid())
+  code             String            @unique
+  name             String
+  contact          String
+  mobile           String
+  whatsapp         String?
+  billingAddress   String
+  gstin            String?
+  creditLimit      Decimal           @default(0) @db.Decimal(18, 2)
+  paymentTermsDays Int               @default(0)
+  active           Boolean           @default(true)
+  version          Int               @default(1)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  addresses        CustomerAddress[]
+  rates            CustomerRate[]
+  rateHistory      RateHistory[]
+  orders           SalesOrder[]
+
+  @@index([name])
+  @@index([mobile])
+}
+
+model CustomerAddress {
+  id         String       @id @default(cuid())
+  customerId String
+  customer   Customer     @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  label      String
+  address    String
+  active     Boolean      @default(true)
+  orders     SalesOrder[]
+
+  @@index([customerId])
+}
+
+model Supplier {
+  id               String            @id @default(cuid())
+  code             String            @unique
+  name             String
+  contact          String
+  mobile           String
+  address          String
+  gstin            String?
+  paymentTermsDays Int               @default(0)
+  active           Boolean           @default(true)
+  version          Int               @default(1)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  products         SupplierProduct[]
+  purchases        Purchase[]
+
+  @@index([name])
+}
+
+model Product {
+  id            String             @id @default(cuid())
+  code          String             @unique
+  name          String
+  description   String             @default("")
+  category      String?
+  unit          ProductUnit
+  sellingRate   Decimal            @db.Decimal(18, 2)
+  purchaseRate  Decimal            @db.Decimal(18, 2)
+  active        Boolean            @default(true)
+  version       Int                @default(1)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  suppliers     SupplierProduct[]
+  rates         CustomerRate[]
+  rateHistory   RateHistory[]
+  orderItems    SalesOrderItem[]
+  purchaseItems PurchaseItem[]
+  lots          StockLot[]
+  movements     StockMovement[]
+  reservations  StockReservation[]
+
+  @@index([name])
+}
+
+model SupplierProduct {
+  id           String   @id @default(cuid())
+  supplierId   String
+  supplier     Supplier @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  productId    String
+  product      Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+  purchaseRate Decimal  @db.Decimal(18, 2)
+
+  @@unique([supplierId, productId])
+}
+
+model CustomerRate {
+  id         String   @id @default(cuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+  rate       Decimal  @db.Decimal(18, 2)
+  validFrom  String
+  validTo    String?
+  active     Boolean  @default(true)
+  createdBy  String
+  actor      User     @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  createdAt  DateTime @default(now())
+
+  @@index([customerId, productId, validFrom])
+}
+
+model RateHistory {
+  id         String    @id @default(cuid())
+  productId  String
+  product    Product   @relation(fields: [productId], references: [id], onDelete: Restrict)
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  oldValues  Json
+  newValues  Json
+  reason     String
+  actorId    String
+  actor      User      @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  createdAt  DateTime  @default(now())
+
+  @@index([productId, createdAt])
+}
+
+model SalesOrder {
+  id              String           @id @default(cuid())
+  reference       String           @unique
+  customerId      String
+  customer        Customer         @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  addressId       String
+  address         CustomerAddress  @relation(fields: [addressId], references: [id], onDelete: Restrict)
+  deliveryAddress String
+  deliveryDate    String
+  status          OrderStatus      @default(DRAFT)
+  version         Int              @default(1)
+  notes           String           @default("")
+  bookedBy        String
+  actor           User             @relation(fields: [bookedBy], references: [id], onDelete: Restrict)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  items           SalesOrderItem[]
+  history         OrderHistory[]
+
+  @@index([customerId, createdAt])
+  @@index([status, deliveryDate])
+}
+
+model SalesOrderItem {
+  id            String             @id @default(cuid())
+  orderId       String
+  order         SalesOrder         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  productId     String
+  product       Product            @relation(fields: [productId], references: [id], onDelete: Restrict)
+  quantity      Decimal            @db.Decimal(18, 3)
+  rate          Decimal            @db.Decimal(18, 2)
+  rateSource    String
+  rateLocked    Boolean            @default(false)
+  voided        Boolean            @default(false)
+  reservations  StockReservation[]
+  dispatchItems DispatchItem[]
+
+  @@index([orderId])
+}
+
+model OrderHistory {
+  id        String     @id @default(cuid())
+  orderId   String
+  order     SalesOrder @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  action    String
+  reason    String
+  snapshot  Json
+  actorId   String
+  actor     User       @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  createdAt DateTime   @default(now())
+
+  @@index([orderId, createdAt])
+}
+
+model Purchase {
+  id                String            @id @default(cuid())
+  reference         String            @unique
+  supplierId        String
+  supplier          Supplier          @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  supplierReference String
+  purchaseDate      String
+  status            String            @default("DRAFT")
+  version           Int               @default(1)
+  notes             String            @default("")
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  items             PurchaseItem[]
+  receipts          GoodsReceipt[]
+  history           PurchaseHistory[]
+
+  @@unique([supplierId, supplierReference])
+  @@index([purchaseDate])
+}
+
+model PurchaseItem {
+  id         String         @id @default(cuid())
+  purchaseId String
+  purchase   Purchase       @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  productId  String
+  product    Product        @relation(fields: [productId], references: [id], onDelete: Restrict)
+  quantity   Decimal        @db.Decimal(18, 3)
+  rate       Decimal        @db.Decimal(18, 2)
+  voided     Boolean        @default(false)
+  receipts   GoodsReceipt[]
+
+  @@index([purchaseId])
+}
+
+model PurchaseHistory {
+  id         String   @id @default(cuid())
+  purchaseId String
+  purchase   Purchase @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  reason     String
+  snapshot   Json
+  actorId    String
+  actor      User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  createdAt  DateTime @default(now())
+}
+
+model GoodsReceipt {
+  id                String       @id @default(cuid())
+  purchaseId        String
+  purchase          Purchase     @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  purchaseItemId    String
+  item              PurchaseItem @relation(fields: [purchaseItemId], references: [id], onDelete: Restrict)
+  quantity          Decimal      @db.Decimal(18, 3)
+  expectedQuantity  Decimal      @db.Decimal(18, 3)
+  allocatedCost     Decimal      @default(0) @db.Decimal(28, 2)
+  discrepancyReason String       @default("")
+  measuredWeightKg  Decimal?     @db.Decimal(18, 3)
+  requestId         String       @unique
+  actorId           String
+  actor             User         @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  createdAt         DateTime     @default(now())
+  lot               StockLot?
+
+  @@index([purchaseId])
+}
+
+model StockLot {
+  id        String          @id @default(cuid())
+  reference String          @unique
+  productId String
+  product   Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  receiptId String?         @unique
+  receipt   GoodsReceipt?   @relation(fields: [receiptId], references: [id], onDelete: Restrict)
+  unitCost  Decimal         @db.Decimal(18, 2)
+  createdAt DateTime        @default(now())
+  movements StockMovement[]
+
+  @@index([productId, createdAt])
+}
+
+model StockMovement {
+  reviewId       String?
+  review         ExceptionReview? @relation(fields: [reviewId], references: [id], onDelete: Restrict)
+  id             String           @id @default(cuid())
+  productId      String
+  product        Product          @relation(fields: [productId], references: [id], onDelete: Restrict)
+  lotId          String
+  lot            StockLot         @relation(fields: [lotId], references: [id], onDelete: Restrict)
+  from           StockBucket
+  to             StockBucket
+  quantity       Decimal          @db.Decimal(18, 3)
+  kind           String
+  sourceId       String
+  dispatchItemId String?
+  dispatchItem   DispatchItem?    @relation(fields: [dispatchItemId], references: [id], onDelete: Restrict)
+  reason         String
+  actorId        String
+  actor          User             @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  costAmount     Decimal          @default(0) @db.Decimal(28, 2)
+  postingKey     String           @unique
+  createdAt      DateTime         @default(now())
+
+  @@index([productId, createdAt])
+  @@index([lotId])
+  @@index([sourceId])
+}
+
+model StockReservation {
+  id          String         @id @default(cuid())
+  orderItemId String         @unique
+  item        SalesOrderItem @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+  productId   String
+  product     Product        @relation(fields: [productId], references: [id], onDelete: Restrict)
+  quantity    Decimal        @db.Decimal(18, 3)
+  updatedAt   DateTime       @updatedAt
+
+  @@index([productId])
+}
+
+model Trip {
+  id          String     @id @default(cuid())
+  reference   String     @unique
+  vehicle     String
+  driverId    String
+  driver      User       @relation("DriverTrips", fields: [driverId], references: [id], onDelete: Restrict)
+  plannedDate String
+  status      String     @default("PLANNED")
+  createdAt   DateTime   @default(now())
+  dispatches  Dispatch[]
+
+  @@index([driverId, plannedDate])
+}
+
+model Dispatch {
+  id                 String         @id @default(cuid())
+  tripId             String
+  trip               Trip           @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  status             String         @default("DRAFT")
+  cancellationReason String?
+  cancelledAt        DateTime?
+  cancelledBy        String?
+  cancelledByUser    User?          @relation("CancelledDispatches", fields: [cancelledBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  confirmedAt        DateTime?
+  createdAt          DateTime       @default(now())
+  items              DispatchItem[]
+
+  @@index([tripId])
+}
+
+model DispatchItem {
+  id               String                @id @default(cuid())
+  dispatchId       String
+  dispatch         Dispatch              @relation(fields: [dispatchId], references: [id], onDelete: Restrict)
+  orderItemId      String
+  item             SalesOrderItem        @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+  quantity         Decimal               @db.Decimal(18, 3)
+  measuredWeightKg Decimal?              @db.Decimal(18, 3)
+  movements        StockMovement[]
+  delivery         DeliveryConfirmation?
+
+  @@unique([dispatchId, orderItemId])
+}
+
+model DeliveryConfirmation {
+  historicalExceptions HistoricalException[]
+  provenance           HistoricalProvenance?
+  id                   String                @id @default(cuid())
+  dispatchItemId       String                @unique
+  dispatchItem         DispatchItem          @relation(fields: [dispatchItemId], references: [id], onDelete: Restrict)
+  delivered            Decimal               @db.Decimal(18, 3)
+  returned             Decimal               @db.Decimal(18, 3)
+  lost                 Decimal               @db.Decimal(18, 3)
+  unresolved           Decimal               @db.Decimal(18, 3)
+  measuredWeightKg     Decimal?              @db.Decimal(18, 3)
+  acknowledgement      String
+  notes                String
+  reason               String
+  deliveredAt          DateTime              @default(now())
+  capturedAt           DateTime?
+  actorId              String
+  actor                User                  @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  requestId            String                @unique
+  discrepancies        DeliveryDiscrepancy[]
+}
+
+model DeliveryDiscrepancy {
+  historicalExceptions HistoricalException[]
+  id                   String                @id @default(cuid())
+  deliveryId           String
+  delivery             DeliveryConfirmation  @relation(fields: [deliveryId], references: [id], onDelete: Restrict)
+  kind                 String
+  quantity             Decimal               @db.Decimal(18, 3)
+  reason               String
+  resolvedAt           DateTime?
+  resolution           String?
+  resolvedBy           String?
+  resolver             User?                 @relation("DiscrepancyResolver", fields: [resolvedBy], references: [id], onDelete: Restrict)
+
+  @@index([kind, resolvedAt])
+}
+
+model TradingOperation {
+  requestId   String   @id
+  actorId     String
+  actor       User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  command     String
+  payloadHash String
+  result      Json
+  createdAt   DateTime @default(now())
+}
+
+// Serialises trading writes without storing editable stock totals.
+model TradingLock {
+  id       String @id
+  revision Int    @default(0)
+}
+
+model HistoricalProvenance {
+  deliveryId String               @id
+  delivery   DeliveryConfirmation @relation(fields: [deliveryId], references: [id], onDelete: Restrict)
+  origin     String
+  evidence   String
+  createdAt  DateTime             @default(now())
+}
+
+model HistoricalException {
+  id             String               @id
+  kind           String
+  sourceId       String
+  deliveryId     String
+  delivery       DeliveryConfirmation @relation(fields: [deliveryId], references: [id], onDelete: Restrict)
+  discrepancyId  String?
+  discrepancy    DeliveryDiscrepancy? @relation(fields: [discrepancyId], references: [id], onDelete: Restrict)
+  origin         String
+  sourceSnapshot Json
+  detectedAt     DateTime             @default(now())
+  reviews        ExceptionReview[]
+
+  @@unique([kind, sourceId])
+  @@index([deliveryId])
+}
+
+model ExceptionReview {
+  id                String              @id @default(cuid())
+  exceptionId       String
+  exception         HistoricalException @relation(fields: [exceptionId], references: [id], onDelete: Restrict)
+  sequence          Int
+  status            String
+  decision          String
+  beforeQuantity    Decimal             @db.Decimal(18, 3)
+  correctedQuantity Decimal?            @db.Decimal(18, 3)
+  originalValues    Json
+  reason            String
+  evidence          String
+  reviewerId        String
+  reviewer          User                @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+  requestId         String              @unique
+  createdAt         DateTime            @default(now())
+  movements         StockMovement[]
+
+  @@unique([exceptionId, sequence])
+}
+
+// Phase 3A: SQL migrations additionally enforce foreign keys, posting recipes and deferred balance checks.
+model BillingProfile {
+  id         String   @id @default(cuid())
+  name       String
+  address    String
+  stateCode  String
+  gstin      String?
+  registered Boolean
+  prefix     String
+  evidence   String
+  actorId    String
+  createdAt  DateTime @default(now())
+}
+
+model TaxConfiguration {
+  id            String   @id @default(cuid())
+  productId     String
+  mode          String
+  hsn           String
+  cgst          Decimal  @db.Decimal(7, 3)
+  sgst          Decimal  @db.Decimal(7, 3)
+  igst          Decimal  @db.Decimal(7, 3)
+  cess          Decimal  @db.Decimal(7, 3)
+  stateTaxLabel String
+  validFrom     String
+  validTo       String
+  evidence      String
+  actorId       String
+  createdAt     DateTime @default(now())
+
+  @@index([productId, validFrom])
+}
+
+model InvoiceSequence {
+  id    String @id
+  value Int    @default(0)
+}
+
+model Invoice {
+  id              String        @id @default(cuid())
+  customerId      String
+  profileId       String
+  date            String
+  dueDate         String
+  stateCode       String
+  mode            String
+  status          String        @default("DRAFT")
+  number          String?       @unique
+  postingEvidence Json?
+  snapshot        Json
+  reason          String
+  actorId         String
+  createdAt       DateTime      @default(now())
+  postedAt        DateTime?
+  journalId       String?       @unique
+  items           InvoiceItem[]
+
+  @@index([customerId, date])
+}
+
+model InvoiceItem {
+  id         String  @id @default(cuid())
+  invoiceId  String
+  invoice    Invoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  deliveryId String
+  taxId      String
+  quantity   Decimal @db.Decimal(18, 3)
+  rate       Decimal @db.Decimal(18, 2)
+  discount   Decimal @db.Decimal(18, 2)
+  net        Decimal @db.Decimal(18, 2)
+  cgst       Decimal @db.Decimal(18, 2)
+  sgst       Decimal @db.Decimal(18, 2)
+  igst       Decimal @db.Decimal(18, 2)
+  cess       Decimal @db.Decimal(18, 2)
+  cost       Decimal @default(0) @db.Decimal(18, 2)
+  snapshot   Json
+
+  @@unique([invoiceId, deliveryId])
+  @@index([deliveryId])
+}
+
+model LedgerAccount {
+  code  String        @id
+  name  String
+  type  String
+  lines JournalLine[]
+}
+
+model JournalEntry {
+  id         String        @id @default(cuid())
+  kind       String
+  sourceId   String
+  date       String
+  actorId    String
+  reason     String
+  evidence   String
+  reversalOf String?       @unique
+  requestId  String        @unique
+  createdAt  DateTime      @default(now())
+  lines      JournalLine[]
+
+  @@unique([kind, sourceId])
+  @@index([date])
+}
+
+model JournalLine {
+  id          String        @id @default(cuid())
+  entryId     String
+  entry       JournalEntry  @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  accountCode String
+  account     LedgerAccount @relation(fields: [accountCode], references: [code], onDelete: Restrict)
+  customerId  String?
+  supplierId  String?
+  custodianId String?
+  bankAccountId String?
+  employeeId String?
+  debit       Decimal       @db.Decimal(18, 2)
+  credit      Decimal       @db.Decimal(18, 2)
+
+  @@index([customerId, accountCode])
+  @@index([supplierId, accountCode])
+}
+
+model InventoryRecognition {
+  id         String  @id @default(cuid())
+  lotId      String
+  supplierId String?
+  amount     Decimal @db.Decimal(18, 2)
+  journalId  String  @unique
+
+  @@index([lotId])
+}
+
+model OpeningBalance {
+  id         String  @id @default(cuid())
+  customerId String?
+  supplierId String?
+  reference  String  @unique
+  amount     Decimal @db.Decimal(18, 2)
+  side       String
+  journalId  String  @unique
+}
+
+model CreditNote {
+  id        String  @id @default(cuid())
+  invoiceId String
+  number    String  @unique
+  net       Decimal @db.Decimal(18, 2)
+  cgst      Decimal @db.Decimal(18, 2)
+  sgst      Decimal @db.Decimal(18, 2)
+  igst      Decimal @db.Decimal(18, 2)
+  cess      Decimal @db.Decimal(18, 2)
+  journalId String  @unique
+
+  @@index([invoiceId])
+}
+
+model FinancialOperation {
+  command   Json
+  requestId String   @id
+  actorId   String
+  hash      String
+  result    Json
+  createdAt DateTime @default(now())
+}
+
+
+model BankAccount {
+ id String @id @default(cuid())
+ label String
+ reference String @unique
+ actorId String
+ evidence String
+ createdAt DateTime @default(now())
+}
+model CashDenomination {
+ value Decimal @id @db.Decimal(12,2)
+ actorId String?
+ evidence String
+ createdAt DateTime @default(now())
+}
+model Payment {
+ id String @id @default(cuid())
+ collectionId String
+ reference String @unique
+ customerId String
+ collectorId String
+ method String
+ amount Decimal @db.Decimal(18,2)
+ date String
+ bankAccountId String?
+ externalReference String?
+ evidence String
+ denominations Json
+ createdAt DateTime @default(now())
+ @@unique([bankAccountId, externalReference])
+ @@index([customerId, date])
+ @@index([collectorId, date])
+}
+model PaymentDecision {
+ id String @id @default(cuid())
+ paymentId String @unique
+ status String
+ actorId String
+ reason String
+ evidence String
+ journalId String? @unique
+ createdAt DateTime @default(now())
+}
+model PaymentAllocation {
+ id String @id @default(cuid())
+ paymentId String
+ invoiceId String
+ amount Decimal @db.Decimal(18,2)
+ journalId String @unique
+ @@index([paymentId])
+ @@index([invoiceId])
+}
+model PaymentRefund {
+ id String @id @default(cuid())
+ paymentId String
+ amount Decimal @db.Decimal(18,2)
+ custodianId String?
+ bankAccountId String?
+ reference String @unique
+ denominations Json
+ journalId String @unique
+}
+model CashTransfer {
+ id String @id @default(cuid())
+ kind String
+ fromId String
+ toId String?
+ bankAccountId String?
+ expected Decimal @db.Decimal(18,2)
+ declared Decimal @db.Decimal(18,2)
+ denominations Json
+ date String
+ reference String @unique
+ reason String
+ evidence String
+ journalId String? @unique
+ createdAt DateTime @default(now())
+ @@index([fromId,createdAt])
+}
+model CashReview {
+ id String @id @default(cuid())
+ transferId String
+ sequence Int
+ decision String
+ status String
+ counted Decimal? @db.Decimal(18,2)
+ denominations Json
+ actorId String
+ reason String
+ evidence String
+ journalId String? @unique
+ createdAt DateTime @default(now())
+ @@unique([transferId,sequence])
+}
+
+model ExpenseCategory {
+ id String @id @default(cuid())
+ code String
+ version Int
+ name String
+ ownerAbove Decimal @db.Decimal(18,2)
+ active Boolean @default(true)
+ actorId String?
+ evidence String
+ createdAt DateTime @default(now())
+ @@unique([code,version])
+}
+model Expense {
+ id String @id @default(cuid())
+ reference String @unique
+ creatorId String
+ createdAt DateTime @default(now())
+}
+model ExpenseRevision {
+ id String @id @default(cuid())
+ expenseId String
+ version Int
+ categoryId String
+ date String
+ incurredAt DateTime
+ description String
+ amount Decimal @db.Decimal(18,2)
+ source String
+ paidById String
+ bankAccountId String?
+ tripId String?
+ vehicle String?
+ supplierId String?
+ evidence String
+ actorId String
+ createdAt DateTime @default(now())
+ @@unique([expenseId,version])
+ @@index([date,categoryId])
+}
+model ExpenseEvent {
+ id String @id @default(cuid())
+ expenseId String
+ sequence Int
+ revisionId String
+ action String
+ actorId String
+ reason String
+ evidence String
+ journalId String? @unique
+ createdAt DateTime @default(now())
+ @@unique([expenseId,sequence])
+}
+model ExpenseAttachment {
+ id String @id @default(cuid())
+ expenseId String
+ actorId String
+ filename String
+ mime String
+ sha256 String
+ data String
+ createdAt DateTime @default(now())
+ @@unique([expenseId,sha256])
+}
+model EmployeeReimbursement {
+ id String @id @default(cuid())
+ expenseId String
+ amount Decimal @db.Decimal(18,2)
+ custodianId String?
+ bankAccountId String?
+ reference String @unique
+ denominations Json
+ journalId String @unique
+}
+model SupplierSettlement {
+ id String @id @default(cuid())
+ supplierId String
+ amount Decimal @db.Decimal(18,2)
+ custodianId String?
+ bankAccountId String?
+ reference String @unique
+ denominations Json
+ journalId String @unique
+}
+
+model ClosingSession {
+ date String @id
+ actorId String
+ createdAt DateTime @default(now())
+}
+model ClosingCount {
+ id String @id @default(cuid())
+ date String
+ custodianId String
+ sequence Int
+ expected Decimal @db.Decimal(18,2)
+ counted Decimal @db.Decimal(18,2)
+ denominations Json
+ actorId String
+ evidence String
+ createdAt DateTime @default(now())
+ @@unique([date,custodianId,sequence])
+}
+model ClosingEvent {
+ acknowledgeWarnings Boolean @default(false)
+ id String @id @default(cuid())
+ date String
+ sequence Int
+ action String
+ actorId String
+ reason String
+ evidence String
+ snapshot Json
+ createdAt DateTime @default(now())
+ @@unique([date,sequence])
+}
+model ClosingAdjustment {
+ id String @id @default(cuid())
+ countId String @unique
+ amount Decimal @db.Decimal(18,2)
+ journalId String @unique
+}
+
+// Phase 4A payment gateway (see migration 202611060001_payment_gateway).
+model PaymentLink {
+ id String @id
+ provider String
+ mode String
+ providerLinkId String
+ referenceId String @unique
+ customerId String
+ invoiceId String?
+ amount Decimal @db.Decimal(18,2)
+ currency String
+ acceptPartial Boolean
+ minPartial Decimal? @db.Decimal(18,2)
+ expiresAt DateTime
+ shortUrl String
+ description String
+ creatorId String
+ bankAccountId String
+ createdAt DateTime @default(now())
+ @@unique([provider, providerLinkId])
+}
+model PaymentLinkEvent {
+ id String @id
+ linkId String
+ status String
+ source String
+ providerEventId String?
+ actorId String
+ detail String @default("")
+ createdAt DateTime @default(now())
+}
+model GatewayEvent {
+ id String @id
+ provider String
+ eventId String
+ eventType String
+ bodyHash String
+ payload Json
+ providerCreatedAt DateTime?
+ receivedAt DateTime @default(now())
+ @@unique([provider, eventId])
+}
+model GatewayEventAttempt {
+ id String @id
+ eventId String
+ attempt Int
+ outcome String
+ detail String
+ actorId String
+ nextAttemptAt DateTime?
+ createdAt DateTime @default(now())
+ @@unique([eventId, attempt])
+}
+model GatewayPayment {
+ id String @id
+ provider String
+ providerPaymentId String
+ linkId String
+ paymentId String @unique
+ amount Decimal @db.Decimal(18,2)
+ fee Decimal @db.Decimal(18,2)
+ tax Decimal @db.Decimal(18,2)
+ method String
+ capturedAt DateTime
+ eventId String
+ createdAt DateTime @default(now())
+ @@unique([provider, providerPaymentId])
+}
+model GatewayRefund {
+ id String @id
+ provider String
+ providerRefundId String
+ gatewayPaymentId String
+ paymentRefundId String @unique
+ amount Decimal @db.Decimal(18,2)
+ requestKey String @unique
+ createdAt DateTime @default(now())
+ @@unique([provider, providerRefundId])
+}
+model GatewayRefundEvent {
+ id String @id
+ refundId String
+ status String
+ source String
+ providerEventId String?
+ createdAt DateTime @default(now())
+}
+model GatewaySettlement {
+ id String @id
+ provider String
+ providerSettlementId String
+ utr String?
+ date String
+ bankAccountId String
+ payments Decimal @db.Decimal(18,2)
+ refunds Decimal @db.Decimal(18,2)
+ fees Decimal @db.Decimal(18,2)
+ tax Decimal @db.Decimal(18,2)
+ net Decimal @db.Decimal(18,2)
+ actorId String
+ evidence String
+ journalId String @unique
+ createdAt DateTime @default(now())
+ @@unique([provider, providerSettlementId])
+}
+model GatewaySettlementItem {
+ id String @id
+ settlementId String
+ entityType String
+ providerEntityId String
+ gatewayPaymentId String?
+ gatewayRefundId String?
+ amount Decimal @db.Decimal(18,2)
+ fee Decimal @db.Decimal(18,2)
+ tax Decimal @db.Decimal(18,2)
+ @@unique([entityType, providerEntityId])
+}
+
+// Phase 4B WhatsApp (see migration 202611060002_whatsapp).
+model WhatsAppTemplate {
+ id String @id
+ kind String
+ version Int
+ name String
+ language String
+ category String
+ variables Json
+ documentHeader Boolean @default(false)
+ approval String
+ active Boolean
+ actorId String
+ evidence String
+ createdAt DateTime @default(now())
+ @@unique([kind, version])
+}
+model MessagingConsent {
+ id String @id
+ customerId String
+ status String
+ phone String
+ disabledKinds Json @default("[]")
+ source String
+ actorId String?
+ evidence String
+ createdAt DateTime @default(now())
+}
+model NotificationOutbox {
+ id String @id
+ kind String
+ customerId String
+ sourceType String
+ sourceId String
+ dedupeKey String @unique
+ requestedBy String?
+ createdAt DateTime @default(now())
+}
+model NotificationAttempt {
+ id String @id
+ outboxId String
+ attempt Int
+ outcome String
+ templateId String?
+ phone String?
+ variables Json?
+ providerMessageId String? @unique
+ errorCode String?
+ detail String
+ nextAttemptAt DateTime?
+ actorId String?
+ createdAt DateTime @default(now())
+ @@unique([outboxId, attempt])
+}
+model WhatsAppWebhook {
+ id String @id
+ bodyHash String @unique
+ items Int
+ receivedAt DateTime @default(now())
+}
+model WhatsAppMessage {
+ id String @id
+ direction String
+ customerId String?
+ phone String
+ providerMessageId String @unique
+ outboxId String?
+ type String
+ body String
+ matchNote String @default("")
+ sentAt DateTime
+ createdAt DateTime @default(now())
+}
+model WhatsAppMessageStatus {
+ id String @id
+ providerMessageId String
+ status String
+ errorCode String?
+ detail String @default("")
+ statusAt DateTime
+ createdAt DateTime @default(now())
+ @@unique([providerMessageId, status])
+}

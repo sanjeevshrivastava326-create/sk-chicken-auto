@@ -1,0 +1,70 @@
+{
+  "executedAt": "2026-11-05T12:31:12.727Z",
+  "scope": "Phase 4B WhatsApp checkpoint; MOCK providers only; synthetic local data",
+  "provider": {
+    "automated": "mock (PAYMENT_PROVIDER=mock, WHATSAPP_PROVIDER=mock)",
+    "razorpayTestMode": "BLOCKED - no rzp_test_ credentials",
+    "metaTestMode": "BLOCKED - no Meta access token/phone number ID/WABA; nothing sent to Meta",
+    "live": "not activated"
+  },
+  "suites": {
+    "unit": {
+      "passed": 50,
+      "failed": 0,
+      "skipped": 0
+    },
+    "integration": {
+      "passed": 16,
+      "failed": 0,
+      "skipped": 0
+    },
+    "audit": {
+      "passed": 33,
+      "failed": 0,
+      "skipped": 0
+    },
+    "finance": {
+      "passed": 72,
+      "failed": 0,
+      "skipped": 0
+    },
+    "browser": {
+      "passed": 66,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0
+    }
+  },
+  "newCases": {
+    "unitWhatsApp": 5,
+    "financeWhatsApp": 9,
+    "browserWhatsApp": 4
+  },
+  "staticChecks": {
+    "lint": "pass",
+    "typecheck": "pass",
+    "formatCheck": "pass",
+    "build": "pass"
+  },
+  "databaseProbes": {
+    "financial": {
+      "passed": 23,
+      "failed": 0,
+      "debitEqualsCredit": true
+    },
+    "operationalSecurity": {
+      "passed": 17,
+      "failed": 0
+    },
+    "runtimeEnvironment": {
+      "passed": 4,
+      "failed": 0
+    }
+  },
+  "recovery": {
+    "allRestoredRowsIdentical": true,
+    "tables": 82,
+    "freshMigrations": 25
+  },
+  "totalAutomatedCases": 237
+}

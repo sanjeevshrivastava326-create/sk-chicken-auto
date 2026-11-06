@@ -1,0 +1,68 @@
+{
+  "executedAt": "2026-11-04T10:07:15.116058+00:00",
+  "scope": "Synthetic local Phase 3B acceptance; no live banking or physical cash acceptance",
+  "suites": {
+    "unit": {
+      "passed": 37,
+      "failed": 0,
+      "skipped": 0
+    },
+    "integration": {
+      "passed": 16,
+      "failed": 0,
+      "skipped": 0
+    },
+    "audit": {
+      "passed": 33,
+      "failed": 0,
+      "skipped": 0
+    },
+    "finance": {
+      "passed": 36,
+      "failed": 0,
+      "skipped": 0
+    },
+    "browser": {
+      "startTime": "2026-11-04T09:59:39.278Z",
+      "duration": 281276.349,
+      "expected": 50,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    }
+  },
+  "checks": {
+    "lint": "Pass",
+    "typecheck": "Pass",
+    "productionBuildExitCode": 0,
+    "formatting": "Pass",
+    "financialProbes": 19,
+    "operationalSecurityProbes": 17,
+    "recovery": {
+      "migrations": 17,
+      "tables": 55,
+      "identical": true
+    },
+    "browserSecretScan": {
+      "files": 43,
+      "matches": 0
+    },
+    "receiptPdf": "HTTP200, PDF header checked, rendered with Poppler and visually inspected; optional text extraction unavailable (pdftotext/pypdf absent)",
+    "checkpointScan": "298 staged/tracked files scanned;0 configured-secret matches;17 staged migration byte comparisons passed"
+  },
+  "attempts": [
+    "Initial interrupted PAY-UI-01 timed out locating unlabeled custom select; explicit accessible labels fixed it. Artifact lookup exit1 was a separate missing-file lookup, not a test result.",
+    "Six targeted payment browser cases then passed.",
+    "Initial format check flagged two evidence-path edits; formatted without assertion changes.",
+    "Initial redirected build command had PowerShell NativeCommandError from diagnostic stderr; explicit native exit capture confirms successful build exit0.",
+    "Applied cash-custody migration initially failed before commit; rolled back, corrected while unapplied and then applied. No applied SQL bytes were changed."
+  ],
+  "manualNotTested": [
+    "Physical cash and handover",
+    "Real bank/UPI/deposit evidence",
+    "Accountant/Owner policy sign-off",
+    "Real devices/printer",
+    "Production load/security/restore pilot"
+  ],
+  "distinctAutomatedCasesPassed": 172
+}

@@ -1,0 +1,207 @@
+{
+  "executedAt": "2026-11-01T04:26:25.998Z",
+  "restoreDatabase": "skc_restore_1793507173624",
+  "freshDatabase": "skc_fresh_1793507173624",
+  "tableComparisons": [
+    {
+      "table": "Account",
+      "rows": 4,
+      "identical": true
+    },
+    {
+      "table": "AuditLog",
+      "rows": 5775,
+      "identical": true
+    },
+    {
+      "table": "Customer",
+      "rows": 559,
+      "identical": true
+    },
+    {
+      "table": "CustomerAddress",
+      "rows": 723,
+      "identical": true
+    },
+    {
+      "table": "CustomerRate",
+      "rows": 27,
+      "identical": true
+    },
+    {
+      "table": "DeliveryConfirmation",
+      "rows": 257,
+      "identical": true
+    },
+    {
+      "table": "DeliveryDiscrepancy",
+      "rows": 198,
+      "identical": true
+    },
+    {
+      "table": "DemoSnapshot",
+      "rows": 1,
+      "identical": true
+    },
+    {
+      "table": "Dispatch",
+      "rows": 409,
+      "identical": true
+    },
+    {
+      "table": "DispatchItem",
+      "rows": 423,
+      "identical": true
+    },
+    {
+      "table": "ExceptionReview",
+      "rows": 113,
+      "identical": true
+    },
+    {
+      "table": "GoodsReceipt",
+      "rows": 476,
+      "identical": true
+    },
+    {
+      "table": "HistoricalException",
+      "rows": 71,
+      "identical": true
+    },
+    {
+      "table": "HistoricalProvenance",
+      "rows": 66,
+      "identical": true
+    },
+    {
+      "table": "OrderHistory",
+      "rows": 1727,
+      "identical": true
+    },
+    {
+      "table": "Product",
+      "rows": 9569,
+      "identical": true
+    },
+    {
+      "table": "Purchase",
+      "rows": 461,
+      "identical": true
+    },
+    {
+      "table": "PurchaseHistory",
+      "rows": 475,
+      "identical": true
+    },
+    {
+      "table": "PurchaseItem",
+      "rows": 475,
+      "identical": true
+    },
+    {
+      "table": "RateHistory",
+      "rows": 1115,
+      "identical": true
+    },
+    {
+      "table": "RateLimit",
+      "rows": 1,
+      "identical": false
+    },
+    {
+      "table": "SalesOrder",
+      "rows": 457,
+      "identical": true
+    },
+    {
+      "table": "SalesOrderItem",
+      "rows": 470,
+      "identical": true
+    },
+    {
+      "table": "Session",
+      "rows": 148,
+      "identical": false
+    },
+    {
+      "table": "StockLot",
+      "rows": 515,
+      "identical": true
+    },
+    {
+      "table": "StockMovement",
+      "rows": 1440,
+      "identical": true
+    },
+    {
+      "table": "StockReservation",
+      "rows": 456,
+      "identical": true
+    },
+    {
+      "table": "Supplier",
+      "rows": 514,
+      "identical": true
+    },
+    {
+      "table": "SupplierProduct",
+      "rows": 514,
+      "identical": true
+    },
+    {
+      "table": "TradingLock",
+      "rows": 1,
+      "identical": true
+    },
+    {
+      "table": "TradingOperation",
+      "rows": 5338,
+      "identical": true
+    },
+    {
+      "table": "Trip",
+      "rows": 355,
+      "identical": true
+    },
+    {
+      "table": "User",
+      "rows": 17,
+      "identical": true
+    },
+    {
+      "table": "Verification",
+      "rows": 0,
+      "identical": true
+    },
+    {
+      "table": "_prisma_migrations",
+      "rows": 8,
+      "identical": true
+    }
+  ],
+  "allRestoredRowsIdentical": false,
+  "freshMigrations": [
+    {
+      "migration_name": "202610300001_foundation"
+    },
+    {
+      "migration_name": "202610300002_trading"
+    },
+    {
+      "migration_name": "202610300003_trading_integrity"
+    },
+    {
+      "migration_name": "202610310001_remediation"
+    },
+    {
+      "migration_name": "202610310002_posted_guards"
+    },
+    {
+      "migration_name": "202610310003_availability_guards"
+    },
+    {
+      "migration_name": "202610310004_historical_review"
+    }
+  ],
+  "scope": "Synthetic local data; not a production recovery certification"
+}

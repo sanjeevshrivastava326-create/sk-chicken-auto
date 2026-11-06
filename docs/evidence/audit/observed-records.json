@@ -1,0 +1,28 @@
+{
+  "executedAt": "2026-10-30T11:50:46.858Z",
+  "note": "Only synthetic AUD-prefixed records from this audit. Does not assert pre-existing production defects.",
+  "kilogramConflicts": [
+    {
+      "id": "cmvuw88as003dqk7gm4woazyz",
+      "code": "AUD-P-97765c47",
+      "delivered": "10.000",
+      "measuredWeightKg": "9.000"
+    }
+  ],
+  "selfApprovedLosses": [
+    {
+      "id": "cmvuw882z000zqk7gjocx2i14",
+      "quantity": "10.000",
+      "resolvedAt": "2026-10-30T06:02:59.243Z",
+      "role": "DRIVER"
+    }
+  ],
+  "roundingDifferences": [
+    {
+      "id": "cmvuw88ci0047qk7g6amo36tf",
+      "code": "AUD-P-765c0fa2",
+      "receipt_rounded_sum": "0.02",
+      "aggregate_rounded_value": "0.01"
+    }
+  ]
+}

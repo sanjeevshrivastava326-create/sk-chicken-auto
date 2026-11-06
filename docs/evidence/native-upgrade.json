@@ -1,0 +1,23 @@
+{
+  "executedAt": "2026-10-30T06:50:51.621Z",
+  "engine": "PostgreSQL 16.15, compiled by Visual C++ build 1944, 64-bit",
+  "before": [
+    {
+      "id": "upgrade-owner",
+      "name": "Existing Phase 1 Owner",
+      "role": "OWNER",
+      "action": "PHASE1_RECORD",
+      "requestId": "upgrade-before-phase2"
+    }
+  ],
+  "after": [
+    {
+      "id": "upgrade-owner",
+      "name": "Existing Phase 1 Owner",
+      "role": "OWNER",
+      "action": "PHASE1_RECORD",
+      "requestId": "upgrade-before-phase2"
+    }
+  ],
+  "result": "Passed: Prisma Migrate upgraded an existing Phase 1 database without changing its existing user or immutable audit"
+}

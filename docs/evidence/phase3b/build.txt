@@ -1,0 +1,147 @@
+> sk-chicken@0.1.0 build
+
+> prisma generate && next build --webpack
+
+
+
+npm.cmd : Loaded Prisma config from prisma.config.ts.
+
+At line:2 char:55
+
++ ... t -Tail 35; npm.cmd run build *> .local/phase3b/build-final.log; $cod ...
+
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+    + CategoryInfo          : NotSpecified: (Loaded Prisma c...isma.config.ts.:String) [], RemoteException
+
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+
+
+
+Prisma schema loaded from prisma\schema.prisma.
+
+
+
+✔ Generated Prisma Client (7.10.1) to .\src\generated\prisma in 560ms
+
+
+
+▲ Next.js 16.4.3 (webpack)
+
+- Environments: .env
+
+✓ Running next.config.mjs took 29ms
+
+⚠ experimental.useWasmBinary is not an option for supported platform win32/x64 and will be ignored.
+
+  Skipping creating a lockfile at C:\Users\sshrivastava\Documents\Personal\SKC\.next\lock because we're using WASM bindings
+
+
+
+  Creating an optimized production build ...
+
+⚠ experimental.useWasmBinary is not an option for supported platform win32/x64 and will be ignored.
+
+⚠ experimental.useWasmBinary is not an option for supported platform win32/x64 and will be ignored.
+
+⚠ experimental.useWasmBinary is not an option for supported platform win32/x64 and will be ignored.
+
+✓ Compiled successfully in 8.4s
+
+  Running TypeScript ...
+
+  Finished TypeScript in 6.8s ...
+
+  Collecting page data using 13 workers ...
+
+⚠ experimental.useWasmBinary is not an option for supported platform win32/x64 and will be ignored.
+
+⚠ experimental.useWasmBinary is not an option for supported platform win32/x64 and will be ignored.
+
+⚠ experimental.useWasmBinary is not an option for supported platform win32/x64 and will be ignored.
+
+⚠ experimental.useWasmBinary is not an option for supported platform win32/x64 and will be ignored.
+
+⚠ experimental.useWasmBinary is not an option for supported platform win32/x64 and will be ignored.
+
+⚠ experimental.useWasmBinary is not an option for supported platform win32/x64 and will be ignored.
+
+⚠ experimental.useWasmBinary is not an option for supported platform win32/x64 and will be ignored.
+
+⚠ experimental.useWasmBinary is not an option for supported platform win32/x64 and will be ignored.
+
+⚠ experimental.useWasmBinary is not an option for supported platform win32/x64 and will be ignored.
+
+⚠ experimental.useWasmBinary is not an option for supported platform win32/x64 and will be ignored.
+
+⚠ experimental.useWasmBinary is not an option for supported platform win32/x64 and will be ignored.
+
+⚠ experimental.useWasmBinary is not an option for supported platform win32/x64 and will be ignored.
+
+⚠ experimental.useWasmBinary is not an option for supported platform win32/x64 and will be ignored.
+
+  Generating static pages using 13 workers (0/13) ...
+
+  Generating static pages using 13 workers (3/13)
+
+  Generating static pages using 13 workers (6/13)
+
+  Generating static pages using 13 workers (9/13)
+
+✓ Generating static pages using 13 workers (13/13) in 1657ms
+
+  Finalizing page optimization ...
+
+  Collecting build traces ...
+
+
+
+Route (app)
+
+┌ ○ /
+
+├ ○ /_not-found
+
+├ ƒ /[module]
+
+├ ƒ /api/audit
+
+├ ƒ /api/auth/[...all]
+
+├ ƒ /api/dashboard
+
+├ ƒ /api/finance/[resource]
+
+├ ƒ /api/finance/document
+
+├ ƒ /api/finance/export
+
+├ ƒ /api/payments/[resource]
+
+├ ƒ /api/payments/receipt
+
+├ ƒ /api/trading/[resource]
+
+├ ƒ /audit
+
+├ ƒ /dashboard
+
+├ ƒ /demo
+
+├ ƒ /finance/[section]
+
+├ ○ /forbidden
+
+├ ○ /login
+
+└ ƒ /payments/[section]
+
+
+
+
+
+○  (Static)   prerendered as static content
+
+ƒ  (Dynamic)  server-rendered on demand

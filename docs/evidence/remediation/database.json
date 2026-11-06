@@ -1,0 +1,126 @@
+{
+  "executedAt": "2026-10-31T14:06:13.760Z",
+  "role": {
+    "name": "skchicken_runtime",
+    "rolsuper": false,
+    "rolcreatedb": false,
+    "rolcreaterole": false,
+    "rolbypassrls": false
+  },
+  "permissions": {
+    "ddl": false,
+    "truncate": false,
+    "cost_update": false
+  },
+  "checks": [
+    {
+      "name": "Non-administrative runtime",
+      "pass": true
+    },
+    {
+      "name": "Runtime privilege boundaries",
+      "pass": true
+    },
+    {
+      "name": "Lot cost immutable even for migration identity",
+      "pass": true,
+      "actual": "P0001"
+    },
+    {
+      "name": "Lot product immutable even for migration identity",
+      "pass": true,
+      "actual": "P0001"
+    },
+    {
+      "name": "Cross-product movement rejected by trigger",
+      "pass": true,
+      "actual": "P0001"
+    },
+    {
+      "name": "Completed trip database guard",
+      "pass": true,
+      "actual": "P0001"
+    },
+    {
+      "name": "Posted purchase source cost immutable",
+      "pass": true,
+      "actual": "P0001"
+    },
+    {
+      "name": "Applied migration checksums",
+      "pass": true
+    },
+    {
+      "name": "Every lot/bucket has nonnegative quantity and cost; empty buckets carry zero cost",
+      "pass": true
+    },
+    {
+      "name": "No negative available inventory after reservations",
+      "pass": true
+    },
+    {
+      "name": "All cumulative receipt cost allocations reconcile to purchase-line rates",
+      "pass": true
+    },
+    {
+      "name": "No persisted product/lot mismatches",
+      "pass": true
+    }
+  ],
+  "migrations": [
+    {
+      "migration_name": "202610300001_foundation",
+      "finished_at": "2026-10-30T06:42:16.353Z",
+      "matches": true
+    },
+    {
+      "migration_name": "202610300002_trading",
+      "finished_at": "2026-10-30T06:42:16.662Z",
+      "matches": true
+    },
+    {
+      "migration_name": "202610300003_trading_integrity",
+      "finished_at": "2026-10-30T06:43:22.655Z",
+      "matches": true
+    },
+    {
+      "migration_name": "202610310001_remediation",
+      "finished_at": "2026-10-31T07:34:44.490Z",
+      "matches": true
+    },
+    {
+      "migration_name": "202610310002_posted_guards",
+      "finished_at": "2026-10-31T07:41:06.951Z",
+      "matches": true
+    },
+    {
+      "migration_name": "202610310003_availability_guards",
+      "finished_at": "2026-10-31T07:49:55.330Z",
+      "matches": true
+    }
+  ],
+  "invalidBalances": [],
+  "negativeAvailable": [],
+  "receiptCostMismatches": [],
+  "productLotMismatches": [],
+  "historicalReview": {
+    "kg": [
+      {
+        "id": "cmvuw88as003dqk7gm4woazyz",
+        "delivered": "10.000",
+        "measuredWeightKg": "9.000",
+        "code": "AUD-P-97765c47"
+      }
+    ],
+    "loss": [
+      {
+        "id": "cmvuw882z000zqk7gjocx2i14",
+        "deliveryId": "cmvuw882u000xqk7gnx3p24w4",
+        "quantity": "10.000",
+        "role": "DRIVER",
+        "code": "AUD-P-a4967954"
+      }
+    ]
+  },
+  "phase3Ready": false
+}

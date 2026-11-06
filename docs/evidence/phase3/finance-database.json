@@ -1,0 +1,87 @@
+{
+  "executedAt": "2026-11-03T13:46:43.901Z",
+  "role": {
+    "name": "skchicken_runtime",
+    "rolsuper": false,
+    "rolcreatedb": false,
+    "rolcreaterole": false
+  },
+  "permissions": {
+    "edit_header": false,
+    "edit_lines": false,
+    "delete_invoice": false,
+    "create_account": false
+  },
+  "checks": [
+    {
+      "name": "Every posted journal balances",
+      "pass": true,
+      "violations": []
+    },
+    {
+      "name": "Every journal matches its authoritative source and account/party recipe",
+      "pass": true,
+      "violations": []
+    },
+    {
+      "name": "No journal without a business source",
+      "pass": true,
+      "violations": []
+    },
+    {
+      "name": "No duplicate active recognition for a stock lot",
+      "pass": true,
+      "violations": []
+    },
+    {
+      "name": "Active invoice quantities remain within verified delivery quantities",
+      "pass": true,
+      "violations": []
+    },
+    {
+      "name": "Customer receivable subledger agrees with invoices, credits and controlled openings",
+      "pass": true,
+      "violations": []
+    },
+    {
+      "name": "Supplier payable subledger agrees with source costs and controlled openings",
+      "pass": true,
+      "violations": []
+    },
+    {
+      "name": "Recognised inventory minus invoiced COGS equals financial inventory",
+      "pass": true
+    },
+    {
+      "name": "Restricted financial runtime identity",
+      "pass": true
+    },
+    {
+      "name": "Runtime cannot mutate journals, delete invoices or invent accounts",
+      "pass": true
+    },
+    {
+      "name": "Original historical audit fixtures remain billing-blocked",
+      "pass": true
+    }
+  ],
+  "totals": {
+    "lines": 642,
+    "debit": "1485654.63",
+    "credit": "1485654.63"
+  },
+  "knownHolds": [
+    {
+      "deliveryId": "cmvuw882u000xqk7gnx3p24w4",
+      "invoiceReady": false,
+      "authoritativeDelivered": null
+    },
+    {
+      "deliveryId": "cmvuw88as003dqk7gm4woazyz",
+      "invoiceReady": false,
+      "authoritativeDelivered": null
+    }
+  ],
+  "preEvidenceMigrationSyntheticInvoices": 33,
+  "scope": "Phase 3A synthetic local accounting only; payment/expense/closing stages pending"
+}

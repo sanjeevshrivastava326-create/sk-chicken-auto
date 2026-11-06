@@ -1,0 +1,163 @@
+{
+  "executedAt": "2026-10-30T11:36:06.432Z",
+  "engine": "PostgreSQL 16.15, compiled by Visual C++ build 1944, 64-bit",
+  "runtimeRole": {
+    "name": "skchicken",
+    "rolsuper": true,
+    "rolcreatedb": true,
+    "rolcreaterole": true
+  },
+  "runtimePrivileges": {
+    "can_truncate_stock": true,
+    "can_update_lot_cost": true
+  },
+  "migrations": [
+    {
+      "migration_name": "202610300001_foundation",
+      "finished_at": "2026-10-30T06:42:16.353Z",
+      "rolled_back_at": null,
+      "localChecksumMatches": true
+    },
+    {
+      "migration_name": "202610300002_trading",
+      "finished_at": "2026-10-30T06:42:16.662Z",
+      "rolled_back_at": null,
+      "localChecksumMatches": true
+    },
+    {
+      "migration_name": "202610300003_trading_integrity",
+      "finished_at": "2026-10-30T06:43:22.655Z",
+      "rolled_back_at": null,
+      "localChecksumMatches": true
+    }
+  ],
+  "persistedCrossProductMovements": 0,
+  "productsWithNegativeAvailableStock": [],
+  "triggers": [
+    {
+      "table_name": "AuditLog",
+      "trigger_name": "audit_immutable",
+      "event_manipulation": "DELETE"
+    },
+    {
+      "table_name": "AuditLog",
+      "trigger_name": "audit_immutable",
+      "event_manipulation": "UPDATE"
+    },
+    {
+      "table_name": "DeliveryConfirmation",
+      "trigger_name": "delivery_immutable",
+      "event_manipulation": "DELETE"
+    },
+    {
+      "table_name": "DeliveryConfirmation",
+      "trigger_name": "delivery_immutable",
+      "event_manipulation": "UPDATE"
+    },
+    {
+      "table_name": "DeliveryConfirmation",
+      "trigger_name": "delivery_total_guard",
+      "event_manipulation": "INSERT"
+    },
+    {
+      "table_name": "GoodsReceipt",
+      "trigger_name": "receipt_immutable",
+      "event_manipulation": "DELETE"
+    },
+    {
+      "table_name": "GoodsReceipt",
+      "trigger_name": "receipt_immutable",
+      "event_manipulation": "UPDATE"
+    },
+    {
+      "table_name": "OrderHistory",
+      "trigger_name": "order_history_immutable",
+      "event_manipulation": "DELETE"
+    },
+    {
+      "table_name": "OrderHistory",
+      "trigger_name": "order_history_immutable",
+      "event_manipulation": "UPDATE"
+    },
+    {
+      "table_name": "Product",
+      "trigger_name": "product_unit_guard",
+      "event_manipulation": "UPDATE"
+    },
+    {
+      "table_name": "PurchaseHistory",
+      "trigger_name": "purchase_history_immutable",
+      "event_manipulation": "DELETE"
+    },
+    {
+      "table_name": "PurchaseHistory",
+      "trigger_name": "purchase_history_immutable",
+      "event_manipulation": "UPDATE"
+    },
+    {
+      "table_name": "PurchaseItem",
+      "trigger_name": "purchase_unit_guard",
+      "event_manipulation": "INSERT"
+    },
+    {
+      "table_name": "PurchaseItem",
+      "trigger_name": "purchase_unit_guard",
+      "event_manipulation": "UPDATE"
+    },
+    {
+      "table_name": "RateHistory",
+      "trigger_name": "rate_history_immutable",
+      "event_manipulation": "DELETE"
+    },
+    {
+      "table_name": "RateHistory",
+      "trigger_name": "rate_history_immutable",
+      "event_manipulation": "UPDATE"
+    },
+    {
+      "table_name": "SalesOrderItem",
+      "trigger_name": "order_unit_guard",
+      "event_manipulation": "INSERT"
+    },
+    {
+      "table_name": "SalesOrderItem",
+      "trigger_name": "order_unit_guard",
+      "event_manipulation": "UPDATE"
+    },
+    {
+      "table_name": "StockMovement",
+      "trigger_name": "movement_immutable",
+      "event_manipulation": "DELETE"
+    },
+    {
+      "table_name": "StockMovement",
+      "trigger_name": "movement_immutable",
+      "event_manipulation": "UPDATE"
+    },
+    {
+      "table_name": "StockMovement",
+      "trigger_name": "movement_unit_guard",
+      "event_manipulation": "INSERT"
+    },
+    {
+      "table_name": "StockReservation",
+      "trigger_name": "reservation_unit_guard",
+      "event_manipulation": "INSERT"
+    },
+    {
+      "table_name": "StockReservation",
+      "trigger_name": "reservation_unit_guard",
+      "event_manipulation": "UPDATE"
+    },
+    {
+      "table_name": "TradingOperation",
+      "trigger_name": "operation_immutable",
+      "event_manipulation": "DELETE"
+    },
+    {
+      "table_name": "TradingOperation",
+      "trigger_name": "operation_immutable",
+      "event_manipulation": "UPDATE"
+    }
+  ]
+}

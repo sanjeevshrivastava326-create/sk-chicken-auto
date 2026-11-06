@@ -1,0 +1,21 @@
+{
+  "executedAt": "2026-10-31T14:08:00.915Z",
+  "checks": [
+    {
+      "name": "Fresh setup separates admin/runtime secrets",
+      "pass": true
+    },
+    {
+      "name": "Setup refuses to overwrite either environment file",
+      "pass": true
+    },
+    {
+      "name": "Current runtime environment excludes administrative credentials",
+      "pass": true
+    },
+    {
+      "name": "Built browser JavaScript excludes configured private values",
+      "pass": true
+    }
+  ]
+}

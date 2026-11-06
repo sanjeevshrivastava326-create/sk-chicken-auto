@@ -1,0 +1,400 @@
+{
+  "recordedAt": "2026-10-30T11:44:19.633Z",
+  "baseline": {
+    "lint": "Passed",
+    "typecheck": "Passed after correcting a new test helper type",
+    "unit": {
+      "passed": 27,
+      "failed": 0
+    },
+    "integration": {
+      "passed": 16,
+      "failed": 0
+    },
+    "productionBuild": "Passed",
+    "dependencyAuditKnownVulnerabilities": 0
+  },
+  "targeted": {
+    "passed": 3,
+    "failed": 9,
+    "cases": [
+      {
+        "title": "AUD-01 driver-reported loss remains open until Owner verification",
+        "status": "failed",
+        "failure": "AssertionError: Driver must report loss, not approve their own custody shortage: expected 2026-10-30T11:32:59.243Z to be null\n    at C:/Users/sshrivastava/Documents/Personal/SKC/tests/audit/trading-audit.test.ts:164:5\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///C:/Users/sshrivastava/Documents/Personal/SKC/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20"
+      },
+      {
+        "title": "AUD-02 a pre-existing draft cannot reopen a completed trip",
+        "status": "failed",
+        "failure": "Error: promise resolved \"{ …(6) }\" instead of rejecting\n    at _Assertion.__VITEST_REJECTS__ (file:///C:/Users/sshrivastava/Documents/Personal/SKC/node_modules/@vitest/expect/dist/index.js:1747:17)\n    at _Assertion.propertyGetter (file:///C:/Users/sshrivastava/Documents/Personal/SKC/node_modules/chai/index.js:1607:27)\n    at Reflect.get (<anonymous>)\n    at Object.proxyGetter [as get] (file:///C:/Users/sshrivastava/Documents/Personal/SKC/node_modules/chai/index.js:1696:22)\n    at C:/Users/sshrivastava/Documents/Personal/SKC/tests/audit/trading-audit.test.ts:181:3\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    "
+      },
+      {
+        "title": "AUD-03 kg delivery rejects conflicting actual measured weight",
+        "status": "failed",
+        "failure": "Error: promise resolved \"{ …(14) }\" instead of rejecting\n    at _Assertion.__VITEST_REJECTS__ (file:///C:/Users/sshrivastava/Documents/Personal/SKC/node_modules/@vitest/expect/dist/index.js:1747:17)\n    at _Assertion.propertyGetter (file:///C:/Users/sshrivastava/Documents/Personal/SKC/node_modules/chai/index.js:1607:27)\n    at Reflect.get (<anonymous>)\n    at Object.proxyGetter [as get] (file:///C:/Users/sshrivastava/Documents/Personal/SKC/node_modules/chai/index.js:1696:22)\n    at C:/Users/sshrivastava/Documents/Personal/SKC/tests/audit/trading-audit.test.ts:189:3\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n   "
+      },
+      {
+        "title": "AUD-04 product deactivation protects an unreceived purchase",
+        "status": "failed",
+        "failure": "Error: promise resolved \"{ …(12) }\" instead of rejecting\n    at _Assertion.__VITEST_REJECTS__ (file:///C:/Users/sshrivastava/Documents/Personal/SKC/node_modules/@vitest/expect/dist/index.js:1747:17)\n    at _Assertion.propertyGetter (file:///C:/Users/sshrivastava/Documents/Personal/SKC/node_modules/chai/index.js:1607:27)\n    at Reflect.get (<anonymous>)\n    at Object.proxyGetter [as get] (file:///C:/Users/sshrivastava/Documents/Personal/SKC/node_modules/chai/index.js:1696:22)\n    at C:/Users/sshrivastava/Documents/Personal/SKC/tests/audit/trading-audit.test.ts:210:3\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n   "
+      },
+      {
+        "title": "AUD-05 partial receipt costs reconcile to inventory value before stock leaves",
+        "status": "failed",
+        "failure": "AssertionError: No movement or loss exists to explain a cost difference: expected '0.02' to be '0.01' // Object.is equality\n    at C:/Users/sshrivastava/Documents/Personal/SKC/tests/audit/trading-audit.test.ts:226:5\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///C:/Users/sshrivastava/Documents/Personal/SKC/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20"
+      },
+      {
+        "title": "AUD-06 draft dispatch cancellation retains the mandatory reason",
+        "status": "failed",
+        "failure": "AssertionError: A payload hash cannot recover the cancellation reason: expected '{\"dispatch\":{\"id\":\"cmvuw88ey005aqk7gl…' to contain 'AUD-CANCEL-0494f91f-a4a8-4c75-a184-e6…'\n    at C:/Users/sshrivastava/Documents/Personal/SKC/tests/audit/trading-audit.test.ts:248:5\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///C:/Users/sshrivastava/Documents/Personal/SKC/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20"
+      },
+      {
+        "title": "AUD-07 database rejects a stock movement whose lot belongs to another product",
+        "status": "failed",
+        "failure": "AssertionError: Cross-product lot references must be rejected by the database: expected true to be false // Object.is equality\n    at C:/Users/sshrivastava/Documents/Personal/SKC/tests/audit/trading-audit.test.ts:283:5\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///C:/Users/sshrivastava/Documents/Personal/SKC/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20"
+      },
+      {
+        "title": "AUD-08 source lot unit cost cannot silently mutate after receipt",
+        "status": "failed",
+        "failure": "AssertionError: Changing an existing cost basis requires a correction history: expected true to be false // Object.is equality\n    at C:/Users/sshrivastava/Documents/Personal/SKC/tests/audit/trading-audit.test.ts:307:5\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///C:/Users/sshrivastava/Documents/Personal/SKC/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20"
+      },
+      {
+        "title": "AUD-09 rate search excludes nonmatching customers/products",
+        "status": "failed",
+        "failure": "AssertionError: expected [ { …(12) } ] to have a length of +0 but got 1\n    at Proxy.<anonymous> (file:///C:/Users/sshrivastava/Documents/Personal/SKC/node_modules/@vitest/expect/dist/index.js:1389:20)\n    at Proxy.<anonymous> (file:///C:/Users/sshrivastava/Documents/Personal/SKC/node_modules/@vitest/expect/dist/index.js:1156:15)\n    at Proxy.methodWrapper (file:///C:/Users/sshrivastava/Documents/Personal/SKC/node_modules/chai/index.js:1737:25)\n    at C:/Users/sshrivastava/Documents/Personal/SKC/tests/audit/trading-audit.test.ts:328:24\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///C:/Users/sshrivast"
+      },
+      {
+        "title": "AUD-10 concurrent duplicate delivery has exactly one outcome and stable retry",
+        "status": "passed",
+        "failure": null
+      },
+      {
+        "title": "AUD-11 FIFO costs and returned lot cost remain traceable",
+        "status": "passed",
+        "failure": null
+      },
+      {
+        "title": "AUD-12 multiple lots cannot evade quantity conservation or immutable outcomes",
+        "status": "passed",
+        "failure": null
+      }
+    ]
+  },
+  "browser": {
+    "note": "Existing 20 cases from full run; audit 8 cases from corrected focused rerun. Initial screen assertion counted the framework route announcer and was corrected, not recorded as an application defect.",
+    "baseline": [
+      {
+        "title": "anonymous routes reject unauthenticated access",
+        "project": "desktop",
+        "status": "expected",
+        "results": [
+          {
+            "status": "passed",
+            "duration": 784
+          }
+        ]
+      },
+      {
+        "title": "owner sign in, authorisation and sign out",
+        "project": "desktop",
+        "status": "expected",
+        "results": [
+          {
+            "status": "passed",
+            "duration": 2061
+          }
+        ]
+      },
+      {
+        "title": "sales sign in, authorisation and sign out",
+        "project": "desktop",
+        "status": "expected",
+        "results": [
+          {
+            "status": "passed",
+            "duration": 2974
+          }
+        ]
+      },
+      {
+        "title": "driver sign in, authorisation and sign out",
+        "project": "desktop",
+        "status": "expected",
+        "results": [
+          {
+            "status": "passed",
+            "duration": 2800
+          }
+        ]
+      },
+      {
+        "title": "accountant sign in, authorisation and sign out",
+        "project": "desktop",
+        "status": "expected",
+        "results": [
+          {
+            "status": "passed",
+            "duration": 3729
+          }
+        ]
+      },
+      {
+        "title": "rejects wrong passwords, signup and cross-origin login",
+        "project": "desktop",
+        "status": "expected",
+        "results": [
+          {
+            "status": "passed",
+            "duration": 697
+          }
+        ]
+      },
+      {
+        "title": "deactivated users lose access immediately",
+        "project": "desktop",
+        "status": "expected",
+        "results": [
+          {
+            "status": "passed",
+            "duration": 1049
+          }
+        ]
+      },
+      {
+        "title": "anonymous routes reject unauthenticated access",
+        "project": "mobile",
+        "status": "expected",
+        "results": [
+          {
+            "status": "passed",
+            "duration": 1416
+          }
+        ]
+      },
+      {
+        "title": "owner sign in, authorisation and sign out",
+        "project": "mobile",
+        "status": "expected",
+        "results": [
+          {
+            "status": "passed",
+            "duration": 2898
+          }
+        ]
+      },
+      {
+        "title": "sales sign in, authorisation and sign out",
+        "project": "mobile",
+        "status": "expected",
+        "results": [
+          {
+            "status": "passed",
+            "duration": 2934
+          }
+        ]
+      },
+      {
+        "title": "driver sign in, authorisation and sign out",
+        "project": "mobile",
+        "status": "expected",
+        "results": [
+          {
+            "status": "passed",
+            "duration": 3257
+          }
+        ]
+      },
+      {
+        "title": "accountant sign in, authorisation and sign out",
+        "project": "mobile",
+        "status": "expected",
+        "results": [
+          {
+            "status": "passed",
+            "duration": 3964
+          }
+        ]
+      },
+      {
+        "title": "rejects wrong passwords, signup and cross-origin login",
+        "project": "mobile",
+        "status": "expected",
+        "results": [
+          {
+            "status": "passed",
+            "duration": 1513
+          }
+        ]
+      },
+      {
+        "title": "deactivated users lose access immediately",
+        "project": "mobile",
+        "status": "expected",
+        "results": [
+          {
+            "status": "passed",
+            "duration": 1850
+          }
+        ]
+      },
+      {
+        "title": "UAT browser: complete pieces workflow through working forms",
+        "project": "desktop",
+        "status": "expected",
+        "results": [
+          {
+            "status": "passed",
+            "duration": 14947
+          }
+        ]
+      },
+      {
+        "title": "UAT browser: read-only accountant and forbidden API mutations",
+        "project": "desktop",
+        "status": "expected",
+        "results": [
+          {
+            "status": "passed",
+            "duration": 5593
+          }
+        ]
+      },
+      {
+        "title": "UAT browser: kg order, safe API retries and cross-origin protection",
+        "project": "desktop",
+        "status": "expected",
+        "results": [
+          {
+            "status": "passed",
+            "duration": 3332
+          }
+        ]
+      },
+      {
+        "title": "UAT browser: complete pieces workflow through working forms",
+        "project": "mobile",
+        "status": "expected",
+        "results": [
+          {
+            "status": "passed",
+            "duration": 14305
+          }
+        ]
+      },
+      {
+        "title": "UAT browser: read-only accountant and forbidden API mutations",
+        "project": "mobile",
+        "status": "expected",
+        "results": [
+          {
+            "status": "passed",
+            "duration": 3713
+          }
+        ]
+      },
+      {
+        "title": "UAT browser: kg order, safe API retries and cross-origin protection",
+        "project": "mobile",
+        "status": "expected",
+        "results": [
+          {
+            "status": "passed",
+            "duration": 3051
+          }
+        ]
+      }
+    ],
+    "audit": [
+      {
+        "title": "AUD-UI-01 all owner screens render and recover from a failed request",
+        "project": "desktop",
+        "status": "expected",
+        "results": [
+          {
+            "status": "passed",
+            "duration": 14706
+          }
+        ]
+      },
+      {
+        "title": "AUD-SEC-01 cookies, role escalation, validation, session expiry and logout revocation",
+        "project": "desktop",
+        "status": "expected",
+        "results": [
+          {
+            "status": "passed",
+            "duration": 4014
+          }
+        ]
+      },
+      {
+        "title": "AUD-SEC-02 login throttles repeated invalid passwords",
+        "project": "desktop",
+        "status": "expected",
+        "results": [
+          {
+            "status": "passed",
+            "duration": 946
+          }
+        ]
+      },
+      {
+        "title": "AUD-UI-02 device storage failure is shown as a recoverable draft error",
+        "project": "desktop",
+        "status": "unexpected",
+        "results": [
+          {
+            "status": "failed",
+            "duration": 9107,
+            "error": "Error: expect(locator).toBeVisible() failed\n\nLocator: getByRole('main').getByRole('alert')\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"toBeVisible\" getByRole('main').getByRole('alert') with timeout 5000ms\n  - waiting for getByRole('main').getByRole('alert')\n"
+          }
+        ]
+      },
+      {
+        "title": "AUD-UI-01 all owner screens render and recover from a failed request",
+        "project": "mobile",
+        "status": "expected",
+        "results": [
+          {
+            "status": "passed",
+            "duration": 22584
+          }
+        ]
+      },
+      {
+        "title": "AUD-SEC-01 cookies, role escalation, validation, session expiry and logout revocation",
+        "project": "mobile",
+        "status": "expected",
+        "results": [
+          {
+            "status": "passed",
+            "duration": 3734
+          }
+        ]
+      },
+      {
+        "title": "AUD-SEC-02 login throttles repeated invalid passwords",
+        "project": "mobile",
+        "status": "expected",
+        "results": [
+          {
+            "status": "passed",
+            "duration": 938
+          }
+        ]
+      },
+      {
+        "title": "AUD-UI-02 device storage failure is shown as a recoverable draft error",
+        "project": "mobile",
+        "status": "unexpected",
+        "results": [
+          {
+            "status": "failed",
+            "duration": 9419,
+            "error": "Error: expect(locator).toBeVisible() failed\n\nLocator: getByRole('main').getByRole('alert')\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"toBeVisible\" getByRole('main').getByRole('alert') with timeout 5000ms\n  - waiting for getByRole('main').getByRole('alert')\n"
+          }
+        ]
+      }
+    ]
+  }
+}

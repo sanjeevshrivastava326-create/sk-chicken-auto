@@ -1,0 +1,69 @@
+{
+  "executedAt": "2026-11-05T12:02:23.240Z",
+  "scope": "Phase 4A Razorpay integration development checkpoint; MOCK provider only; synthetic local data",
+  "provider": {
+    "automated": "mock (PAYMENT_PROVIDER=mock)",
+    "razorpayTestMode": "BLOCKED - no rzp_test_ credentials configured; no request was sent to Razorpay",
+    "live": "not activated"
+  },
+  "suites": {
+    "unit": {
+      "passed": 45,
+      "failed": 0,
+      "skipped": 0
+    },
+    "integration": {
+      "passed": 16,
+      "failed": 0,
+      "skipped": 0
+    },
+    "audit": {
+      "passed": 33,
+      "failed": 0,
+      "skipped": 0
+    },
+    "finance": {
+      "passed": 63,
+      "failed": 0,
+      "skipped": 0
+    },
+    "browser": {
+      "passed": 62,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0
+    }
+  },
+  "newCases": {
+    "unitGateway": 4,
+    "financeGateway": 13,
+    "browserGateway": 4
+  },
+  "staticChecks": {
+    "lint": "pass",
+    "typecheck": "pass",
+    "formatCheck": "pass",
+    "build": "pass"
+  },
+  "databaseProbes": {
+    "financial": {
+      "passed": 23,
+      "failed": 0,
+      "debitEqualsCredit": true
+    },
+    "operationalSecurity": {
+      "passed": 17,
+      "failed": 0
+    },
+    "runtimeEnvironment": {
+      "passed": 4,
+      "failed": 0
+    }
+  },
+  "recovery": {
+    "allRestoredRowsIdentical": true,
+    "tables": 75,
+    "freshMigrations": 23
+  },
+  "totalAutomatedCases": 219
+}

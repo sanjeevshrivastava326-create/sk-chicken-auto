@@ -1,0 +1,74 @@
+{
+  "trackedFiles": 298,
+  "secretFindings": [],
+  "migrations": [
+    {
+      "file": "prisma/migrations/202610300001_foundation/migration.sql",
+      "stagedBytesMatchWorking": true
+    },
+    {
+      "file": "prisma/migrations/202610300002_trading/migration.sql",
+      "stagedBytesMatchWorking": true
+    },
+    {
+      "file": "prisma/migrations/202610300003_trading_integrity/migration.sql",
+      "stagedBytesMatchWorking": true
+    },
+    {
+      "file": "prisma/migrations/202610310001_remediation/migration.sql",
+      "stagedBytesMatchWorking": true
+    },
+    {
+      "file": "prisma/migrations/202610310002_posted_guards/migration.sql",
+      "stagedBytesMatchWorking": true
+    },
+    {
+      "file": "prisma/migrations/202610310003_availability_guards/migration.sql",
+      "stagedBytesMatchWorking": true
+    },
+    {
+      "file": "prisma/migrations/202610310004_historical_review/migration.sql",
+      "stagedBytesMatchWorking": true
+    },
+    {
+      "file": "prisma/migrations/202611030001_accounting/migration.sql",
+      "stagedBytesMatchWorking": true
+    },
+    {
+      "file": "prisma/migrations/202611030002_accounting_source_guards/migration.sql",
+      "stagedBytesMatchWorking": true
+    },
+    {
+      "file": "prisma/migrations/202611030003_invoice_source_validation/migration.sql",
+      "stagedBytesMatchWorking": true
+    },
+    {
+      "file": "prisma/migrations/202611030004_recognition_reposting/migration.sql",
+      "stagedBytesMatchWorking": true
+    },
+    {
+      "file": "prisma/migrations/202611030005_invoice_evidence/migration.sql",
+      "stagedBytesMatchWorking": true
+    },
+    {
+      "file": "prisma/migrations/202611030006_utc_database/migration.sql",
+      "stagedBytesMatchWorking": true
+    },
+    {
+      "file": "prisma/migrations/202611040001_payments/migration.sql",
+      "stagedBytesMatchWorking": true
+    },
+    {
+      "file": "prisma/migrations/202611040002_cash_custody/migration.sql",
+      "stagedBytesMatchWorking": true
+    },
+    {
+      "file": "prisma/migrations/202611040003_payment_validation/migration.sql",
+      "stagedBytesMatchWorking": true
+    },
+    {
+      "file": "prisma/migrations/202611040004_cash_chronology/migration.sql",
+      "stagedBytesMatchWorking": true
+    }
+  ]
+}

@@ -1,0 +1,497 @@
+{
+  "executedAt": "2026-11-06T04:49:50.787Z",
+  "restoreDatabase": "skc_restore_1793940575548",
+  "freshDatabase": "skc_fresh_1793940575548",
+  "tableComparisons": [
+    {
+      "table": "Account",
+      "rows": 4,
+      "identical": true
+    },
+    {
+      "table": "AuditLog",
+      "rows": 39554,
+      "identical": true
+    },
+    {
+      "table": "BankAccount",
+      "rows": 236,
+      "identical": true
+    },
+    {
+      "table": "BillingProfile",
+      "rows": 1126,
+      "identical": true
+    },
+    {
+      "table": "CashDenomination",
+      "rows": 6,
+      "identical": true
+    },
+    {
+      "table": "CashReview",
+      "rows": 304,
+      "identical": true
+    },
+    {
+      "table": "CashTransfer",
+      "rows": 228,
+      "identical": true
+    },
+    {
+      "table": "ClosingAdjustment",
+      "rows": 25,
+      "identical": true
+    },
+    {
+      "table": "ClosingCount",
+      "rows": 464,
+      "identical": true
+    },
+    {
+      "table": "ClosingEvent",
+      "rows": 163,
+      "identical": true
+    },
+    {
+      "table": "ClosingSession",
+      "rows": 58,
+      "identical": true
+    },
+    {
+      "table": "CreditNote",
+      "rows": 41,
+      "identical": true
+    },
+    {
+      "table": "Customer",
+      "rows": 2650,
+      "identical": true
+    },
+    {
+      "table": "CustomerAddress",
+      "rows": 2958,
+      "identical": true
+    },
+    {
+      "table": "CustomerRate",
+      "rows": 53,
+      "identical": true
+    },
+    {
+      "table": "DeliveryConfirmation",
+      "rows": 1872,
+      "identical": true
+    },
+    {
+      "table": "DeliveryDiscrepancy",
+      "rows": 546,
+      "identical": true
+    },
+    {
+      "table": "DemoSnapshot",
+      "rows": 1,
+      "identical": true
+    },
+    {
+      "table": "Dispatch",
+      "rows": 2298,
+      "identical": true
+    },
+    {
+      "table": "DispatchItem",
+      "rows": 2322,
+      "identical": true
+    },
+    {
+      "table": "EmployeeReimbursement",
+      "rows": 38,
+      "identical": true
+    },
+    {
+      "table": "ExceptionReview",
+      "rows": 528,
+      "identical": true
+    },
+    {
+      "table": "Expense",
+      "rows": 135,
+      "identical": true
+    },
+    {
+      "table": "ExpenseAttachment",
+      "rows": 32,
+      "identical": true
+    },
+    {
+      "table": "ExpenseCategory",
+      "rows": 47,
+      "identical": true
+    },
+    {
+      "table": "ExpenseEvent",
+      "rows": 387,
+      "identical": true
+    },
+    {
+      "table": "ExpenseRevision",
+      "rows": 149,
+      "identical": true
+    },
+    {
+      "table": "FinancialOperation",
+      "rows": 9236,
+      "identical": true
+    },
+    {
+      "table": "GatewayEvent",
+      "rows": 165,
+      "identical": true
+    },
+    {
+      "table": "GatewayEventAttempt",
+      "rows": 228,
+      "identical": true
+    },
+    {
+      "table": "GatewayPayment",
+      "rows": 83,
+      "identical": true
+    },
+    {
+      "table": "GatewayRefund",
+      "rows": 12,
+      "identical": true
+    },
+    {
+      "table": "GatewayRefundEvent",
+      "rows": 24,
+      "identical": true
+    },
+    {
+      "table": "GatewaySettlement",
+      "rows": 24,
+      "identical": true
+    },
+    {
+      "table": "GatewaySettlementItem",
+      "rows": 73,
+      "identical": true
+    },
+    {
+      "table": "GoodsReceipt",
+      "rows": 2417,
+      "identical": true
+    },
+    {
+      "table": "HistoricalException",
+      "rows": 354,
+      "identical": true
+    },
+    {
+      "table": "HistoricalProvenance",
+      "rows": 335,
+      "identical": true
+    },
+    {
+      "table": "InventoryRecognition",
+      "rows": 927,
+      "identical": true
+    },
+    {
+      "table": "Invoice",
+      "rows": 1095,
+      "identical": true
+    },
+    {
+      "table": "InvoiceItem",
+      "rows": 1095,
+      "identical": true
+    },
+    {
+      "table": "InvoiceSequence",
+      "rows": 3,
+      "identical": true
+    },
+    {
+      "table": "JournalEntry",
+      "rows": 3732,
+      "identical": true
+    },
+    {
+      "table": "JournalLine",
+      "rows": 9784,
+      "identical": true
+    },
+    {
+      "table": "LedgerAccount",
+      "rows": 19,
+      "identical": true
+    },
+    {
+      "table": "MessagingConsent",
+      "rows": 117,
+      "identical": true
+    },
+    {
+      "table": "NotificationAttempt",
+      "rows": 2321,
+      "identical": true
+    },
+    {
+      "table": "NotificationOutbox",
+      "rows": 1838,
+      "identical": true
+    },
+    {
+      "table": "OpeningBalance",
+      "rows": 58,
+      "identical": true
+    },
+    {
+      "table": "OrderHistory",
+      "rows": 9435,
+      "identical": true
+    },
+    {
+      "table": "Payment",
+      "rows": 744,
+      "identical": true
+    },
+    {
+      "table": "PaymentAllocation",
+      "rows": 338,
+      "identical": true
+    },
+    {
+      "table": "PaymentDecision",
+      "rows": 716,
+      "identical": true
+    },
+    {
+      "table": "PaymentLink",
+      "rows": 108,
+      "identical": true
+    },
+    {
+      "table": "PaymentLinkEvent",
+      "rows": 215,
+      "identical": true
+    },
+    {
+      "table": "PaymentRefund",
+      "rows": 33,
+      "identical": true
+    },
+    {
+      "table": "Product",
+      "rows": 25674,
+      "identical": true
+    },
+    {
+      "table": "Purchase",
+      "rows": 2362,
+      "identical": true
+    },
+    {
+      "table": "PurchaseHistory",
+      "rows": 2388,
+      "identical": true
+    },
+    {
+      "table": "PurchaseItem",
+      "rows": 2388,
+      "identical": true
+    },
+    {
+      "table": "RateHistory",
+      "rows": 6369,
+      "identical": true
+    },
+    {
+      "table": "RateLimit",
+      "rows": 1,
+      "identical": true
+    },
+    {
+      "table": "SalesOrder",
+      "rows": 2390,
+      "identical": true
+    },
+    {
+      "table": "SalesOrderItem",
+      "rows": 2415,
+      "identical": true
+    },
+    {
+      "table": "Session",
+      "rows": 998,
+      "identical": true
+    },
+    {
+      "table": "StockLot",
+      "rows": 2512,
+      "identical": true
+    },
+    {
+      "table": "StockMovement",
+      "rows": 7391,
+      "identical": true
+    },
+    {
+      "table": "StockReservation",
+      "rows": 2389,
+      "identical": true
+    },
+    {
+      "table": "Supplier",
+      "rows": 2539,
+      "identical": true
+    },
+    {
+      "table": "SupplierProduct",
+      "rows": 2539,
+      "identical": true
+    },
+    {
+      "table": "SupplierSettlement",
+      "rows": 12,
+      "identical": true
+    },
+    {
+      "table": "TaxConfiguration",
+      "rows": 1202,
+      "identical": true
+    },
+    {
+      "table": "TradingLock",
+      "rows": 1,
+      "identical": true
+    },
+    {
+      "table": "TradingOperation",
+      "rows": 28579,
+      "identical": true
+    },
+    {
+      "table": "Trip",
+      "rows": 2178,
+      "identical": true
+    },
+    {
+      "table": "User",
+      "rows": 192,
+      "identical": true
+    },
+    {
+      "table": "Verification",
+      "rows": 0,
+      "identical": true
+    },
+    {
+      "table": "WhatsAppMessage",
+      "rows": 354,
+      "identical": true
+    },
+    {
+      "table": "WhatsAppMessageStatus",
+      "rows": 26,
+      "identical": true
+    },
+    {
+      "table": "WhatsAppTemplate",
+      "rows": 118,
+      "identical": true
+    },
+    {
+      "table": "WhatsAppWebhook",
+      "rows": 79,
+      "identical": true
+    },
+    {
+      "table": "_prisma_migrations",
+      "rows": 28,
+      "identical": true
+    }
+  ],
+  "allRestoredRowsIdentical": true,
+  "freshMigrations": [
+    {
+      "migration_name": "202610300001_foundation"
+    },
+    {
+      "migration_name": "202610300002_trading"
+    },
+    {
+      "migration_name": "202610300003_trading_integrity"
+    },
+    {
+      "migration_name": "202610310001_remediation"
+    },
+    {
+      "migration_name": "202610310002_posted_guards"
+    },
+    {
+      "migration_name": "202610310003_availability_guards"
+    },
+    {
+      "migration_name": "202610310004_historical_review"
+    },
+    {
+      "migration_name": "202611030001_accounting"
+    },
+    {
+      "migration_name": "202611030002_accounting_source_guards"
+    },
+    {
+      "migration_name": "202611030003_invoice_source_validation"
+    },
+    {
+      "migration_name": "202611030004_recognition_reposting"
+    },
+    {
+      "migration_name": "202611030005_invoice_evidence"
+    },
+    {
+      "migration_name": "202611030006_utc_database"
+    },
+    {
+      "migration_name": "202611040001_payments"
+    },
+    {
+      "migration_name": "202611040002_cash_custody"
+    },
+    {
+      "migration_name": "202611040003_payment_validation"
+    },
+    {
+      "migration_name": "202611040004_cash_chronology"
+    },
+    {
+      "migration_name": "202611040005_expenses"
+    },
+    {
+      "migration_name": "202611040006_closing"
+    },
+    {
+      "migration_name": "202611050001_closing_count_guard"
+    },
+    {
+      "migration_name": "202611050002_supplier_chronology"
+    },
+    {
+      "migration_name": "202611050003_current_expense_policy"
+    },
+    {
+      "migration_name": "202611060001_payment_gateway"
+    },
+    {
+      "migration_name": "202611060002_whatsapp"
+    },
+    {
+      "migration_name": "202611060003_whatsapp_template_name"
+    }
+  ],
+  "scope": "Synthetic local data; not a production recovery certification",
+  "comparison": "pg_dump and source row hashes share one exported repeatable-read snapshot"
+}

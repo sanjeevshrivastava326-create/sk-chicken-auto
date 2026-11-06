@@ -1,0 +1,74 @@
+{
+  "executedAt": "2026-10-30T07:10:33.467Z",
+  "engine": "PostgreSQL 16.15, compiled by Visual C++ build 1944, 64-bit",
+  "scenarios": {
+    "UAT01": {
+      "customer": "cmvumuodz00031o7g6xe1b004",
+      "supplier": "cmvumuoet00071o7gfpoqf4wz",
+      "result": "Passed"
+    },
+    "UAT02": {
+      "order": "cmvumuokt00121o7gpdiphhsc",
+      "lockedOriginalRate": "11.25",
+      "amendedRate": "10.50",
+      "result": "Passed"
+    },
+    "UAT03": {
+      "order": "cmvumuorj00201o7gyv0v0dnk",
+      "unit": "KG",
+      "delivered": "1.100",
+      "result": "Passed"
+    },
+    "UAT04": {
+      "purchase": "cmvumuoxy00371o7g9qnqmh7x",
+      "receipts": [
+        60,
+        40
+      ],
+      "result": "Passed"
+    },
+    "UAT05": {
+      "product": "cmvumup04003m1o7gwop87s5w",
+      "order": "cmvumup1d00451o7gnv21cqpl",
+      "trip": "cmvumup2i004c1o7gcvivfxeb",
+      "dispatch": "cmvumup2u004e1o7gin5d89if",
+      "delivery": "cmvumup3v004k1o7g7x1u8ake",
+      "received": 1000,
+      "warehouse": 520,
+      "delivered": 480,
+      "inTransit": 0,
+      "returnsPending": 0,
+      "unexplainedDifference": 0,
+      "result": "Passed"
+    },
+    "UAT06": {
+      "delivery": "cmvumupdj005r1o7gmro836du",
+      "returned": 40,
+      "verifiedLoss": 10,
+      "result": "Passed"
+    },
+    "UAT07": {
+      "product": "cmvumupf600631o7gpw5f8d5c",
+      "wastage": 10,
+      "result": "Passed"
+    },
+    "UAT08": {
+      "concurrentReservations": 2,
+      "reserved": 100,
+      "concurrentDispatches": 2,
+      "successfulDispatches": 1,
+      "inTransit": 80,
+      "result": "Passed; database engine recorded above"
+    },
+    "UAT09": {
+      "roleChecks": "Passed",
+      "otherDriver": "64ed57ae-7bc3-48fb-afc6-dfa4d01d55c6",
+      "result": "Passed"
+    },
+    "UAT10": {
+      "businessDate": "2026-10-30",
+      "ordersBookedToday": 71,
+      "result": "Passed"
+    }
+  }
+}

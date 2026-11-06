@@ -1,0 +1,71 @@
+{
+  "executedAt": "2026-11-06T04:49:53.408Z",
+  "scope": "Phase 4 credential-free verification completion: mock providers plus simulated provider contract tests; synthetic local data",
+  "provider": {
+    "automated": "mock payment and WhatsApp providers",
+    "simulatedContract": "real RazorpayProvider and MetaCloudProvider adapters against an in-test HTTP simulator of documented shapes (tests/finance/provider-contract.test.ts); NOT provider verification",
+    "razorpayTestMode": "BLOCKED - no rzp_test_ credentials (P4-R01..06)",
+    "metaTestMode": "BLOCKED - no Meta app credentials (P4-W01..05)",
+    "live": "not activated"
+  },
+  "suites": {
+    "unit": {
+      "passed": 51,
+      "failed": 0,
+      "skipped": 0
+    },
+    "integration": {
+      "passed": 16,
+      "failed": 0,
+      "skipped": 0
+    },
+    "audit": {
+      "passed": 33,
+      "failed": 0,
+      "skipped": 0
+    },
+    "finance": {
+      "passed": 82,
+      "failed": 0,
+      "skipped": 0
+    },
+    "browser": {
+      "passed": 70,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0
+    }
+  },
+  "addedThisSession": {
+    "unit": 1,
+    "finance": 6,
+    "browser": 4
+  },
+  "staticChecks": {
+    "lint": "pass",
+    "typecheck": "pass",
+    "formatCheck": "pass",
+    "build": "pass"
+  },
+  "databaseProbes": {
+    "financial": {
+      "passed": 23,
+      "failed": 0,
+      "debitEqualsCredit": true
+    },
+    "operationalSecurity": {
+      "passed": 17,
+      "failed": 0
+    },
+    "runtimeEnvironment": {
+      "passed": 4,
+      "failed": 0
+    }
+  },
+  "recovery": {
+    "allRestoredRowsIdentical": true,
+    "tables": 82,
+    "freshMigrations": 25
+  },
+  "totalAutomatedCases": 252
+}

@@ -1,0 +1,1923 @@
+{
+  "executedAt": "2026-11-03T13:47:04.369734+00:00",
+  "scope": "Phase 3A development acceptance only; no Phase 3B/3C or production acceptance",
+  "baseline": {
+    "unit": {
+      "sourceReport": "baseline-unit.json",
+      "startedAt": "2026-11-03T06:50:03.045000+00:00",
+      "success": true,
+      "total": 27,
+      "passed": 27,
+      "failed": 0,
+      "unexecuted": 0,
+      "cases": [
+        {
+          "name": "dashboard data minimisation never sends business-wide metrics to drivers",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "dashboard data minimisation hides costs and custody from sales",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "dashboard data minimisation labels an empty database explicitly",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "dashboard data minimisation does not return a snapshot wholesale",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "server permission matrix OWNER has dashboard access",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "server permission matrix SALES has dashboard access",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "server permission matrix DRIVER has dashboard access",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "server permission matrix ACCOUNTANT has dashboard access",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "server permission matrix SALES cannot view audit",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "server permission matrix DRIVER cannot view audit",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "server permission matrix ACCOUNTANT cannot view audit",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "server permission matrix restricts operational workspaces",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "server permission matrix allows owner access to all implemented workspaces",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "server permission matrix fails closed for an unknown role",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Trading numerical and permission boundaries requires whole pieces and permits measured thousandths of kg",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Trading numerical and permission boundaries rejects unsupported quantity -1",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Trading numerical and permission boundaries rejects unsupported quantity 1e2",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Trading numerical and permission boundaries rejects unsupported quantity Infinity",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Trading numerical and permission boundaries rejects unsupported quantity NaN",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Trading numerical and permission boundaries rejects unsupported quantity 1.0001",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Trading numerical and permission boundaries rejects unsupported rate -0.01",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Trading numerical and permission boundaries rejects unsupported rate 1.001",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Trading numerical and permission boundaries rejects unsupported rate 1e2",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Trading numerical and permission boundaries rounds each provisional line half up using exact decimals",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Trading numerical and permission boundaries uses Kolkata business-day boundaries",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Trading numerical and permission boundaries requires a valid retry key and rejects unknown fields",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Trading numerical and permission boundaries fails closed for unknown roles and keeps accountant mutations disabled",
+          "status": "passed",
+          "failure": []
+        }
+      ]
+    },
+    "integration": {
+      "sourceReport": "baseline-integration.json",
+      "startedAt": "2026-11-03T06:50:06.762000+00:00",
+      "success": true,
+      "total": 16,
+      "passed": 16,
+      "failed": 0,
+      "unexecuted": 0,
+      "cases": [
+        {
+          "name": "PostgreSQL constraints and fixtures connects and has all four seeded roles",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "PostgreSQL constraints and fixtures stores fixture money and quantities at fixed precision",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "PostgreSQL constraints and fixtures rejects duplicate audit references and rolls back the transaction",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "PostgreSQL constraints and fixtures rejects audit updates and deletes at database level",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT01 masters, customer terms, supplier products and controlled deactivation",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT02 piece booking, rate locking, owner amendment history and invalid states",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT03 measured kg, precision, rounding and immutable product units",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT04 only actual partial receipts increase stock, duplicate protection and purchase history",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT05 1000 received, 500 reserved/loaded, 480 delivered and 20 physically returned",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT06 rejected delivery, unresolved custody, shortage resolution and return receipt",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT07 opening stock, wastage, negative stock prevention and reserved stock protection",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT08 concurrent reservations, competing dispatches and replay identity",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT08b multi-order dispatch is atomic when one line exceeds its reservation",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT06b damaged returns never become available stock",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT09 role enforcement, own-driver scoping and read-only accountant",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT10 live dashboard uses correct business-day records and no financial demo totals",
+          "status": "passed",
+          "failure": []
+        }
+      ]
+    },
+    "audit": {
+      "sourceReport": "baseline-audit.json",
+      "startedAt": "2026-11-03T06:50:15.437000+00:00",
+      "success": true,
+      "total": 33,
+      "passed": 33,
+      "failed": 0,
+      "unexecuted": 0,
+      "cases": [
+        {
+          "name": "HIST-01 live invalid KG is blocked before scan; only failing records are captured",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-02 evidenced KG reduction retains original, conserves quantity/cost and receives return",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-03 evidence confirms original 10kg without inventing stock movement",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-04 rejected KG correction remains blocked and retains all stock",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-05 legacy driver approval detected; independent Owner approval does not duplicate waste",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-06 rejected loss restores unresolved custody; verified return reconciles",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-07 non-Owner decisions and sensitive reads are denied; immutable DB history",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-08 retry and simultaneous decisions produce exactly one correction",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-09 unknown origin cannot become a fixture; proven fixture quarantine blocks billing permanently",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-10 original H01/H02 evidence retained and held; unsupported increases rejected",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-11 valid KG remains unflagged and invoice gate returns authoritative quantity",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-12 corrected reports use net ledger; DB rejects unsupported and duplicate corrections",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-01 driver-reported loss remains open until Owner verification",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-02 a pre-existing draft cannot reopen a completed trip",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-03 kg delivery rejects conflicting actual measured weight",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-04 product deactivation protects an unreceived purchase",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-05 partial receipt costs reconcile to inventory value before stock leaves",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-06 draft dispatch cancellation retains the mandatory reason",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-07 database rejects a stock movement whose lot belongs to another product",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-08 source lot unit cost cannot silently mutate after receipt",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-09 rate search excludes nonmatching customers/products",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-10 concurrent duplicate delivery has exactly one outcome and stable retry",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-11 FIFO costs and returned lot cost remain traceable",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-12 multiple lots cannot evade quantity conservation or immutable outcomes",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "REM-01 driver cannot approve loss; Owner approval posts exactly once",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "REM-02 conflicting KG receipt and load measurements are rejected",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "REM-03 receipt paise residual survives dispatch, delivery and return",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "REM-04 runtime cannot bypass guards with admin, DDL, truncate or cost privileges",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "REM-05 movement and delivery searches filter by transaction reference",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "REM-06 cancellation evidence retains actor/time and posted source lines cannot change",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "REM-07 catalog includes more than 1000 active products without truncation",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "REM-08 all KG database guards reject conflicting secondary measurements",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "REM-09 direct database reservations and movements cannot consume reserved stock",
+          "status": "passed",
+          "failure": []
+        }
+      ]
+    }
+  },
+  "final": {
+    "unit": {
+      "sourceReport": "unit-final.json",
+      "startedAt": "2026-11-03T13:33:23.004000+00:00",
+      "success": true,
+      "total": 33,
+      "passed": 33,
+      "failed": 0,
+      "unexecuted": 0,
+      "cases": [
+        {
+          "name": "dashboard data minimisation never sends business-wide metrics to drivers",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "dashboard data minimisation hides costs and custody from sales",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "dashboard data minimisation labels an empty database explicitly",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "dashboard data minimisation does not return a snapshot wholesale",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "FIN-U01 tax is calculated only from supplied rules and discounted net",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "FIN-U02 decimal rounding is half-up per component",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "FIN-U03 invalid discounts cannot create a negative receivable",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "FIN-U04 cumulative cost gives final allocation the paise residual",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "FIN-U05 financial requests reject client-supplied posting status",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "FIN-U06 CSV prevents formulas and preserves numeric negative balances",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "server permission matrix OWNER has dashboard access",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "server permission matrix SALES has dashboard access",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "server permission matrix DRIVER has dashboard access",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "server permission matrix ACCOUNTANT has dashboard access",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "server permission matrix SALES cannot view audit",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "server permission matrix DRIVER cannot view audit",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "server permission matrix ACCOUNTANT cannot view audit",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "server permission matrix restricts operational workspaces",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "server permission matrix allows owner access to all implemented workspaces",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "server permission matrix fails closed for an unknown role",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Trading numerical and permission boundaries requires whole pieces and permits measured thousandths of kg",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Trading numerical and permission boundaries rejects unsupported quantity -1",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Trading numerical and permission boundaries rejects unsupported quantity 1e2",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Trading numerical and permission boundaries rejects unsupported quantity Infinity",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Trading numerical and permission boundaries rejects unsupported quantity NaN",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Trading numerical and permission boundaries rejects unsupported quantity 1.0001",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Trading numerical and permission boundaries rejects unsupported rate -0.01",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Trading numerical and permission boundaries rejects unsupported rate 1.001",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Trading numerical and permission boundaries rejects unsupported rate 1e2",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Trading numerical and permission boundaries rounds each provisional line half up using exact decimals",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Trading numerical and permission boundaries uses Kolkata business-day boundaries",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Trading numerical and permission boundaries requires a valid retry key and rejects unknown fields",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Trading numerical and permission boundaries fails closed for unknown roles and keeps accountant mutations disabled",
+          "status": "passed",
+          "failure": []
+        }
+      ]
+    },
+    "integration": {
+      "sourceReport": "integration-final2.json",
+      "startedAt": "2026-11-03T13:36:47.199000+00:00",
+      "success": true,
+      "total": 16,
+      "passed": 16,
+      "failed": 0,
+      "unexecuted": 0,
+      "cases": [
+        {
+          "name": "PostgreSQL constraints and fixtures connects and has all four seeded roles",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "PostgreSQL constraints and fixtures stores fixture money and quantities at fixed precision",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "PostgreSQL constraints and fixtures rejects duplicate audit references and rolls back the transaction",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "PostgreSQL constraints and fixtures rejects audit updates and deletes at database level",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT01 masters, customer terms, supplier products and controlled deactivation",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT02 piece booking, rate locking, owner amendment history and invalid states",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT03 measured kg, precision, rounding and immutable product units",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT04 only actual partial receipts increase stock, duplicate protection and purchase history",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT05 1000 received, 500 reserved/loaded, 480 delivered and 20 physically returned",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT06 rejected delivery, unresolved custody, shortage resolution and return receipt",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT07 opening stock, wastage, negative stock prevention and reserved stock protection",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT08 concurrent reservations, competing dispatches and replay identity",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT08b multi-order dispatch is atomic when one line exceeds its reservation",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT06b damaged returns never become available stock",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT09 role enforcement, own-driver scoping and read-only accountant",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "Phase 2 critical trading acceptance UAT10 live dashboard uses correct business-day records and no financial demo totals",
+          "status": "passed",
+          "failure": []
+        }
+      ]
+    },
+    "audit": {
+      "sourceReport": "audit-final2.json",
+      "startedAt": "2026-11-03T13:35:05.044000+00:00",
+      "success": true,
+      "total": 33,
+      "passed": 33,
+      "failed": 0,
+      "unexecuted": 0,
+      "cases": [
+        {
+          "name": "HIST-01 live invalid KG is blocked before scan; only failing records are captured",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-02 evidenced KG reduction retains original, conserves quantity/cost and receives return",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-03 evidence confirms original 10kg without inventing stock movement",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-04 rejected KG correction remains blocked and retains all stock",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-05 legacy driver approval detected; independent Owner approval does not duplicate waste",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-06 rejected loss restores unresolved custody; verified return reconciles",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-07 non-Owner decisions and sensitive reads are denied; immutable DB history",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-08 retry and simultaneous decisions produce exactly one correction",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-09 unknown origin cannot become a fixture; proven fixture quarantine blocks billing permanently",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-10 original H01/H02 evidence retained and held; unsupported increases rejected",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-11 valid KG remains unflagged and invoice gate returns authoritative quantity",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-12 corrected reports use net ledger; DB rejects unsupported and duplicate corrections",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-01 driver-reported loss remains open until Owner verification",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-02 a pre-existing draft cannot reopen a completed trip",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-03 kg delivery rejects conflicting actual measured weight",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-04 product deactivation protects an unreceived purchase",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-05 partial receipt costs reconcile to inventory value before stock leaves",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-06 draft dispatch cancellation retains the mandatory reason",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-07 database rejects a stock movement whose lot belongs to another product",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-08 source lot unit cost cannot silently mutate after receipt",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-09 rate search excludes nonmatching customers/products",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-10 concurrent duplicate delivery has exactly one outcome and stable retry",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-11 FIFO costs and returned lot cost remain traceable",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-12 multiple lots cannot evade quantity conservation or immutable outcomes",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "REM-01 driver cannot approve loss; Owner approval posts exactly once",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "REM-02 conflicting KG receipt and load measurements are rejected",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "REM-03 receipt paise residual survives dispatch, delivery and return",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "REM-04 runtime cannot bypass guards with admin, DDL, truncate or cost privileges",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "REM-05 movement and delivery searches filter by transaction reference",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "REM-06 cancellation evidence retains actor/time and posted source lines cannot change",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "REM-07 catalog includes more than 1000 active products without truncation",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "REM-08 all KG database guards reject conflicting secondary measurements",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "REM-09 direct database reservations and movements cannot consume reserved stock",
+          "status": "passed",
+          "failure": []
+        }
+      ]
+    },
+    "finance": {
+      "sourceReport": "finance-final2.json",
+      "startedAt": "2026-11-03T13:34:55.089000+00:00",
+      "success": true,
+      "total": 18,
+      "passed": 18,
+      "failed": 0,
+      "unexecuted": 0,
+      "cases": [
+        {
+          "name": "FIN-01 500 pieces at INR38 post INR19000 receivable, cost2500 and payable2500",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "FIN-02 unresolved historical KG and driver-approved loss cannot be drafted",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "FIN-03 fractional KG partial invoices retain exact amount and cost; overbilling rejected",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "FIN-04 configured GST calculation, credit notes and reversal are balanced and bounded",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "FIN-05 simultaneous posts and retries do not duplicate delivery billing",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "FIN-06 controlled customer/supplier openings, reversal, role and duplicate guards",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "FIN-07 DB rejects unbalanced or unsupported journals and posted edits",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "FIN-08 stock recognition is required and cannot be reversed while invoices depend on it",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "FIN-09 registration and unit validation; cancelled draft retains reason in operation",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "FIN-10 historical source immutability and original evidence are preserved",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "FIN-11 draft-time readiness cannot bypass a later hold; DB rejects direct posting",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "FIN-12 480 delivered of 500 load bills only 480; return receipt is not another sale",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "FIN-13 partial invoice paise costs conserve tiny source costs",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "FIN-14 reversal and replacement inventory recognition preserves source and payable",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "FIN-15 direct unbalanced and balanced-but-wrong additions are rejected at commit",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "FIN-16 configured inter-state and exempt formats reject incompatible registration",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "FIN-17 corrected historical KG bills authoritative quantity and freezes review evidence",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "FIN-18 database clock uses UTC and default timestamps match application instants",
+          "status": "passed",
+          "failure": []
+        }
+      ]
+    },
+    "browser": {
+      "sourceReport": "browser-final.json",
+      "stats": {
+        "startTime": "2026-11-03T13:35:41.606Z",
+        "duration": 158163.95,
+        "expected": 42,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "cases": [
+        {
+          "name": "AUD-UI-01 all owner screens render and recover from a failed request",
+          "project": "desktop",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 10293,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "AUD-SEC-01 cookies, role escalation, validation, session expiry and logout revocation",
+          "project": "desktop",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 1868,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "AUD-SEC-02 login throttles repeated invalid passwords",
+          "project": "desktop",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 378,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "AUD-UI-02 device storage failure is shown as a recoverable draft error",
+          "project": "desktop",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 1997,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "REM-UI-01 successful server save remains successful when draft cleanup fails",
+          "project": "desktop",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 2793,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "AUD-UI-01 all owner screens render and recover from a failed request",
+          "project": "mobile",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 17619,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "AUD-SEC-01 cookies, role escalation, validation, session expiry and logout revocation",
+          "project": "mobile",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 2298,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "AUD-SEC-02 login throttles repeated invalid passwords",
+          "project": "mobile",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 768,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "AUD-UI-02 device storage failure is shown as a recoverable draft error",
+          "project": "mobile",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 2301,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "REM-UI-01 successful server save remains successful when draft cleanup fails",
+          "project": "mobile",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 2071,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "FIN-UI-01 recognise stock, create preview, post invoice, PDF and statement via real screens",
+          "project": "desktop",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 6916,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "FIN-UI-02 financial screens and permission boundaries",
+          "project": "desktop",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 5257,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "FIN-UI-01 recognise stock, create preview, post invoice, PDF and statement via real screens",
+          "project": "mobile",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 6461,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "FIN-UI-02 financial screens and permission boundaries",
+          "project": "mobile",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 5157,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "anonymous routes reject unauthenticated access",
+          "project": "desktop",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 791,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "owner sign in, authorisation and sign out",
+          "project": "desktop",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 1762,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "sales sign in, authorisation and sign out",
+          "project": "desktop",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 2110,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "driver sign in, authorisation and sign out",
+          "project": "desktop",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 2018,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "accountant sign in, authorisation and sign out",
+          "project": "desktop",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 2045,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "rejects wrong passwords, signup and cross-origin login",
+          "project": "desktop",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 908,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "deactivated users lose access immediately",
+          "project": "desktop",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 1180,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "anonymous routes reject unauthenticated access",
+          "project": "mobile",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 651,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "owner sign in, authorisation and sign out",
+          "project": "mobile",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 1677,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "sales sign in, authorisation and sign out",
+          "project": "mobile",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 1838,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "driver sign in, authorisation and sign out",
+          "project": "mobile",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 1836,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "accountant sign in, authorisation and sign out",
+          "project": "mobile",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 1910,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "rejects wrong passwords, signup and cross-origin login",
+          "project": "mobile",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 739,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "deactivated users lose access immediately",
+          "project": "mobile",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 1157,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "HIST-UI-01 Owner reviews evidenced KG correction on the actual form",
+          "project": "desktop",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 4038,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "HIST-UI-02 existing audit fixtures remain blocked with original evidence",
+          "project": "desktop",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 2841,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "HIST-UI-03 Accountant can inspect but cannot approve by direct API",
+          "project": "desktop",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 2410,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "HIST-UI-04 Driver and Sales cannot read reviews or approve through APIs",
+          "project": "desktop",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 3395,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "HIST-UI-01 Owner reviews evidenced KG correction on the actual form",
+          "project": "mobile",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 3345,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "HIST-UI-02 existing audit fixtures remain blocked with original evidence",
+          "project": "mobile",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 1795,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "HIST-UI-03 Accountant can inspect but cannot approve by direct API",
+          "project": "mobile",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 2217,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "HIST-UI-04 Driver and Sales cannot read reviews or approve through APIs",
+          "project": "mobile",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 1287,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "UAT browser: complete pieces workflow through working forms",
+          "project": "desktop",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 20726,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "UAT browser: read-only accountant and forbidden API mutations",
+          "project": "desktop",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 5873,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "UAT browser: kg order, safe API retries and cross-origin protection",
+          "project": "desktop",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 1933,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "UAT browser: complete pieces workflow through working forms",
+          "project": "mobile",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 9754,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "UAT browser: read-only accountant and forbidden API mutations",
+          "project": "mobile",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 3174,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "UAT browser: kg order, safe API retries and cross-origin protection",
+          "project": "mobile",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 1481,
+              "retry": 0
+            }
+          ]
+        }
+      ]
+    },
+    "financeBrowserAfterNavigationFix": {
+      "sourceReport": "browser-finance-final.json",
+      "stats": {
+        "startTime": "2026-11-03T13:41:45.835Z",
+        "duration": 26359.253,
+        "expected": 4,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "cases": [
+        {
+          "name": "FIN-UI-01 recognise stock, create preview, post invoice, PDF and statement via real screens",
+          "project": "desktop",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 7646,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "FIN-UI-02 financial screens and permission boundaries",
+          "project": "desktop",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 4665,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "FIN-UI-01 recognise stock, create preview, post invoice, PDF and statement via real screens",
+          "project": "mobile",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 5841,
+              "retry": 0
+            }
+          ]
+        },
+        {
+          "name": "FIN-UI-02 financial screens and permission boundaries",
+          "project": "mobile",
+          "status": "expected",
+          "attempts": [
+            {
+              "status": "passed",
+              "durationMs": 4047,
+              "retry": 0
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "attempts": [
+    {
+      "sourceReport": "finance-first.json",
+      "startedAt": "2026-11-03T07:01:26.837000+00:00",
+      "success": false,
+      "total": 10,
+      "passed": 3,
+      "failed": 7,
+      "unexecuted": 0,
+      "cases": [
+        {
+          "name": "FIN-01 500 pieces at INR38 post INR19000 receivable, cost2500 and payable2500",
+          "status": "failed",
+          "failure": [
+            "PrismaClientKnownRequestError: \nInvalid `tx.invoiceItem.create()` invocation in\nC:/Users/sshrivastava/Documents/Personal/SKC/src/lib/finance/service.ts:55:25\n\n  52 const tax=await tx.taxConfiguration.findUnique({where:{id:item.taxId}});check(tax&&tax.productId===source.productId&&tax.mode===c.mode&&c.date>=tax.validFrom&&c.date<=tax.validTo,\"Select a valid product tax configuration\",422);\n  53 const amount=invoiceAmounts(item.quantity,source.rate.toFixed(2),item.discount,{cgst:tax.cgst.toString(),sgst:tax.sgst.toString(),igst:tax.igst.toString(),cess:tax.cess.toString()});\n  54 const {total:_,...values}=amount;void _;\n→ 55 await tx.invoiceItem.create(\nDatabase error. Code: `55000`. Message: `record \"d\" is not assigned yet`\n    at vn.handleRequestError (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:65:8640)\n    at vn.handleAndLogRequestError (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:65:7929)\n    at vn.request (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:65:7636)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at a (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:99:6921)\n    at command (C:/Users/sshrivastava/Documents/Personal/SKC/src/lib/finance/service.ts:55:4)\n    at __vite_ssr_import_2__.db.$transaction.maxWait (C:/Users/sshrivastava/Documents/Personal/SKC/src/lib/finance/service.ts:23:20)\n    at Proxy._transactionWithCallback (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:99:4854)\n    at fin (C:/Users/sshrivastava/Documents/Personal/SKC/tests/finance/billing.test.ts:9:78)\n    at C:/Users/sshrivastava/Documents/Personal/SKC/tests/finance/billing.test.ts:22:53"
+          ]
+        },
+        {
+          "name": "FIN-02 unresolved historical KG and driver-approved loss cannot be drafted",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "FIN-03 fractional KG partial invoices retain exact amount and cost; overbilling rejected",
+          "status": "failed",
+          "failure": [
+            "PrismaClientKnownRequestError: \nInvalid `tx.invoiceItem.create()` invocation in\nC:/Users/sshrivastava/Documents/Personal/SKC/src/lib/finance/service.ts:55:25\n\n  52 const tax=await tx.taxConfiguration.findUnique({where:{id:item.taxId}});check(tax&&tax.productId===source.productId&&tax.mode===c.mode&&c.date>=tax.validFrom&&c.date<=tax.validTo,\"Select a valid product tax configuration\",422);\n  53 const amount=invoiceAmounts(item.quantity,source.rate.toFixed(2),item.discount,{cgst:tax.cgst.toString(),sgst:tax.sgst.toString(),igst:tax.igst.toString(),cess:tax.cess.toString()});\n  54 const {total:_,...values}=amount;void _;\n→ 55 await tx.invoiceItem.create(\nDatabase error. Code: `55000`. Message: `record \"d\" is not assigned yet`\n    at vn.handleRequestError (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:65:8640)\n    at vn.handleAndLogRequestError (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:65:7929)\n    at vn.request (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:65:7636)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at a (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:99:6921)\n    at command (C:/Users/sshrivastava/Documents/Personal/SKC/src/lib/finance/service.ts:55:4)\n    at __vite_ssr_import_2__.db.$transaction.maxWait (C:/Users/sshrivastava/Documents/Personal/SKC/src/lib/finance/service.ts:23:20)\n    at Proxy._transactionWithCallback (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:99:4854)\n    at fin (C:/Users/sshrivastava/Documents/Personal/SKC/tests/finance/billing.test.ts:9:78)\n    at C:/Users/sshrivastava/Documents/Personal/SKC/tests/finance/billing.test.ts:30:65"
+          ]
+        },
+        {
+          "name": "FIN-04 configured GST calculation, credit notes and reversal are balanced and bounded",
+          "status": "failed",
+          "failure": [
+            "PrismaClientKnownRequestError: \nInvalid `tx.invoiceItem.create()` invocation in\nC:/Users/sshrivastava/Documents/Personal/SKC/src/lib/finance/service.ts:55:25\n\n  52 const tax=await tx.taxConfiguration.findUnique({where:{id:item.taxId}});check(tax&&tax.productId===source.productId&&tax.mode===c.mode&&c.date>=tax.validFrom&&c.date<=tax.validTo,\"Select a valid product tax configuration\",422);\n  53 const amount=invoiceAmounts(item.quantity,source.rate.toFixed(2),item.discount,{cgst:tax.cgst.toString(),sgst:tax.sgst.toString(),igst:tax.igst.toString(),cess:tax.cess.toString()});\n  54 const {total:_,...values}=amount;void _;\n→ 55 await tx.invoiceItem.create(\nDatabase error. Code: `55000`. Message: `record \"d\" is not assigned yet`\n    at vn.handleRequestError (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:65:8640)\n    at vn.handleAndLogRequestError (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:65:7929)\n    at vn.request (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:65:7636)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at a (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:99:6921)\n    at command (C:/Users/sshrivastava/Documents/Personal/SKC/src/lib/finance/service.ts:55:4)\n    at __vite_ssr_import_2__.db.$transaction.maxWait (C:/Users/sshrivastava/Documents/Personal/SKC/src/lib/finance/service.ts:23:20)\n    at Proxy._transactionWithCallback (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:99:4854)\n    at fin (C:/Users/sshrivastava/Documents/Personal/SKC/tests/finance/billing.test.ts:9:78)\n    at C:/Users/sshrivastava/Documents/Personal/SKC/tests/finance/billing.test.ts:34:71"
+          ]
+        },
+        {
+          "name": "FIN-05 simultaneous posts and retries do not duplicate delivery billing",
+          "status": "failed",
+          "failure": [
+            "PrismaClientKnownRequestError: \nInvalid `tx.invoiceItem.create()` invocation in\nC:/Users/sshrivastava/Documents/Personal/SKC/src/lib/finance/service.ts:55:25\n\n  52 const tax=await tx.taxConfiguration.findUnique({where:{id:item.taxId}});check(tax&&tax.productId===source.productId&&tax.mode===c.mode&&c.date>=tax.validFrom&&c.date<=tax.validTo,\"Select a valid product tax configuration\",422);\n  53 const amount=invoiceAmounts(item.quantity,source.rate.toFixed(2),item.discount,{cgst:tax.cgst.toString(),sgst:tax.sgst.toString(),igst:tax.igst.toString(),cess:tax.cess.toString()});\n  54 const {total:_,...values}=amount;void _;\n→ 55 await tx.invoiceItem.create(\nDatabase error. Code: `55000`. Message: `record \"d\" is not assigned yet`\n    at vn.handleRequestError (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:65:8640)\n    at vn.handleAndLogRequestError (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:65:7929)\n    at vn.request (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:65:7636)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at a (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:99:6921)\n    at command (C:/Users/sshrivastava/Documents/Personal/SKC/src/lib/finance/service.ts:55:4)\n    at __vite_ssr_import_2__.db.$transaction.maxWait (C:/Users/sshrivastava/Documents/Personal/SKC/src/lib/finance/service.ts:23:20)\n    at Proxy._transactionWithCallback (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:99:4854)\n    at fin (C:/Users/sshrivastava/Documents/Personal/SKC/tests/finance/billing.test.ts:9:78)\n    at C:/Users/sshrivastava/Documents/Personal/SKC/tests/finance/billing.test.ts:42:53"
+          ]
+        },
+        {
+          "name": "FIN-06 controlled customer/supplier openings, reversal, role and duplicate guards",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "FIN-07 DB rejects unbalanced or unsupported journals and posted edits",
+          "status": "failed",
+          "failure": [
+            "PrismaClientKnownRequestError: \nInvalid `tx.invoiceItem.create()` invocation in\nC:/Users/sshrivastava/Documents/Personal/SKC/src/lib/finance/service.ts:55:25\n\n  52 const tax=await tx.taxConfiguration.findUnique({where:{id:item.taxId}});check(tax&&tax.productId===source.productId&&tax.mode===c.mode&&c.date>=tax.validFrom&&c.date<=tax.validTo,\"Select a valid product tax configuration\",422);\n  53 const amount=invoiceAmounts(item.quantity,source.rate.toFixed(2),item.discount,{cgst:tax.cgst.toString(),sgst:tax.sgst.toString(),igst:tax.igst.toString(),cess:tax.cess.toString()});\n  54 const {total:_,...values}=amount;void _;\n→ 55 await tx.invoiceItem.create(\nDatabase error. Code: `55000`. Message: `record \"d\" is not assigned yet`\n    at vn.handleRequestError (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:65:8640)\n    at vn.handleAndLogRequestError (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:65:7929)\n    at vn.request (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:65:7636)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at a (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:99:6921)\n    at command (C:/Users/sshrivastava/Documents/Personal/SKC/src/lib/finance/service.ts:55:4)\n    at __vite_ssr_import_2__.db.$transaction.maxWait (C:/Users/sshrivastava/Documents/Personal/SKC/src/lib/finance/service.ts:23:20)\n    at Proxy._transactionWithCallback (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:99:4854)\n    at fin (C:/Users/sshrivastava/Documents/Personal/SKC/tests/finance/billing.test.ts:9:78)\n    at C:/Users/sshrivastava/Documents/Personal/SKC/tests/finance/billing.test.ts:54:53"
+          ]
+        },
+        {
+          "name": "FIN-08 stock recognition is required and cannot be reversed while invoices depend on it",
+          "status": "failed",
+          "failure": [
+            "PrismaClientKnownRequestError: \nInvalid `tx.invoiceItem.create()` invocation in\nC:/Users/sshrivastava/Documents/Personal/SKC/src/lib/finance/service.ts:55:25\n\n  52 const tax=await tx.taxConfiguration.findUnique({where:{id:item.taxId}});check(tax&&tax.productId===source.productId&&tax.mode===c.mode&&c.date>=tax.validFrom&&c.date<=tax.validTo,\"Select a valid product tax configuration\",422);\n  53 const amount=invoiceAmounts(item.quantity,source.rate.toFixed(2),item.discount,{cgst:tax.cgst.toString(),sgst:tax.sgst.toString(),igst:tax.igst.toString(),cess:tax.cess.toString()});\n  54 const {total:_,...values}=amount;void _;\n→ 55 await tx.invoiceItem.create(\nDatabase error. Code: `55000`. Message: `record \"d\" is not assigned yet`\n    at vn.handleRequestError (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:65:8640)\n    at vn.handleAndLogRequestError (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:65:7929)\n    at vn.request (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:65:7636)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at a (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:99:6921)\n    at command (C:/Users/sshrivastava/Documents/Personal/SKC/src/lib/finance/service.ts:55:4)\n    at __vite_ssr_import_2__.db.$transaction.maxWait (C:/Users/sshrivastava/Documents/Personal/SKC/src/lib/finance/service.ts:23:20)\n    at Proxy._transactionWithCallback (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:99:4854)\n    at fin (C:/Users/sshrivastava/Documents/Personal/SKC/tests/finance/billing.test.ts:9:78)\n    at C:/Users/sshrivastava/Documents/Personal/SKC/tests/finance/billing.test.ts:57:33"
+          ]
+        },
+        {
+          "name": "FIN-09 registration and unit validation; cancelled draft retains reason in operation",
+          "status": "failed",
+          "failure": [
+            "PrismaClientKnownRequestError: \nInvalid `tx.invoiceItem.create()` invocation in\nC:/Users/sshrivastava/Documents/Personal/SKC/src/lib/finance/service.ts:55:25\n\n  52 const tax=await tx.taxConfiguration.findUnique({where:{id:item.taxId}});check(tax&&tax.productId===source.productId&&tax.mode===c.mode&&c.date>=tax.validFrom&&c.date<=tax.validTo,\"Select a valid product tax configuration\",422);\n  53 const amount=invoiceAmounts(item.quantity,source.rate.toFixed(2),item.discount,{cgst:tax.cgst.toString(),sgst:tax.sgst.toString(),igst:tax.igst.toString(),cess:tax.cess.toString()});\n  54 const {total:_,...values}=amount;void _;\n→ 55 await tx.invoiceItem.create(\nDatabase error. Code: `55000`. Message: `record \"d\" is not assigned yet`\n    at vn.handleRequestError (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:65:8640)\n    at vn.handleAndLogRequestError (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:65:7929)\n    at vn.request (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:65:7636)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at a (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:99:6921)\n    at command (C:/Users/sshrivastava/Documents/Personal/SKC/src/lib/finance/service.ts:55:4)\n    at __vite_ssr_import_2__.db.$transaction.maxWait (C:/Users/sshrivastava/Documents/Personal/SKC/src/lib/finance/service.ts:23:20)\n    at Proxy._transactionWithCallback (C:\\Users\\sshrivastava\\Documents\\Personal\\SKC\\node_modules\\@prisma\\client\\runtime\\client.js:99:4854)\n    at fin (C:/Users/sshrivastava/Documents/Personal/SKC/tests/finance/billing.test.ts:9:78)\n    at C:/Users/sshrivastava/Documents/Personal/SKC/tests/finance/billing.test.ts:61:10"
+          ]
+        },
+        {
+          "name": "FIN-10 gate is rechecked after drafting and protects original historical evidence",
+          "status": "passed",
+          "failure": []
+        }
+      ]
+    },
+    {
+      "sourceReport": "resume-finance.json",
+      "startedAt": "2026-11-03T13:28:25.017000+00:00",
+      "success": false,
+      "total": 16,
+      "passed": 0,
+      "failed": 0,
+      "unexecuted": 16,
+      "cases": [
+        {
+          "name": "FIN-01 500 pieces at INR38 post INR19000 receivable, cost2500 and payable2500",
+          "status": "skipped",
+          "failure": []
+        },
+        {
+          "name": "FIN-02 unresolved historical KG and driver-approved loss cannot be drafted",
+          "status": "skipped",
+          "failure": []
+        },
+        {
+          "name": "FIN-03 fractional KG partial invoices retain exact amount and cost; overbilling rejected",
+          "status": "skipped",
+          "failure": []
+        },
+        {
+          "name": "FIN-04 configured GST calculation, credit notes and reversal are balanced and bounded",
+          "status": "skipped",
+          "failure": []
+        },
+        {
+          "name": "FIN-05 simultaneous posts and retries do not duplicate delivery billing",
+          "status": "skipped",
+          "failure": []
+        },
+        {
+          "name": "FIN-06 controlled customer/supplier openings, reversal, role and duplicate guards",
+          "status": "skipped",
+          "failure": []
+        },
+        {
+          "name": "FIN-07 DB rejects unbalanced or unsupported journals and posted edits",
+          "status": "skipped",
+          "failure": []
+        },
+        {
+          "name": "FIN-08 stock recognition is required and cannot be reversed while invoices depend on it",
+          "status": "skipped",
+          "failure": []
+        },
+        {
+          "name": "FIN-09 registration and unit validation; cancelled draft retains reason in operation",
+          "status": "skipped",
+          "failure": []
+        },
+        {
+          "name": "FIN-10 historical source immutability and original evidence are preserved",
+          "status": "skipped",
+          "failure": []
+        },
+        {
+          "name": "FIN-11 draft-time readiness cannot bypass a later hold; DB rejects direct posting",
+          "status": "skipped",
+          "failure": []
+        },
+        {
+          "name": "FIN-12 480 delivered of 500 load bills only 480; return receipt is not another sale",
+          "status": "skipped",
+          "failure": []
+        },
+        {
+          "name": "FIN-13 partial invoice paise costs conserve tiny source costs",
+          "status": "skipped",
+          "failure": []
+        },
+        {
+          "name": "FIN-14 reversal and replacement inventory recognition preserves source and payable",
+          "status": "skipped",
+          "failure": []
+        },
+        {
+          "name": "FIN-15 direct unbalanced and balanced-but-wrong additions are rejected at commit",
+          "status": "skipped",
+          "failure": []
+        },
+        {
+          "name": "FIN-16 configured inter-state and exempt formats reject incompatible registration",
+          "status": "skipped",
+          "failure": []
+        }
+      ]
+    },
+    {
+      "sourceReport": "audit-final.json",
+      "startedAt": "2026-11-03T13:33:24.747000+00:00",
+      "success": false,
+      "total": 33,
+      "passed": 32,
+      "failed": 1,
+      "unexecuted": 0,
+      "cases": [
+        {
+          "name": "HIST-01 live invalid KG is blocked before scan; only failing records are captured",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-02 evidenced KG reduction retains original, conserves quantity/cost and receives return",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-03 evidence confirms original 10kg without inventing stock movement",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-04 rejected KG correction remains blocked and retains all stock",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-05 legacy driver approval detected; independent Owner approval does not duplicate waste",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-06 rejected loss restores unresolved custody; verified return reconciles",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-07 non-Owner decisions and sensitive reads are denied; immutable DB history",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-08 retry and simultaneous decisions produce exactly one correction",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-09 unknown origin cannot become a fixture; proven fixture quarantine blocks billing permanently",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-10 original H01/H02 evidence retained and held; unsupported increases rejected",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-11 valid KG remains unflagged and invoice gate returns authoritative quantity",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "HIST-12 corrected reports use net ledger; DB rejects unsupported and duplicate corrections",
+          "status": "failed",
+          "failure": [
+            "AssertionError: expected +0 to be close to 1, received difference is 1, but expected 0.0005\n    at C:/Users/sshrivastava/Documents/Personal/SKC/tests/audit/historical-review.test.ts:370:5\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///C:/Users/sshrivastava/Documents/Personal/SKC/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20"
+          ]
+        },
+        {
+          "name": "AUD-01 driver-reported loss remains open until Owner verification",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-02 a pre-existing draft cannot reopen a completed trip",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-03 kg delivery rejects conflicting actual measured weight",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-04 product deactivation protects an unreceived purchase",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-05 partial receipt costs reconcile to inventory value before stock leaves",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-06 draft dispatch cancellation retains the mandatory reason",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-07 database rejects a stock movement whose lot belongs to another product",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-08 source lot unit cost cannot silently mutate after receipt",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-09 rate search excludes nonmatching customers/products",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-10 concurrent duplicate delivery has exactly one outcome and stable retry",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-11 FIFO costs and returned lot cost remain traceable",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "AUD-12 multiple lots cannot evade quantity conservation or immutable outcomes",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "REM-01 driver cannot approve loss; Owner approval posts exactly once",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "REM-02 conflicting KG receipt and load measurements are rejected",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "REM-03 receipt paise residual survives dispatch, delivery and return",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "REM-04 runtime cannot bypass guards with admin, DDL, truncate or cost privileges",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "REM-05 movement and delivery searches filter by transaction reference",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "REM-06 cancellation evidence retains actor/time and posted source lines cannot change",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "REM-07 catalog includes more than 1000 active products without truncation",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "REM-08 all KG database guards reject conflicting secondary measurements",
+          "status": "passed",
+          "failure": []
+        },
+        {
+          "name": "REM-09 direct database reservations and movements cannot consume reserved stock",
+          "status": "passed",
+          "failure": []
+        }
+      ]
+    }
+  ],
+  "staticChecks": {
+    "lint": {
+      "exitCode": 0,
+      "log": "lint.txt"
+    },
+    "typecheck": {
+      "exitCode": 0,
+      "log": "typecheck.txt"
+    },
+    "format": {
+      "exitCode": 0,
+      "log": "format.txt"
+    },
+    "productionBuild": {
+      "exitCode": 0,
+      "log": "build.txt"
+    }
+  },
+  "totalDistinctFinalExecutions": 142,
+  "additionalFinanceBrowserExecutions": 4,
+  "failuresResolved": [
+    "SQL source field/alias errors repaired in additive migrations002/003",
+    "Resume setup: retained native PostgreSQL cluster was stopped; restarted without reset",
+    "HIST-12 mixed timezone default caused late-day omission; UTC migration006 and pool configuration, FIN-18 verifies zero drift",
+    "Restore first comparison timestamptz rendering mismatch; UTC comparison, all47 tables match",
+    "Package JSON formatting corrected; final format check passes"
+  ],
+  "manualNotTested": [
+    "Accountant/Owner tax and accounting policy sign-off",
+    "Real phones and physical printer",
+    "Independent physical stock/opening balance validation",
+    "Production security/capacity/recovery/pilot",
+    "Genuine historical business correction decisions"
+  ]
+}

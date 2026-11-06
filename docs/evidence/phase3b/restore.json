@@ -1,0 +1,338 @@
+{
+  "executedAt": "2026-11-04T09:57:26.862Z",
+  "restoreDatabase": "skc_restore_1793786236838",
+  "freshDatabase": "skc_fresh_1793786236838",
+  "tableComparisons": [
+    {
+      "table": "Account",
+      "rows": 4,
+      "identical": true
+    },
+    {
+      "table": "AuditLog",
+      "rows": 13936,
+      "identical": true
+    },
+    {
+      "table": "BankAccount",
+      "rows": 30,
+      "identical": true
+    },
+    {
+      "table": "BillingProfile",
+      "rows": 275,
+      "identical": true
+    },
+    {
+      "table": "CashDenomination",
+      "rows": 6,
+      "identical": true
+    },
+    {
+      "table": "CashReview",
+      "rows": 41,
+      "identical": true
+    },
+    {
+      "table": "CashTransfer",
+      "rows": 31,
+      "identical": true
+    },
+    {
+      "table": "CreditNote",
+      "rows": 12,
+      "identical": true
+    },
+    {
+      "table": "Customer",
+      "rows": 1119,
+      "identical": true
+    },
+    {
+      "table": "CustomerAddress",
+      "rows": 1331,
+      "identical": true
+    },
+    {
+      "table": "CustomerRate",
+      "rows": 36,
+      "identical": true
+    },
+    {
+      "table": "DeliveryConfirmation",
+      "rows": 690,
+      "identical": true
+    },
+    {
+      "table": "DeliveryDiscrepancy",
+      "rows": 309,
+      "identical": true
+    },
+    {
+      "table": "DemoSnapshot",
+      "rows": 1,
+      "identical": true
+    },
+    {
+      "table": "Dispatch",
+      "rows": 917,
+      "identical": true
+    },
+    {
+      "table": "DispatchItem",
+      "rows": 934,
+      "identical": true
+    },
+    {
+      "table": "ExceptionReview",
+      "rows": 251,
+      "identical": true
+    },
+    {
+      "table": "FinancialOperation",
+      "rows": 1763,
+      "identical": true
+    },
+    {
+      "table": "GoodsReceipt",
+      "rows": 1014,
+      "identical": true
+    },
+    {
+      "table": "HistoricalException",
+      "rows": 169,
+      "identical": true
+    },
+    {
+      "table": "HistoricalProvenance",
+      "rows": 159,
+      "identical": true
+    },
+    {
+      "table": "InventoryRecognition",
+      "rows": 232,
+      "identical": true
+    },
+    {
+      "table": "Invoice",
+      "rows": 301,
+      "identical": true
+    },
+    {
+      "table": "InvoiceItem",
+      "rows": 301,
+      "identical": true
+    },
+    {
+      "table": "InvoiceSequence",
+      "rows": 3,
+      "identical": true
+    },
+    {
+      "table": "JournalEntry",
+      "rows": 766,
+      "identical": true
+    },
+    {
+      "table": "JournalLine",
+      "rows": 2162,
+      "identical": true
+    },
+    {
+      "table": "LedgerAccount",
+      "rows": 15,
+      "identical": true
+    },
+    {
+      "table": "OpeningBalance",
+      "rows": 26,
+      "identical": true
+    },
+    {
+      "table": "OrderHistory",
+      "rows": 3812,
+      "identical": true
+    },
+    {
+      "table": "Payment",
+      "rows": 109,
+      "identical": true
+    },
+    {
+      "table": "PaymentAllocation",
+      "rows": 56,
+      "identical": true
+    },
+    {
+      "table": "PaymentDecision",
+      "rows": 103,
+      "identical": true
+    },
+    {
+      "table": "PaymentRefund",
+      "rows": 6,
+      "identical": true
+    },
+    {
+      "table": "Product",
+      "rows": 15134,
+      "identical": true
+    },
+    {
+      "table": "Purchase",
+      "rows": 985,
+      "identical": true
+    },
+    {
+      "table": "PurchaseHistory",
+      "rows": 1003,
+      "identical": true
+    },
+    {
+      "table": "PurchaseItem",
+      "rows": 1003,
+      "identical": true
+    },
+    {
+      "table": "RateHistory",
+      "rows": 2505,
+      "identical": true
+    },
+    {
+      "table": "RateLimit",
+      "rows": 1,
+      "identical": true
+    },
+    {
+      "table": "SalesOrder",
+      "rows": 975,
+      "identical": true
+    },
+    {
+      "table": "SalesOrderItem",
+      "rows": 992,
+      "identical": true
+    },
+    {
+      "table": "Session",
+      "rows": 217,
+      "identical": true
+    },
+    {
+      "table": "StockLot",
+      "rows": 1061,
+      "identical": true
+    },
+    {
+      "table": "StockMovement",
+      "rows": 3069,
+      "identical": true
+    },
+    {
+      "table": "StockReservation",
+      "rows": 974,
+      "identical": true
+    },
+    {
+      "table": "Supplier",
+      "rows": 1066,
+      "identical": true
+    },
+    {
+      "table": "SupplierProduct",
+      "rows": 1066,
+      "identical": true
+    },
+    {
+      "table": "TaxConfiguration",
+      "rows": 303,
+      "identical": true
+    },
+    {
+      "table": "TradingLock",
+      "rows": 1,
+      "identical": true
+    },
+    {
+      "table": "TradingOperation",
+      "rows": 11634,
+      "identical": true
+    },
+    {
+      "table": "Trip",
+      "rows": 840,
+      "identical": true
+    },
+    {
+      "table": "User",
+      "rows": 46,
+      "identical": true
+    },
+    {
+      "table": "Verification",
+      "rows": 0,
+      "identical": true
+    },
+    {
+      "table": "_prisma_migrations",
+      "rows": 19,
+      "identical": true
+    }
+  ],
+  "allRestoredRowsIdentical": true,
+  "freshMigrations": [
+    {
+      "migration_name": "202610300001_foundation"
+    },
+    {
+      "migration_name": "202610300002_trading"
+    },
+    {
+      "migration_name": "202610300003_trading_integrity"
+    },
+    {
+      "migration_name": "202610310001_remediation"
+    },
+    {
+      "migration_name": "202610310002_posted_guards"
+    },
+    {
+      "migration_name": "202610310003_availability_guards"
+    },
+    {
+      "migration_name": "202610310004_historical_review"
+    },
+    {
+      "migration_name": "202611030001_accounting"
+    },
+    {
+      "migration_name": "202611030002_accounting_source_guards"
+    },
+    {
+      "migration_name": "202611030003_invoice_source_validation"
+    },
+    {
+      "migration_name": "202611030004_recognition_reposting"
+    },
+    {
+      "migration_name": "202611030005_invoice_evidence"
+    },
+    {
+      "migration_name": "202611030006_utc_database"
+    },
+    {
+      "migration_name": "202611040001_payments"
+    },
+    {
+      "migration_name": "202611040002_cash_custody"
+    },
+    {
+      "migration_name": "202611040003_payment_validation"
+    },
+    {
+      "migration_name": "202611040004_cash_chronology"
+    }
+  ],
+  "scope": "Synthetic local data; not a production recovery certification",
+  "comparison": "pg_dump and source row hashes share one exported repeatable-read snapshot"
+}

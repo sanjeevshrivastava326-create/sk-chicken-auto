@@ -1,0 +1,1 @@
+Interrupted initial browser attempt: PAY-UI-01 desktop timed out after 120000ms locating the Payment method label. No completed JSON report exists. Separate PowerShell error-context lookup returned exit 1 because the artifact had not yet been written. Controls now carry explicit accessible labels; all assertions retained.
