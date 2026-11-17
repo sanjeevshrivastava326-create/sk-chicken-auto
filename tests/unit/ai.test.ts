@@ -1,0 +1,57 @@
+import { describe, it, expect } from "vitest";
+import {
+  aiProvider,
+  GeminiProvider,
+  MockAiProvider,
+  AiError,
+} from "../../src/lib/ai/provider";
+import { can, roles } from "../../src/lib/permissions";
+
+describe("Ask AI provider", () => {
+  it("is off unless configured", () => {
+    expect(aiProvider({})).toBeNull();
+    expect(aiProvider({ AI_PROVIDER: "gemini" })).toBeNull();
+    expect(aiProvider({ AI_PROVIDER: "mock" })).toBeInstanceOf(MockAiProvider);
+    expect(aiProvider({ GEMINI_API_KEY: "k" })).toBeInstanceOf(GeminiProvider);
+  });
+
+  it("is restricted to the owner", () => {
+    for (const r of roles) expect(can(r, "ai")).toBe(r === "OWNER");
+  });
+
+  it("sends the key in a header, never the URL, with tool declarations", async () => {
+    let seen: { url: string; init: RequestInit } | undefined;
+    const fake = (async (url: string, init: RequestInit) => {
+      seen = { url, init };
+      return new Response(
+        JSON.stringify({
+          candidates: [{ content: { parts: [{ text: "ok" }] } }],
+        }),
+      );
+    }) as unknown as typeof fetch;
+    const p = new GeminiProvider("secret-key", "gemini-2.5-flash", fake);
+    const parts = await p.generate({
+      system: "sys",
+      contents: [{ role: "user", parts: [{ text: "hi" }] }],
+      tools: [{ name: "get_report" }],
+    });
+    expect(parts).toEqual([{ text: "ok" }]);
+    expect(seen!.url).not.toContain("secret-key");
+    expect(seen!.url).toContain("models/gemini-2.5-flash:generateContent");
+    expect(
+      (seen!.init.headers as Record<string, string>)["x-goog-api-key"],
+    ).toBe("secret-key");
+    const body = JSON.parse(String(seen!.init.body));
+    expect(body.tools[0].functionDeclarations[0].name).toBe("get_report");
+    expect(body.systemInstruction.parts[0].text).toBe("sys");
+  });
+
+  it("maps quota errors to a friendly 429", async () => {
+    const fake = (async () =>
+      new Response("{}", { status: 429 })) as unknown as typeof fetch;
+    const p = new GeminiProvider("k", "m", fake);
+    await expect(
+      p.generate({ system: "", contents: [], tools: [] }),
+    ).rejects.toMatchObject({ status: 429 } satisfies Partial<AiError>);
+  });
+});

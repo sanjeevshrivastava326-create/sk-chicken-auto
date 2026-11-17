@@ -37,6 +37,7 @@ import {
   Tag,
   Truck,
   Users,
+  Sparkles,
   Wallet,
   Warehouse,
   X,
@@ -66,6 +67,7 @@ const icons: Record<IconName, LucideIcon> = {
   plug: Plug,
   shield: ShieldCheck,
   audit: ScrollText,
+  sparkles: Sparkles,
 };
 export type Attention = {
   label: string;

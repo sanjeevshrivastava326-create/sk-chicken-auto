@@ -2988,3 +2988,67 @@ th.num {
     text-decoration: none;
   }
 }
+
+/* Ask AI */
+.ask-ai {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 860px;
+}
+.ask-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 240px;
+}
+.ask-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.ask-msg {
+  max-width: 88%;
+  padding: 10px 14px;
+  border-radius: var(--radius-lg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ask-msg p {
+  margin: 0;
+}
+.ask-user {
+  align-self: flex-end;
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.ask-model {
+  align-self: flex-start;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.ask-error {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.ask-sources {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.ask-form {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+.ask-form textarea {
+  flex: 1;
+  resize: vertical;
+}
+.ask-note {
+  font-size: 12px;
+  margin: 0;
+}

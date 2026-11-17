@@ -9,6 +9,7 @@ export const permissions = {
   deliveries: ["OWNER", "DRIVER"],
   accounts: ["OWNER", "ACCOUNTANT"],
   audit: ["OWNER"],
+  ai: ["OWNER"],
 } as const;
 export type Permission = keyof typeof permissions;
 export function can(role: string, permission: Permission): boolean {

@@ -33,7 +33,8 @@ export type IconName =
   | "book"
   | "plug"
   | "shield"
-  | "audit";
+  | "audit"
+  | "sparkles";
 
 export const navGroups: NavGroup[] = [
   {
@@ -52,6 +53,13 @@ export const navGroups: NavGroup[] = [
         icon: "chart",
         permission: "dashboard",
         keywords: "financial profit sales export",
+      },
+      {
+        href: "/ask",
+        label: "Ask AI",
+        icon: "sparkles",
+        permission: "ai",
+        keywords: "assistant question hindi hinglish",
       },
     ],
   },

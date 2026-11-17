@@ -1,0 +1,122 @@
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { check } from "@/lib/trading/validation";
+import { businessDate } from "@/lib/trading/math";
+import {
+  aiProvider,
+  AiError,
+  type AiProvider,
+  type Part,
+  type Turn,
+} from "./provider";
+import { runTool, toolDeclarations, type Source } from "./tools";
+
+export const askSchema = z
+  .object({
+    question: z.string().trim().min(2).max(500),
+    history: z
+      .array(
+        z
+          .object({
+            role: z.enum(["user", "model"]),
+            text: z.string().max(4000),
+          })
+          .strict(),
+      )
+      .max(10)
+      .default([]),
+  })
+  .strict();
+
+const MAX_STEPS = 5;
+
+export function systemPrompt(today: string) {
+  return [
+    "You are the read-only business assistant for SK Chicken, a chicken trading business in India.",
+    `Today's business date is ${today} (Asia/Kolkata). Money is Indian Rupees; write amounts like ₹12,450.00.`,
+    "Answer only from tool results. Never invent figures. If the tools do not contain the answer, say so plainly.",
+    "Always state the period the numbers cover. Mention any warnings such as 'profit is provisional'.",
+    "You cannot create, change or delete anything (orders, invoices, payments, messages). If asked, explain the user must do it on the relevant screen.",
+    "Reply in the user's language: English, Hindi (Devanagari) or Hinglish (Hindi in Latin script), matching how they wrote.",
+    "Keep answers short: a one-line answer first, then up to 6 bullet points.",
+  ].join("\n");
+}
+
+// Simple per-user limiter to protect the free model quota.
+const recent = new Map<string, number[]>();
+export function rateLimit(userId: string, now = Date.now(), perMinute = 8) {
+  const list = (recent.get(userId) ?? []).filter((t) => now - t < 60_000);
+  check(list.length < perMinute, "Too many questions; wait a minute", 429);
+  list.push(now);
+  recent.set(userId, list);
+}
+
+export async function askAi(
+  actorId: string,
+  input: unknown,
+  provider: AiProvider | null = aiProvider(),
+) {
+  const { question, history } = askSchema.parse(input);
+  const actor = await db.user.findUnique({ where: { id: actorId } });
+  check(actor?.active, "Unauthorised", 401);
+  check(actor.role === "OWNER", "Ask AI is for the owner only", 403);
+  check(provider, "Ask AI is not set up. Add GEMINI_API_KEY to .env.", 503);
+  rateLimit(actorId);
+
+  const contents: Turn[] = [
+    ...history.map((h) => ({ role: h.role, parts: [{ text: h.text }] })),
+    { role: "user", parts: [{ text: question }] },
+  ];
+  const sources: Source[] = [];
+  const system = systemPrompt(businessDate(new Date()));
+  for (let step = 0; step < MAX_STEPS; step++) {
+    const parts = await provider.generate({
+      system,
+      contents,
+      tools: toolDeclarations,
+    });
+    const calls = parts.filter(
+      (p): p is Extract<Part, { functionCall: unknown }> => "functionCall" in p,
+    );
+    if (!calls.length) {
+      const answer = parts
+        .map((p) => ("text" in p ? p.text : ""))
+        .join("")
+        .trim();
+      if (!answer) throw new AiError("Ask AI returned no answer.", 502);
+      return { answer, sources, answeredAt: new Date().toISOString() };
+    }
+    contents.push({ role: "model", parts });
+    const responses: Part[] = [];
+    for (const c of calls) {
+      try {
+        const r = await runTool(
+          actorId,
+          c.functionCall.name,
+          c.functionCall.args,
+        );
+        sources.push(r.source);
+        responses.push({
+          functionResponse: {
+            name: c.functionCall.name,
+            response: { result: r.data },
+          },
+        });
+      } catch (e) {
+        responses.push({
+          functionResponse: {
+            name: c.functionCall.name,
+            response: {
+              error: e instanceof Error ? e.message.slice(0, 300) : "failed",
+            },
+          },
+        });
+      }
+    }
+    contents.push({ role: "user", parts: responses });
+  }
+  throw new AiError(
+    "The question needed too many steps; ask something simpler.",
+    422,
+  );
+}
