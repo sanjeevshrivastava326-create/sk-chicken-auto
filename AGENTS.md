@@ -17,3 +17,13 @@ Phase3A and Phase3B are implemented; consult current progress/UAT for the accept
 Phase3B uses the existing finance lock, exact source-posting recipes and immutable journals. Payments credit customer advances; only verified allocations reduce AR. Pending digital/gateway records do not post funds. Full-balance handovers reserve custody; independent counting and Owner discrepancy approvals cannot change customer receipts. Deposits use clearing and independently verified bank credit. Never weaken these invariants or the invoice-readiness gate. See docs/PHASE-3-IMPLEMENTATION.md for states, correction rules and production limitations.
 
 Phase3C details: docs/PHASE-3C-IMPLEMENTATION.md. Expenses preserve source revisions/independent approval; personal expenses credit EMP_PAYABLE, business cash reduces custody. Closing requires independent counts, explicit warnings and Owner-only evidenced suspense adjustments/reopening. Closed dates are database protected. Reports use existing signed journals/FIFO costs and label incomplete accounting policies provisional. Evidence belongs under docs/evidence/phase3c. Never edit applied migration bytes or infer physical/accountant acceptance from synthetic tests.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
