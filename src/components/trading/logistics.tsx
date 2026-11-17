@@ -209,31 +209,6 @@ export function Trips({
         ]}
         onSelect={(r) => setSelect(r.id)}
       />
-      {role === "OWNER" && (
-        <section className="panel record-detail">
-          <h2>Assign a trip</h2>
-          <CommandForm
-            type="createTrip"
-            fields={[
-              text("vehicle", "Vehicle registration / identification"),
-              {
-                name: "driverId",
-                label: "Driver",
-                type: "select",
-                options: choices(catalog.drivers),
-                required: true,
-              },
-              {
-                name: "plannedDate",
-                label: "Trip date",
-                type: "date",
-                required: true,
-              },
-            ]}
-            onSaved={reload}
-          />
-        </section>
-      )}
       {selected && (
         <section className="panel record-detail printable-trip">
           <div className="section-title">
@@ -405,6 +380,32 @@ export function Trips({
               )}
             </article>
           ))}
+        </section>
+      )}
+      {/* Opened trip first: it takes the sticky side slot and receives focus. */}
+      {role === "OWNER" && (
+        <section className="panel record-detail">
+          <h2>Assign a trip</h2>
+          <CommandForm
+            type="createTrip"
+            fields={[
+              text("vehicle", "Vehicle registration / identification"),
+              {
+                name: "driverId",
+                label: "Driver",
+                type: "select",
+                options: choices(catalog.drivers),
+                required: true,
+              },
+              {
+                name: "plannedDate",
+                label: "Trip date",
+                type: "date",
+                required: true,
+              },
+            ]}
+            onSaved={reload}
+          />
         </section>
       )}
     </>

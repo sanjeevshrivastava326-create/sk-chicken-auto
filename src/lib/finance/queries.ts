@@ -148,9 +148,13 @@ export async function readFinance(
               : i.status === "POSTED"
                 ? credit.eq(net.plus(tax))
                   ? "CREDITED"
-                  : credit.gt(0)
-                    ? "PARTIALLY_CREDITED"
-                    : "OUTSTANDING"
+                  : net.plus(tax).minus(credit).minus(paid).lte(0)
+                    ? "PAID"
+                    : paid.gt(0)
+                      ? "PARTIALLY_PAID"
+                      : credit.gt(0)
+                        ? "PARTIALLY_CREDITED"
+                        : "OUTSTANDING"
                 : i.status,
             credits: creditHistory,
             reversal: reversed,

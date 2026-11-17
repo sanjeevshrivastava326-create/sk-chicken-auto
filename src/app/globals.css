@@ -2644,6 +2644,11 @@ th.num {
   .workspace-body.split > .record-detail + .record-detail {
     position: static;
     max-height: none;
+    /* Stack extra side panels below the first instead of on top of it. */
+    grid-row: auto / span 40;
+  }
+  .workspace-body.split:has(> .record-detail + .record-detail) {
+    grid-auto-flow: row dense;
   }
 }
 @keyframes panel-in {
