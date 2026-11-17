@@ -18,6 +18,7 @@ export const reportNames = [
   "daily-closing",
   "exceptions",
   "invoice-ageing",
+  "receivables-ageing",
   "supplier-ageing",
   "customer-margin",
   "product-margin",

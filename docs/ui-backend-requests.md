@@ -1,6 +1,6 @@
 # UI rebuild - backend requests
 
-Items the redesign would benefit from but which need backend changes. They are not implemented in the UI rebuild.
+Items the redesign would benefit from but which need backend changes. **All six were implemented on 16 November 2026** (see progress.md): B1 `GET /api/payments/open-invoices?ids=a,b`, B2 `previousSummary`/`changes` on the dashboard report, B3 `receivables-ageing` report (with `topOverdue`), B4 `GET /api/search?q=` used by the command palette, B5 separate `<db>_test` database via `npm run test:db`, B6 logo banner on every generated PDF.
 
 | #   | Request                                                                                                        | Why                                                                                                | Priority |
 | --- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------- |

@@ -106,6 +106,7 @@ it("REP-02 every report executes; ledger, ageing, contribution and exported tota
     ["expense-category", "operatingExpenses", "amount"],
     ["customer-outstanding", "customerOutstanding", "amount"],
     ["invoice-ageing", "customerOutstanding", "outstanding"],
+    ["receivables-ageing", "customerOutstanding", "outstanding"],
     ["supplier-outstanding", "supplierOutstanding", "amount"],
     ["supplier-ageing", "supplierOutstanding", "outstanding"],
     ["product-margin", "invoicedSales", "sales"],

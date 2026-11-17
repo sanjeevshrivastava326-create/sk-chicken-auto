@@ -1,4 +1,6 @@
 import { chromium } from "playwright";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { obj, rows, str, type Row } from "@/components/trading/types";
 const escape = (value: unknown) =>
   str(value).replace(
@@ -40,6 +42,28 @@ export function invoiceHtml(invoice: Row) {
    .join("")}</section>
  <section class="signature"><p>Authorised signatory: ____________________</p><p class="muted small">${invoice.status === "DRAFT" ? "Draft preview has no invoice number or accounting effect." : "Posted source values are immutable; corrections require linked credit notes or reversals."}</p><p class="muted small">Document ID: ${escape(invoice.id)}. This document is not evidence of payment. Electronic reporting or statutory certification is not provided by this software.</p></section></body></html>`;
 }
+// Brand banner for every generated PDF (invoice, receipt, statement, report).
+// Embedded as a data URI because the PDF browser context blocks all network access.
+let logo: string | null | undefined;
+function brandLogo() {
+  if (logo === undefined)
+    try {
+      logo =
+        "data:image/jpeg;base64," +
+        readFileSync(
+          join(process.cwd(), "public/brand/sk-chicken-logo.jpg"),
+        ).toString("base64");
+    } catch {
+      logo = null;
+    }
+  return logo;
+}
+export function brandHtml(html: string) {
+  const src = brandLogo();
+  if (!src) return html;
+  const banner = `<div class="sk-brand" style="display:flex;align-items:center;gap:10px;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid #d7e0db"><img src="${src}" alt="SK Chicken" style="height:44px;width:auto"><span style="font:bold 13px Arial,sans-serif;color:#195740;letter-spacing:.3px">SK Chicken</span></div>`;
+  return html.replace(/<body[^>]*>/i, (m) => m + banner);
+}
 let active = 0;
 export async function invoicePdf(invoice: Row) {
   return htmlPdf(invoiceHtml(invoice));
@@ -64,7 +88,7 @@ export async function htmlPdf(html: string) {
     });
     await context.route("**/*", (route) => route.abort());
     const page = await context.newPage();
-    await page.setContent(html, {
+    await page.setContent(brandHtml(html), {
       waitUntil: "load",
       timeout: 10000,
     });

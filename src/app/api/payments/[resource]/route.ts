@@ -55,6 +55,7 @@ export async function GET(
     const data = await readPayments(user.id, resource, {
       q: q.get("q") ?? undefined,
       id: q.get("id") ?? undefined,
+      ids: q.get("ids")?.split(",").slice(0, 51),
       view: q.get("view") ?? undefined,
       page,
     });

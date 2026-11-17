@@ -99,22 +99,11 @@ export default async function Workspace({
   const searchScopes: SearchScope[] = can(user.role, "trading")
     ? [
         {
-          label: "Customers",
-          url: "/api/trading/customers?page=1&q=",
-          href: "/customers?id=",
-          fields: ["name", "code", "mobile"],
-        },
-        {
-          label: "Products",
-          url: "/api/trading/products?page=1&q=",
-          href: "/products?id=",
-          fields: ["name", "code", "unit"],
-        },
-        {
-          label: "Orders",
-          url: "/api/trading/orders?page=1&q=",
-          href: "/orders?id=",
-          fields: ["reference", "status", "deliveryDate"],
+          label: "Records",
+          url: "/api/search?q=",
+          href: "",
+          fields: ["label", "detail"],
+          limit: 20,
         },
       ]
     : [];

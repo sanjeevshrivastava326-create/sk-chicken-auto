@@ -426,6 +426,8 @@ export type SearchScope = {
   url: string;
   href: string;
   fields: string[];
+  // Rows may carry their own href/kind (global search endpoint).
+  limit?: number;
 };
 type Hit = {
   key: string;
@@ -497,7 +499,7 @@ function CommandPalette({
             const list: Record<string, unknown>[] = Array.isArray(body)
               ? body
               : [];
-            return list.slice(0, 4).map((row) => ({
+            return list.slice(0, s.limit ?? 4).map((row) => ({
               key: s.label + String(row.id),
               label: String(
                 s.fields.map((f) => row[f]).find((v) => v) ?? row.id,
@@ -507,8 +509,11 @@ function CommandPalette({
                 .map((f) => row[f])
                 .filter(Boolean)
                 .join(" · "),
-              href: s.href + encodeURIComponent(String(row.id)),
-              group: s.label,
+              href:
+                typeof row.href === "string" && row.href.startsWith("/")
+                  ? row.href
+                  : s.href + encodeURIComponent(String(row.id)),
+              group: typeof row.kind === "string" ? row.kind : s.label,
             }));
           } catch {
             return [];

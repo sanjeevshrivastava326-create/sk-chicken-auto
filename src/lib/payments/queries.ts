@@ -4,7 +4,13 @@ import { check } from "../trading/validation";
 export async function readPayments(
   actorId: string,
   resource: string,
-  o: { id?: string; q?: string; view?: string; page?: number } = {},
+  o: {
+    id?: string;
+    ids?: string[];
+    q?: string;
+    view?: string;
+    page?: number;
+  } = {},
 ) {
   return db.$transaction(
     async (tx) => {
@@ -56,6 +62,23 @@ export async function readPayments(
         >`SELECT can_collect(${actorId},${o.id}) ok`;
         check(admin || p.ok, "Customer not assigned", 403);
         return tx.$queryRaw`SELECT b.id,b.number,b.date,b.total,b.credited,b.paid,b.total-b.credited-b.paid outstanding FROM "InvoiceBalances" b WHERE b."customerId"=${o.id} AND b.status='POSTED' AND NOT b.reversed ORDER BY b.date DESC LIMIT 50 OFFSET ${skip}`;
+      }
+      if (resource === "open-invoices") {
+        // Batch allocation targets for up to 50 customers in one request.
+        const ids = [...new Set((o.ids ?? []).filter(Boolean))];
+        check(ids.length > 0 && ids.length <= 50, "Choose 1-50 customers", 422);
+        if (!admin) {
+          const [p] = await tx.$queryRaw<
+            { ok: boolean }[]
+          >`SELECT bool_and(can_collect(${actorId},x)) ok FROM unnest(${ids}::text[]) x`;
+          check(p.ok, "Customer not assigned", 403);
+        }
+        const list = await tx.$queryRaw<
+          (Record<string, unknown> & { customerId: string })[]
+        >`SELECT b."customerId",b.id,b.number,b.date,b.total,b.credited,b.paid,b.total-b.credited-b.paid outstanding FROM "InvoiceBalances" b WHERE b."customerId"=ANY(${ids}::text[]) AND b.status='POSTED' AND NOT b.reversed AND b.total-b.credited-b.paid>0 ORDER BY b.date DESC`;
+        return Object.fromEntries(
+          ids.map((id) => [id, list.filter((i) => i.customerId === id)]),
+        );
       }
       if (resource === "payments") {
         const filter = Prisma.sql`${o.view === "advances" ? Prisma.sql`b.status='VERIFIED' AND b.amount-b.allocated-b.refunded>0` : o.view === "digital" ? Prisma.sql`b.method<>'CASH'` : Prisma.sql`true`} AND ${admin ? Prisma.sql`true` : Prisma.sql`b."collectorId"=${actorId}`} AND ${o.id ? Prisma.sql`b.id=${o.id}` : Prisma.sql`true`} AND (b.reference ILIKE ${"%" + (o.q ?? "") + "%"} OR c.name ILIKE ${"%" + (o.q ?? "") + "%"})`;

@@ -264,6 +264,25 @@ export async function readReport(
           { value: unknown }[]
         >`SELECT closing_snapshot(${range.to}) value`;
         out.exceptions = snapshot.value;
+        if (name === "dashboard") {
+          // Period-over-period KPI values for deltas/sparklines in one call.
+          const previous = await dataset(
+            tx,
+            range.previousFrom,
+            range.previousTo,
+          );
+          out.previousSummary = previous.summary;
+          out.changes = Object.fromEntries(
+            Object.entries(d.summary).map(([metric, value]) => [
+              metric,
+              money(
+                D(value).minus(
+                  previous.summary[metric as keyof typeof previous.summary],
+                ),
+              ),
+            ]),
+          );
+        }
       } else if (name === "comparison") {
         const previous = await dataset(
           tx,
@@ -554,7 +573,7 @@ export async function readReport(
         }));
         out.basis =
           "Physical movement costs as of end date; warehouse, transit, return, delivered and waste are separate buckets. Do not add delivered/waste to inventory.";
-      } else if (name === "invoice-ageing") {
+      } else if (name === "invoice-ageing" || name === "receivables-ageing") {
         const invoices = await tx.invoice.findMany({
             where: { status: "POSTED", date: { lte: range.to } },
             include: { items: true },
@@ -630,6 +649,45 @@ export async function readReport(
               bucket: "Unaged opening",
               outstanding: money(net),
             });
+        }
+        if (name === "receivables-ageing") {
+          // Buckets by days past due as of the end date; not-yet-due counts as 0-30.
+          // Unaged openings stay separate so the total still equals customerOutstanding.
+          const labels = ["0-30", "31-60", "61-90", "90+", "Unaged opening"];
+          const bucketOf = (b: unknown) =>
+            b === "Current" || b === "1-30" ? "0-30" : String(b);
+          const top = new Map<
+            string,
+            { customer: string; overdue: Prisma.Decimal; invoices: number }
+          >();
+          for (const r of rows)
+            if (typeof r.daysOverdue === "number" && r.daysOverdue > 0) {
+              const k = String(r.customer);
+              const t = top.get(k) ?? {
+                customer: k,
+                overdue: D(0),
+                invoices: 0,
+              };
+              t.overdue = t.overdue.plus(String(r.outstanding));
+              t.invoices++;
+              top.set(k, t);
+            }
+          out.topOverdue = [...top.values()]
+            .sort((a, b) => b.overdue.comparedTo(a.overdue))
+            .slice(0, 10)
+            .map((t) => ({ ...t, overdue: money(t.overdue) }));
+          rows = labels.map((bucket) => {
+            const list = rows.filter((r) => bucketOf(r.bucket) === bucket);
+            return {
+              bucket,
+              invoices: list.length,
+              outstanding: money(
+                sum(list.map((r) => D(String(r.outstanding)))),
+              ),
+            };
+          });
+          out.basis =
+            "Customer receivables as of end date by days past due; not-yet-due invoices are in 0-30. Opening balances without due dates are shown unaged.";
         }
       } else if (name === "supplier-ageing") {
         for (const s of suppliers) {

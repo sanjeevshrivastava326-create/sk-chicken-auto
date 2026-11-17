@@ -1,3 +1,22 @@
+# macOS setup, fresh-install fixes and backend requests B1-B6 - 16 November 2026
+
+Phase 4 status unchanged (INCOMPLETE pending Razorpay/Meta test modes); Phase 5 not started. Set up on macOS with Docker PostgreSQL 18 (`compose.yaml`) and Node 24.
+
+- Fresh-install defects fixed: (1) admin scripts crashed because Node type stripping rejects constructor parameter properties (`MessagingError`, `ProviderError`, provider classes) - now explicit fields; (2) `provision-runtime.mjs` revoked all privileges and re-granted only Phase 1-3A tables, stripping grants added by later migrations - it now snapshots and re-applies them; (3) migrations grant to `skchicken_runtime` and must run after the role exists - new `npm run db:bootstrap` (ensure role, migrate, provision).
+- Backend requests B1-B6 implemented (see ui-backend-requests.md). New `tests/finance/backend-requests.test.ts` (BR-01..04); REP-02 also reconciles `receivables-ageing`.
+- Automated tests now run against a separate `skchicken_test` database (`npm run test:db -- --create`, then `npm run test:db -- test:finance`), keeping the working/demo database free of synthetic records.
+
+| Check                       | Actual result (fresh database)                      |
+| --------------------------- | --------------------------------------------------- |
+| Unit / integration          | 51 / 16 passed                                      |
+| Audit                       | 32 passed, 1 failed (HIST-10)                       |
+| Financial                   | 82 passed, 4 failed (FIN-02, FIN-10, P4C-03, WA-04) |
+| Lint, typecheck             | Passed                                              |
+| format:check                | Only pre-existing `docs/ui-audit.md` warning        |
+| Build, browser (Playwright) | Not run in this session                             |
+
+The 5 failures reference records that exist only in the original Windows database (H01/H02 fixture `cmvuw88as003dqk7gm4woazyz` and a retained overdue invoice); they cannot pass on a fresh database and were not modified, skipped or weakened.
+
 # Product UI platform - Stage 1 - 6 November 2026
 
 Owner-approved direction: rebuild the interface and upgrade architecture while keeping the proven database, accounting rules and every existing test. Stage 1 delivered:
