@@ -329,13 +329,13 @@ const rnd = (a: number, b: number) =>
 // The app forbids back-dated stock acceptance, so the history is "earlier today":
 // a morning farm purchase and four delivery rounds before the live walkthrough.
 await receive(today, { CCC: "300", CBL: "110", CWB: "80", CLP: "70" });
-const rounds: [[string, [string, string][]][], (typeof pays)[number]][] = [
+const rounds: [[string, [string, string][]][], Pay][] = [
   [[["HA01", [["CCC", rnd(18, 25)], ["CBL", rnd(6, 9)]]], ["RB03", [["CCC", rnd(25, 32)]]]], "cash"],
   [[["SG02", [["CCC", rnd(12, 16)], ["CLP", rnd(4, 6)]]], ["SS05", [["CBL", rnd(5, 8)]]]], "upi"],
   [[["GL04", [["CCC", rnd(20, 28)], ["CBL", rnd(8, 12)], ["CLP", rnd(5, 8)]]]], "none"],
   [[["RB03", [["CLP", rnd(6, 9)]]], ["SS05", [["CCC", rnd(10, 14)]]]], "part"],
 ];
-const pays = ["cash", "upi", "none", "part"] as const;
+type Pay = "cash" | "upi" | "none" | "part";
 for (const [lines, pay] of rounds) {
   await trade(today, lines, pay);
   console.log("round done:", pay);
