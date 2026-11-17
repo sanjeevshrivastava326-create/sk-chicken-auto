@@ -14,6 +14,6 @@ Phase 3 is blocked by the independent Phase 1/2 audit. Close the Critical/High f
 
 Phase 4: Razorpay sandbox, official WhatsApp mock/test provider, verified webhooks, transactional outbox jobs, retries and reconciliation. No claim of live integrations without verified credentials/events.
 
-Phase 5: permanent Owner Ask AI using read-only authorised reporting tools, English/Hindi/Hinglish, dated source references and permission/accuracy tests; no unrestricted generated SQL.
+Phase 5 (implemented, see PHASE-5-IMPLEMENTATION.md): permanent Owner Ask AI using read-only authorised reporting tools, English/Hindi/Hinglish, dated source references and permission/accuracy tests; no unrestricted generated SQL.
 
-Phase 6: full PWA/offline synchronisation, real-device usability, security/load testing, least-privilege production DB, backup/restore rehearsal, deployment and business pilot sign-off. No production launch before these gates.
+Phase 6 (in progress): installable PWA with offline page, production runner, daily backups and a free single-machine deployment are implemented (PRODUCTION-FREE.md). Remaining: full PWA/offline synchronisation, real-device usability, security/load testing, least-privilege production DB, backup/restore rehearsal, deployment and business pilot sign-off. No production launch before these gates.

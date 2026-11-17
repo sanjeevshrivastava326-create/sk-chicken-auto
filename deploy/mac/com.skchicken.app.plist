@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Starts SK Chicken at login and keeps it running.
+     Install: see docs/PRODUCTION-FREE.md step 6. Replace __REPO__ and __NODE_BIN__. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.skchicken.app</string>
+  <key>WorkingDirectory</key><string>__REPO__</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>__NODE_BIN__/node</string>
+    <string>scripts/production.mjs</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict><key>PATH</key><string>__NODE_BIN__:/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin</string></dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>__REPO__/.local/production.log</string>
+  <key>StandardErrorPath</key><string>__REPO__/.local/production.log</string>
+</dict>
+</plist>

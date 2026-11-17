@@ -377,3 +377,28 @@ Implementation checkpoint: 9aeab5b in .local/checkpoint.git. Only the original u
 4. Re-execute all expanded suites and refresh UAT before proceeding. New failing regression assertions remain enabled; `npm run test:audit` and the expanded `test:e2e` currently return nonzero.
 
 All 14 screen routes were checked in desktop/mobile emulation. Manual phones/printers, fresh restore/upgrade replay, real stocktake, full accessibility and production security remain Not Tested in this audit. Detailed results, limits and evidence are in the three audit deliverables above.
+
+## 17 November 2026 - Phase 5 Ask AI and Phase 6 free production
+
+- **Phase 5:** Owner-only Ask AI at `/ask` ([PHASE-5-IMPLEMENTATION.md](PHASE-5-IMPLEMENTATION.md)).
+  - Free Gemini API.
+  - Read-only report and search tools.
+  - Dated source references under every answer.
+  - English, Hindi and Hinglish.
+  - Tests AI-01 to AI-05 and unit tests.
+- **Phase 6:**
+  - Installable PWA with a service worker that serves only an offline page and never caches business data.
+  - `npm run production`: crash restart, worker every 3 minutes, daily backup.
+  - `npm run db:backup`.
+  - macOS launchd service.
+  - Free deployment guide using Tailscale Funnel ([PRODUCTION-FREE.md](PRODUCTION-FREE.md)).
+- Next.js upgraded 16.4.3 → 16.4.6 for advisory GHSA-mfr8-8qww-v76h. `npm audit` reports 0 vulnerabilities.
+- **Verification:**
+  - Typecheck, lint, build: pass.
+  - Unit: 55/55.
+  - Finance suite on the test database: 88/91. The 3 failures (FIN-02, FIN-10, P4C-03) need the original Windows historical H01/H02 records.
+  - Backup restore listing: 82 tables.
+  - Ask AI checked in the browser at desktop and phone widths.
+- **Still open:**
+  - Real Meta WhatsApp and Razorpay test-mode runs (P4-W01..05, P4-R01..06).
+  - Real-device and printer pilot, accountant sign-off, nonce CSP, load testing.

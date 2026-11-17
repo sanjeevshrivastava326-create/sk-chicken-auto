@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Offline · SK Chicken</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f7f6f2; color: #1b1a16; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 16px; box-sizing: border-box; text-align: center; }
+      img { width: 72px; height: 72px; border-radius: 16px; }
+      h1 { font-size: 22px; margin: 16px 0 4px; }
+      p { color: #5e5b52; margin: 0 0 20px; }
+      button { background: #b4482f; color: #fff; border: 0; border-radius: 10px; padding: 12px 22px; font: inherit; font-weight: 600; }
+      @media (prefers-color-scheme: dark) { body { background: #12100d; color: #f3f1ea; } p { color: #b5b0a3; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/brand/icons/icon-192.png" alt="" />
+      <h1>You are offline</h1>
+      <p>Check the mobile data or Wi-Fi, then try again. Unsaved delivery drafts stay on this phone.</p>
+      <button onclick="location.reload()">Try again</button>
+    </main>
+  </body>
+</html>

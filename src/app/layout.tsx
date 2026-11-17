@@ -26,6 +26,11 @@ export const viewport: Viewport = {
   ],
 };
 // Applies saved theme and sidebar preferences before first paint (no flash or layout shift).
+// Registers the offline/installable service worker (production builds only).
+const sw =
+  process.env.NODE_ENV === "production"
+    ? `if("serviceWorker" in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})`
+    : "";
 const prefs = `try{var t=localStorage.getItem("skc-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);if(localStorage.getItem("skc-sidebar")==="collapsed")document.documentElement.setAttribute("data-sidebar","collapsed")}catch(e){}`;
 export default function Layout({
   children,
@@ -38,6 +43,7 @@ export default function Layout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: prefs }} />
+        {sw && <script dangerouslySetInnerHTML={{ __html: sw }} />}
       </head>
       <body>
         <UiProviders>{children}</UiProviders>
