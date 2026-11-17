@@ -1,0 +1,101 @@
+{
+  "voice": "en-IN-NeerjaExpressiveNeural",
+  "rate": "-4%",
+  "scenes": [
+    {
+      "id": "s0-intro",
+      "beats": [
+        "Welcome to SK Chicken Business Desk.",
+        "One simple website for orders, delivery, bills, WhatsApp messages and payments.",
+        "Let's follow one real order, from the customer's phone call, all the way to the money in your bank."
+      ]
+    },
+    {
+      "id": "s1-dashboard",
+      "beats": [
+        "Every staff member has their own login. This is Sanjay, the owner.",
+        "This is the owner's screen. Today's sales, profit, money collected, and cash in hand. All updated live.",
+        "Five hotels have already received their chicken today, so the numbers are already moving.",
+        "Now, let's see how a new order flows through the business."
+      ]
+    },
+    {
+      "id": "s2-order",
+      "beats": [
+        "Hotel Annapurna calls and asks for twenty five kilos of curry cut chicken.",
+        "Arjun from sales opens Orders, and creates a new order.",
+        "He picks the hotel, the delivery address, the date, the item, and the quantity. The rate fills in automatically.",
+        "When he confirms the order, the stock is reserved. So you never promise chicken you don't have.",
+        "And the hotel instantly gets a WhatsApp confirmation, with the items and the delivery date."
+      ]
+    },
+    {
+      "id": "s3-dispatch",
+      "beats": [
+        "Next, the order goes on the van.",
+        "Sanjay creates a delivery trip. He enters the vehicle number, and chooses Ramesh as the driver.",
+        "He adds Hotel Annapurna's order to the trip.",
+        "One click to load the van. The stock leaves the warehouse automatically, so stock is always correct."
+      ]
+    },
+    {
+      "id": "s4-driver",
+      "beats": [
+        "Ramesh, the driver, uses the website on his mobile phone.",
+        "He opens today's trip and sees exactly what to deliver, and where.",
+        "At the hotel, he enters the delivered quantity, and the name of the person who received it.",
+        "If anything is returned or short, he records it right here. Nothing gets lost."
+      ]
+    },
+    {
+      "id": "s5-invoice",
+      "beats": [
+        "Now Priya from accounts makes the bill.",
+        "The bill is made from what was actually delivered, not from a guess. She just ticks the delivery.",
+        "She checks the preview, and posts the bill. A bill number is given automatically.",
+        "A clean PDF bill with the SK Chicken logo is ready.",
+        "The hotel gets a delivery update, and the bill with the PDF, straight on WhatsApp."
+      ]
+    },
+    {
+      "id": "s6-link",
+      "beats": [
+        "Want the money faster? Send a payment link.",
+        "Priya chooses the customer and the bill. The amount is filled in.",
+        "The payment link goes to the hotel on WhatsApp, in one click."
+      ]
+    },
+    {
+      "id": "s7-customer",
+      "beats": [
+        "The hotel manager taps the link on his phone.",
+        "He chooses UPI, and pays.",
+        "Done. Payment successful."
+      ]
+    },
+    {
+      "id": "s8-received",
+      "beats": [
+        "The payment is checked and matched to the bill automatically. No manual entry. No mistakes.",
+        "Here it is, verified, against the right bill.",
+        "And the hotel gets a thank you receipt on WhatsApp, with the balance due."
+      ]
+    },
+    {
+      "id": "s9-owner",
+      "beats": [
+        "Back on the owner's screen, sales and collections are already updated.",
+        "Reports show who owes you money, and for how long.",
+        "And you can find any customer, order or bill in one second, with search.",
+        "Everything your business does, in one place, on any phone or computer."
+      ]
+    },
+    {
+      "id": "s10-outro",
+      "beats": [
+        "SK Chicken Business Desk. Orders, delivery, bills, WhatsApp and payments, all connected.",
+        "Less paperwork. Fewer mistakes. Faster payments."
+      ]
+    }
+  ]
+}
