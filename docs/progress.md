@@ -397,6 +397,8 @@ All 14 screen routes were checked in desktop/mobile emulation. Manual phones/pri
   - Typecheck, lint, build: pass.
   - Unit: 55/55.
   - Finance suite on the test database: 88/91. The 3 failures (FIN-02, FIN-10, P4C-03) need the original Windows historical H01/H02 records.
+  - Browser (Playwright) on the test database: 71/76. The 5 failures were already failing on the original commit 6caf4d9: 4 HIST-UI tests need the Windows historical fixtures, and REM-UI-01 on mobile is timing-flaky. The run needs mock `RAZORPAY_*` and `WHATSAPP_APP_SECRET` values in the environment.
+  - Fixed 2 browser failures that were already on the original code: the empty toast container no longer duplicates `role=status`, and UI-01 retries Ctrl+K until hydration attaches the shortcut.
   - Backup restore listing: 82 tables.
   - Ask AI checked in the browser at desktop and phone widths.
 - **Still open:**

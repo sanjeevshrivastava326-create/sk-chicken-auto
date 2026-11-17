@@ -8,7 +8,9 @@ import { spawnSync } from "node:child_process";
 import { parse } from "dotenv";
 import pg from "pg";
 const arg = process.argv[2];
-if (!arg) throw Error("Usage: npm run test:db -- <npm-script> | --create");
+if (!arg)
+  throw Error("Usage: npm run test:db -- <npm-script> [args...] | --create");
+const extra = process.argv.slice(3).filter((a, i) => !(i === 0 && a === "--"));
 const runtime = new URL(process.env.DATABASE_URL ?? "");
 if (!["127.0.0.1", "localhost"].includes(runtime.hostname))
   throw Error("Test database helper is for local databases only");
@@ -48,6 +50,10 @@ if (arg === "--create") {
     admin.pathname = "/" + test;
     env.TEST_ADMIN_DATABASE_URL = admin.href;
   }
-  const r = spawnSync("npm", ["run", arg], { stdio: "inherit", env });
+  const r = spawnSync(
+    "npm",
+    ["run", arg, ...(extra.length ? ["--", ...extra] : [])],
+    { stdio: "inherit", env },
+  );
   process.exit(r.status ?? 1);
 }

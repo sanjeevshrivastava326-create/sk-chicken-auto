@@ -18,7 +18,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <Ctx.Provider value={push}>
       {children}
-      <div className="toasts" role="status" aria-live="polite">
+      <div
+        className="toasts"
+        role="region"
+        aria-label="Notifications"
+        aria-live="polite"
+      >
         <AnimatePresence initial={false}>
           {items.map((t) => (
             <motion.div

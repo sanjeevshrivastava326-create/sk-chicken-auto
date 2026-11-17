@@ -27,9 +27,13 @@ test("UI-01 command palette finds pages and records; + New, theme and sign out w
   await expect(page).toHaveTitle(/· SK Chicken$/);
   // Keyboard shortcuts attach after hydration.
   await page.waitForLoadState("networkidle");
-  await page.keyboard.press("Control+k");
   const dialog = page.getByRole("dialog", { name: "Search pages and records" });
-  await expect(dialog).toBeVisible();
+  // The shortcut listener can attach slightly after network idle in production
+  // builds; retry the key press until the palette opens.
+  await expect(async () => {
+    if (!(await dialog.isVisible())) await page.keyboard.press("Control+k");
+    await expect(dialog).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 15000 });
   await dialog.getByRole("combobox").fill("ageing");
   await expect(
     dialog.getByRole("option", { name: /Billing and ledgers/ }),
