@@ -14,12 +14,12 @@ export interface MessagingProvider {
 }
 // retryable: temporary outage/throttling; otherwise the request will not succeed as-is.
 export class MessagingError extends Error {
-  constructor(
-    message: string,
-    readonly code: string,
-    readonly retryable: boolean,
-  ) {
+  readonly code: string;
+  readonly retryable: boolean;
+  constructor(message: string, code: string, retryable: boolean) {
     super(message);
+    this.code = code;
+    this.retryable = retryable;
     this.name = "MessagingError";
   }
 }
@@ -53,12 +53,21 @@ export const metaSign = (raw: string, secret: string) =>
 
 export class MetaCloudProvider implements MessagingProvider {
   readonly name = "meta" as const;
+  private token: string;
+  private phoneNumberId: string;
+  private version: string;
+  readonly mode: "test" | "live";
   constructor(
-    private token: string,
-    private phoneNumberId: string,
-    private version: string,
-    readonly mode: "test" | "live",
-  ) {}
+    token: string,
+    phoneNumberId: string,
+    version: string,
+    mode: "test" | "live",
+  ) {
+    this.token = token;
+    this.phoneNumberId = phoneNumberId;
+    this.version = version;
+    this.mode = mode;
+  }
   async sendTemplate(i: TemplateSend) {
     const components: unknown[] = [];
     if (i.document)

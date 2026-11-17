@@ -54,12 +54,12 @@ export interface PaymentProvider {
   settlementRecon(date: string): Promise<ReconItem[]>;
 }
 export class ProviderError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-    readonly code: string,
-  ) {
+  readonly status: number;
+  readonly code: string;
+  constructor(message: string, status: number, code: string) {
     super(message);
+    this.status = status;
+    this.code = code;
     this.name = "ProviderError";
   }
 }
@@ -83,11 +83,14 @@ export const sha256 = (v: string) =>
 const RAZORPAY = "https://api.razorpay.com/v1";
 export class RazorpayProvider implements PaymentProvider {
   readonly name = "razorpay" as const;
-  constructor(
-    private keyId: string,
-    private keySecret: string,
-    readonly mode: "test" | "live",
-  ) {}
+  private keyId: string;
+  private keySecret: string;
+  readonly mode: "test" | "live";
+  constructor(keyId: string, keySecret: string, mode: "test" | "live") {
+    this.keyId = keyId;
+    this.keySecret = keySecret;
+    this.mode = mode;
+  }
   private async call<T>(
     method: string,
     path: string,
@@ -241,7 +244,10 @@ export class RazorpayProvider implements PaymentProvider {
 export class MockProvider implements PaymentProvider {
   readonly name = "mock" as const;
   readonly mode = "mock" as const;
-  constructor(private recon: (date: string) => Promise<ReconItem[]>) {}
+  private recon: (date: string) => Promise<ReconItem[]>;
+  constructor(recon: (date: string) => Promise<ReconItem[]>) {
+    this.recon = recon;
+  }
   private id(prefix: string, seed: string) {
     return prefix + "_mock" + sha256(seed).slice(0, 14);
   }
