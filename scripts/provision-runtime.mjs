@@ -40,6 +40,23 @@ try {
     `GRANT CONNECT ON DATABASE ${quote(database)} TO skchicken_runtime`,
   );
   await c.query("GRANT USAGE ON SCHEMA public TO skchicken_runtime");
+  // Later migrations (Phase 3B onward) grant their own least-privilege access to
+  // this role. Capture those table/column grants before the reset so re-running
+  // provisioning (fresh installs, credential rotation) does not silently strip them.
+  const migrationGrants = (
+    await c.query(
+      `SELECT format('GRANT %s ON %I TO skchicken_runtime', a.privilege_type, c.relname) AS sql
+         FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace,
+              aclexplode(c.relacl) a
+        WHERE n.nspname='public' AND a.grantee='skchicken_runtime'::regrole
+       UNION ALL
+       SELECT format('GRANT %s(%I) ON %I TO skchicken_runtime', a.privilege_type, t.attname, c.relname)
+         FROM pg_attribute t JOIN pg_class c ON c.oid=t.attrelid
+              JOIN pg_namespace n ON n.oid=c.relnamespace,
+              aclexplode(t.attacl) a
+        WHERE n.nspname='public' AND a.grantee='skchicken_runtime'::regrole`,
+    )
+  ).rows.map((r) => r.sql);
   await c.query(
     "REVOKE ALL ON ALL TABLES IN SCHEMA public FROM skchicken_runtime",
   );
@@ -161,6 +178,7 @@ try {
   await c.query(
     'GRANT DELETE ON "Session","Verification","RateLimit","SupplierProduct" TO skchicken_runtime',
   );
+  for (const sql of migrationGrants) await c.query(sql);
   await c.query("COMMIT");
   writeFileSync(
     ".env.admin",

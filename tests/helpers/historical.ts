@@ -197,9 +197,10 @@ export async function legacy(
       outcome: "LOST",
       reason: "Synthetic pre-remediation fixture",
     });
-  const connectionString = parse(
-    await readFile(".env.admin"),
-  ).MIGRATION_DATABASE_URL;
+  // TEST_ADMIN_DATABASE_URL is set by scripts/use-test-db.mjs for the _test database.
+  const connectionString =
+    process.env.TEST_ADMIN_DATABASE_URL ??
+    parse(await readFile(".env.admin")).MIGRATION_DATABASE_URL;
   if (new URL(connectionString).hostname !== "127.0.0.1")
     throw Error("Admin must be local");
   const admin = new pg.Client({ connectionString });

@@ -27,7 +27,9 @@
     "db:seed:trading": "node scripts/run-admin.mjs seed-trading",
     "db:native": "node scripts/native-db.mjs",
     "test:audit": "vitest run --configLoader native --config vitest.audit.config.ts",
-    "test:finance": "vitest run --configLoader native --config vitest.finance.config.ts"
+    "test:finance": "vitest run --configLoader native --config vitest.finance.config.ts",
+    "db:bootstrap": "node scripts/bootstrap-db.mjs",
+    "test:db": "node scripts/use-test-db.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
