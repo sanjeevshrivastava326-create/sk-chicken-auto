@@ -1,5 +1,7 @@
 # Free production setup (office Mac + Tailscale Funnel)
 
+> For a cloud server that does not depend on anyone's laptop, use [DEPLOY-CLOUD-FREE.md](DEPLOY-CLOUD-FREE.md) (Oracle Cloud Always Free). This page is the alternative for an always-on office Mac.
+
 This runs SK Chicken for real staff at zero cost:
 
 - **Server:** the office Mac (any always-on Mac, 8 GB RAM or more).
