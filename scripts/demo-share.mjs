@@ -5,10 +5,41 @@
 // The link works while this command runs; Ctrl+C stops everything.
 // Usage: npm run build (once), then npm run demo:share
 import { spawn, spawnSync, execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import {
+  existsSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+  mkdirSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { randomBytes } from "node:crypto";
 import { parse } from "dotenv";
+
+// The project needs Node 24. When started with another version, switch to the
+// Node 24 installed by nvm (if any) and run again, so plain `npm run` works.
+if (process.versions.node.split(".")[0] !== "24") {
+  const nvm = homedir() + "/.nvm/versions/node";
+  const v24 = existsSync(nvm)
+    ? readdirSync(nvm)
+        .filter((v) => v.startsWith("v24."))
+        .sort()
+        .pop()
+    : undefined;
+  if (!v24) {
+    console.error(
+      `✖ Node 24 is required (this is Node ${process.versions.node}). Install it with: nvm install 24`,
+    );
+    process.exit(1);
+  }
+  const bin = `${nvm}/${v24}/bin`;
+  console.log(`• Switching to Node ${v24.slice(1)}…`);
+  const again = spawnSync(`${bin}/node`, process.argv.slice(1), {
+    stdio: "inherit",
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+  });
+  process.exit(again.status ?? 1);
+}
 
 const PORT = "3100";
 const base = parse(readFileSync(".env"));
@@ -16,7 +47,8 @@ const children = [];
 const log = (...a) => console.log("•", ...a);
 const fail = (msg) => {
   console.error("\n✖ " + msg);
-  stop(1);
+  for (const c of children) c.kill("SIGTERM");
+  process.exit(1);
 };
 function stop(code = 0) {
   for (const c of children) c.kill("SIGTERM");
