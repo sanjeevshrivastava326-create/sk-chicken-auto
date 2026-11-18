@@ -1,5 +1,7 @@
 # Free cloud deployment (Oracle Cloud Always Free)
 
+> **Just need to show a demo?** Run `npm run demo:share` on the development Mac. It loads fresh demo data, starts the app and prints a public `https://…trycloudflare.com` link that works on any phone while the command runs (no account, no card). WhatsApp and payments are simulated in that mode. Ctrl+C stops it.
+
 This runs SK Chicken on a cloud server that stays on all the time, not on anyone's laptop. Oracle Cloud's **Always Free** tier gives an ARM server with up to 4 CPUs and 24 GB RAM at no cost, permanently. That is plenty for the app, its PostgreSQL database and PDF bills.
 
 - **What you pay:** nothing. Oracle asks for a debit or credit card at sign-up only to verify identity; Always Free resources are not charged. Stay on the free shapes below.

@@ -31,7 +31,8 @@
     "db:bootstrap": "node scripts/bootstrap-db.mjs",
     "test:db": "node scripts/use-test-db.mjs",
     "db:backup": "node scripts/backup-db.mjs",
-    "production": "node scripts/production.mjs"
+    "production": "node scripts/production.mjs",
+    "demo:share": "node scripts/demo-share.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
