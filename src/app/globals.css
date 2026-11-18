@@ -3052,3 +3052,15 @@ th.num {
   font-size: 12px;
   margin: 0;
 }
+.ask-msg ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  list-style: disc;
+}
+.ask-msg li + li {
+  margin-top: 2px;
+}
+.ask-msg p + p,
+.ask-msg p + ul {
+  margin-top: 6px;
+}

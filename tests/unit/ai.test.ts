@@ -49,9 +49,46 @@ describe("Ask AI provider", () => {
   it("maps quota errors to a friendly 429", async () => {
     const fake = (async () =>
       new Response("{}", { status: 429 })) as unknown as typeof fetch;
-    const p = new GeminiProvider("k", "m", fake);
+    const p = new GeminiProvider("k", "m", fake, async () => {});
     await expect(
       p.generate({ system: "", contents: [], tools: [] }),
     ).rejects.toMatchObject({ status: 429 } satisfies Partial<AiError>);
+  });
+
+  it("retries a busy model, then falls back to the next one", async () => {
+    const calls: string[] = [];
+    const fake = (async (url: string) => {
+      const model = url.split("/models/")[1]!.split(":")[0]!;
+      calls.push(model);
+      if (model === "busy") return new Response("{}", { status: 503 });
+      if (model === "gone") return new Response("{}", { status: 404 });
+      return new Response(
+        JSON.stringify({
+          candidates: [{ content: { parts: [{ text: "hi" }] } }],
+        }),
+      );
+    }) as unknown as typeof fetch;
+    const p = new GeminiProvider(
+      "k",
+      ["gone", "busy", "ok"],
+      fake,
+      async () => {},
+    );
+    const parts = await p.generate({ system: "", contents: [], tools: [] });
+    expect(parts).toEqual([{ text: "hi" }]);
+    expect(calls).toEqual(["gone", "busy", "busy", "ok"]);
+  });
+
+  it("does not retry a request Google rejects as invalid", async () => {
+    let n = 0;
+    const fake = (async () => {
+      n++;
+      return new Response("{}", { status: 400 });
+    }) as unknown as typeof fetch;
+    const p = new GeminiProvider("k", ["a"], fake, async () => {});
+    await expect(
+      p.generate({ system: "", contents: [], tools: [] }),
+    ).rejects.toMatchObject({ status: 503 });
+    expect(n).toBe(1);
   });
 });

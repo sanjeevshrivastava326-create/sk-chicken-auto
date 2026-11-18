@@ -28,47 +28,79 @@ export class AiError extends Error {
   }
 }
 
+// Statuses worth another try: busy/overloaded (429, 500, 503) or a model
+// Google has retired or withheld from this key (404).
+const RETRYABLE = new Set([404, 429, 500, 503]);
+
 export class GeminiProvider implements AiProvider {
   private key: string;
-  private model: string;
+  private models: string[];
   private fetcher: typeof fetch;
-  constructor(key: string, model: string, fetcher: typeof fetch = fetch) {
+  private pause: (ms: number) => Promise<void>;
+  constructor(
+    key: string,
+    models: string | string[],
+    fetcher: typeof fetch = fetch,
+    pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)),
+  ) {
     this.key = key;
-    this.model = model;
+    this.models = [...new Set(Array.isArray(models) ? models : [models])];
     this.fetcher = fetcher;
+    this.pause = pause;
+  }
+  private call(model: string, body: string) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    return this.fetcher(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": this.key,
+      },
+      body,
+      signal: AbortSignal.timeout(45_000),
+    });
   }
   async generate(input: {
     system: string;
     contents: Turn[];
     tools: unknown[];
   }) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.model)}:generateContent`;
-    const res = await this.fetcher(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": this.key,
-      },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: input.system }] },
-        contents: input.contents,
-        tools: [{ functionDeclarations: input.tools }],
-        generationConfig: { temperature: 0.2, maxOutputTokens: 1200 },
-      }),
-      signal: AbortSignal.timeout(45_000),
+    // Model parts are sent back unchanged on the next step, which keeps
+    // Gemini's thought signatures that tool calls depend on.
+    const body = JSON.stringify({
+      systemInstruction: { parts: [{ text: input.system }] },
+      contents: input.contents,
+      tools: [{ functionDeclarations: input.tools }],
+      // Room for the model's own thinking before the answer.
+      generationConfig: { temperature: 0.2, maxOutputTokens: 8192 },
     });
-    if (res.status === 429)
+    let last = 0;
+    for (const model of this.models)
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const res = await this.call(model, body).catch(() => null);
+        last = res?.status ?? 0;
+        if (res?.ok) {
+          const json = (await res.json()) as {
+            candidates?: { content?: { parts?: Part[] } }[];
+          };
+          const parts = json.candidates?.[0]?.content?.parts;
+          if (!parts?.length)
+            throw new AiError("Ask AI returned no answer.", 502);
+          return parts;
+        }
+        if (res && !RETRYABLE.has(res.status)) break;
+        if (last === 404) break; // try the next model straight away
+        await this.pause(1500 * (attempt + 1));
+      }
+    if (last === 429)
       throw new AiError(
-        "Ask AI is busy (free daily limit reached). Try again in a minute or tomorrow.",
+        "Ask AI is busy (free limit reached). Try again in a minute or tomorrow.",
         429,
       );
-    if (!res.ok) throw new AiError("Ask AI is unavailable right now.", 503);
-    const body = (await res.json()) as {
-      candidates?: { content?: { parts?: Part[] } }[];
-    };
-    const parts = body.candidates?.[0]?.content?.parts;
-    if (!parts?.length) throw new AiError("Ask AI returned no answer.", 502);
-    return parts;
+    throw new AiError(
+      "Ask AI is unavailable right now. Try again shortly.",
+      503,
+    );
   }
 }
 
@@ -108,9 +140,9 @@ export function aiProvider(
   const kind = env.AI_PROVIDER ?? (env.GEMINI_API_KEY ? "gemini" : "");
   if (kind === "mock") return new MockAiProvider();
   if (kind === "gemini" && env.GEMINI_API_KEY)
-    return new GeminiProvider(
-      env.GEMINI_API_KEY,
-      env.GEMINI_MODEL || "gemini-2.5-flash",
-    );
+    return new GeminiProvider(env.GEMINI_API_KEY, [
+      env.GEMINI_MODEL || "gemini-flash-latest",
+      env.GEMINI_FALLBACK_MODEL || "gemini-3.5-flash-lite",
+    ]);
   return null;
 }

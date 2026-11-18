@@ -22,6 +22,56 @@ const examples = [
   "आज कितना पैसा कलेक्ट हुआ?",
 ];
 
+// Shows the model's light Markdown (**bold** and "* " / "- " bullets) as
+// formatting. Plain React text only: no HTML from the model is ever rendered.
+function Inline({ text }: { text: string }) {
+  return (
+    <>
+      {text
+        .split(/(\*\*[^*]+\*\*)/g)
+        .map((part, i) =>
+          part.startsWith("**") && part.endsWith("**") && part.length > 4 ? (
+            <strong key={i}>{part.slice(2, -2)}</strong>
+          ) : (
+            part
+          ),
+        )}
+    </>
+  );
+}
+function Answer({ text }: { text: string }) {
+  const out: React.ReactNode[] = [];
+  let list: string[] = [];
+  const flush = () => {
+    if (list.length)
+      out.push(
+        <ul key={out.length}>
+          {list.map((l, i) => (
+            <li key={i}>
+              <Inline text={l} />
+            </li>
+          ))}
+        </ul>,
+      );
+    list = [];
+  };
+  for (const line of text.split("\n")) {
+    const bullet = line.match(/^\s*[*-]\s+(.*)$/);
+    if (bullet) list.push(bullet[1] ?? "");
+    else {
+      flush();
+      if (line.trim())
+        out.push(
+          <p key={out.length}>
+            <Inline text={line} />
+          </p>,
+        );
+    }
+  }
+  flush();
+  return <>{out}</>;
+}
+
 const label = (s: Source) =>
   s.report
     ? `${s.report.replaceAll("-", " ")} · ${s.from === s.to ? s.from : `${s.from} to ${s.to}`}`
@@ -96,7 +146,7 @@ export function AskAi() {
             key={i}
             className={`ask-msg ask-${m.role}${m.error ? " ask-error" : ""}`}
           >
-            <p>{m.text}</p>
+            <Answer text={m.text} />
             {!!m.sources?.length && (
               <ul className="ask-sources" aria-label="Sources">
                 {m.sources.map((s, k) => (

@@ -14,7 +14,7 @@ Owner-only assistant at `/ask` (nav: Overview → Ask AI). It answers business q
 
 ## Provider
 
-- `AI_PROVIDER=gemini` with `GEMINI_API_KEY` from https://aistudio.google.com/apikey (free tier). The model is set by `GEMINI_MODEL` (default `gemini-2.5-flash`). The key goes in the `x-goog-api-key` header, never in the URL.
+- `AI_PROVIDER=gemini` with `GEMINI_API_KEY` from https://aistudio.google.com/apikey (free tier). The model is set by `GEMINI_MODEL` (default `gemini-flash-latest`, Google's current Flash model). If it is busy, retired or rate-limited, Ask AI retries and then uses `GEMINI_FALLBACK_MODEL` (default `gemini-3.5-flash-lite`). The key goes in the `x-goog-api-key` header, never in the URL.
 - `AI_PROVIDER=mock` gives deterministic answers for tests and demos.
 - If neither is set, Ask AI shows "not set up".
 
