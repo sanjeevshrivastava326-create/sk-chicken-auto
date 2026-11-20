@@ -92,3 +92,36 @@ describe("Ask AI provider", () => {
     expect(n).toBe(1);
   });
 });
+
+describe("busy model memory", () => {
+  it("skips a model that was just busy on the next question", async () => {
+    const calls: string[] = [];
+    const fetcher = (async (url: string) => {
+      const model = url.split("/models/")[1]!.split(":")[0]!;
+      calls.push(model);
+      return model === "busy"
+        ? new Response("{}", { status: 503 })
+        : Response.json({
+            candidates: [{ content: { parts: [{ text: "ok" }] } }],
+          });
+    }) as unknown as typeof fetch;
+    const cooldown = new Map<string, number>();
+    const p = new GeminiProvider(
+      "k",
+      ["busy", "spare"],
+      fetcher,
+      async () => {},
+      cooldown,
+    );
+    const input = {
+      system: "s",
+      contents: [{ role: "user" as const, parts: [{ text: "q" }] }],
+      tools: [],
+    };
+    await p.generate(input);
+    expect(calls).toEqual(["busy", "busy", "spare"]);
+    calls.length = 0;
+    await p.generate(input);
+    expect(calls).toEqual(["spare"]);
+  });
+});

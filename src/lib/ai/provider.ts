@@ -31,24 +31,31 @@ export class AiError extends Error {
 // Statuses worth another try: busy/overloaded (429, 500, 503) or a model
 // Google has retired or withheld from this key (404).
 const RETRYABLE = new Set([404, 429, 500, 503]);
+// A model that just failed as busy is skipped for a few minutes, so every step
+// of a question does not wait on it again before falling back.
+const COOL_DOWN_MS = 5 * 60_000;
+const sharedCooldown = new Map<string, number>();
 
 export class GeminiProvider implements AiProvider {
   private key: string;
   private models: string[];
   private fetcher: typeof fetch;
   private pause: (ms: number) => Promise<void>;
+  private cooldown: Map<string, number>;
   constructor(
     key: string,
     models: string | string[],
     fetcher: typeof fetch = fetch,
     pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)),
+    cooldown = new Map<string, number>(),
   ) {
     this.key = key;
     this.models = [...new Set(Array.isArray(models) ? models : [models])];
     this.fetcher = fetcher;
     this.pause = pause;
+    this.cooldown = cooldown;
   }
-  private call(model: string, body: string) {
+  private call(model: string, body: string, ms = 30_000) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
     return this.fetcher(url, {
       method: "POST",
@@ -57,7 +64,7 @@ export class GeminiProvider implements AiProvider {
         "x-goog-api-key": this.key,
       },
       body,
-      signal: AbortSignal.timeout(45_000),
+      signal: AbortSignal.timeout(ms),
     });
   }
   async generate(input: {
@@ -75,11 +82,23 @@ export class GeminiProvider implements AiProvider {
       generationConfig: { temperature: 0.2, maxOutputTokens: 8192 },
     });
     let last = 0;
-    for (const model of this.models)
+    const now = Date.now();
+    const cool = (m: string) => (this.cooldown.get(m) ?? 0) > now;
+    // Models in cool-down go last; they are still tried if nothing else works.
+    const order = [
+      ...this.models.filter((m) => !cool(m)),
+      ...this.models.filter(cool),
+    ];
+    for (const model of order)
       for (let attempt = 0; attempt < 2; attempt++) {
-        const res = await this.call(model, body).catch(() => null);
+        // A model with a fallback behind it gets less time before moving on.
+        const last_ = model === order[order.length - 1];
+        const res = await this.call(model, body, last_ ? 30_000 : 12_000).catch(
+          () => null,
+        );
         last = res?.status ?? 0;
         if (res?.ok) {
+          this.cooldown.delete(model);
           const json = (await res.json()) as {
             candidates?: { content?: { parts?: Part[] } }[];
           };
@@ -89,6 +108,8 @@ export class GeminiProvider implements AiProvider {
           return parts;
         }
         if (res && !RETRYABLE.has(res.status)) break;
+        if (model !== order[order.length - 1])
+          this.cooldown.set(model, Date.now() + COOL_DOWN_MS);
         if (last === 404) break; // try the next model straight away
         await this.pause(1500 * (attempt + 1));
       }
@@ -140,9 +161,15 @@ export function aiProvider(
   const kind = env.AI_PROVIDER ?? (env.GEMINI_API_KEY ? "gemini" : "");
   if (kind === "mock") return new MockAiProvider();
   if (kind === "gemini" && env.GEMINI_API_KEY)
-    return new GeminiProvider(env.GEMINI_API_KEY, [
-      env.GEMINI_MODEL || "gemini-flash-latest",
-      env.GEMINI_FALLBACK_MODEL || "gemini-3.5-flash-lite",
-    ]);
+    return new GeminiProvider(
+      env.GEMINI_API_KEY,
+      [
+        env.GEMINI_MODEL || "gemini-flash-latest",
+        env.GEMINI_FALLBACK_MODEL || "gemini-3.5-flash-lite",
+      ],
+      fetch,
+      undefined,
+      sharedCooldown,
+    );
   return null;
 }
