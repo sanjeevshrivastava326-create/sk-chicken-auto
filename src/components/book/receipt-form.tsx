@@ -3,8 +3,17 @@ import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search, Store, CircleAlert } from "lucide-react";
+import { Camera, Trash2 } from "lucide-react";
 import { SignaturePad } from "./signature-pad";
-import { cleanNumber, newRequestId, rupees, total, useBook } from "./client";
+import { OwnerEntry, todayIst, type Person } from "./owner-entry";
+import {
+  cleanNumber,
+  compress,
+  newRequestId,
+  rupees,
+  total,
+  useBook,
+} from "./client";
 
 export type ShopOption = {
   id: string;
@@ -25,10 +34,23 @@ const MODES: { id: Mode; label: string }[] = [
 export function ReceiptForm({
   shops,
   initialShopId,
+  people,
+  initialDriverId,
 }: {
   shops: ShopOption[];
   initialShopId?: string;
+  /** Owner only: drivers (and the owner) a receipt can be entered for. */
+  people?: Person[];
+  initialDriverId?: string;
 }) {
+  const admin = !!people;
+  const [driverId, setDriverId] = useState(
+    initialDriverId ?? people?.[0]?.id ?? "",
+  );
+  const [date, setDate] = useState(todayIst());
+  const [paper, setPaper] = useState(false);
+  const [paperPhoto, setPaperPhoto] = useState<string | null>(null);
+  const paperFile = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const { send, busy, error } = useBook();
   const requestId = useRef(newRequestId());
@@ -92,7 +114,7 @@ export function ReceiptForm({
     !(Number(rate) > 0) && "Enter the rate",
     due < 0 && "Paid is more than the total",
     !signedBy.trim() && "Enter who signed",
-    !signature && "Shop owner must sign",
+    !signature && !paper && "Shop owner must sign",
   ].filter(Boolean) as string[];
 
   async function save() {
@@ -108,7 +130,9 @@ export function ReceiptForm({
         cash: cashN.toFixed(2),
         upi: upiN.toFixed(2),
         upiRef: upiN > 0 ? upiRef : "",
-        signature,
+        ...(paper ? { paperSigned: true } : { signature }),
+        ...(paper && paperPhoto ? { paperPhoto } : {}),
+        ...(admin ? { driverId, date } : {}),
         signedBy,
         note,
       },
@@ -119,49 +143,61 @@ export function ReceiptForm({
 
   if (!shop)
     return (
-      <section className="bk-card" aria-labelledby="pick-shop">
-        <h2 id="pick-shop" className="bk-step">
-          <span>1</span> Which shop?
-        </h2>
-        <label className="bk-search">
-          <span className="sr-only">Search shops</span>
-          <Search size={18} aria-hidden="true" />
-          <input
-            autoFocus
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Type shop name or mobile"
-            autoComplete="off"
+      <>
+        {admin && (
+          <OwnerEntry
+            people={people!}
+            personLabel="Driver"
+            person={driverId}
+            setPerson={setDriverId}
+            date={date}
+            setDate={setDate}
           />
-        </label>
-        <ul className="bk-pick" aria-label="Shops">
-          {matches.map((s) => (
-            <li key={s.id}>
-              <button
-                type="button"
-                onClick={() => {
-                  setShopId(s.id);
-                  setRate(s.rate ?? "");
-                }}
-              >
-                <Store size={18} aria-hidden="true" />
-                <span className="bk-pick-name">{s.name}</span>
-                <span className="bk-pick-meta">
-                  {s.rate ? `₹${s.rate}/kg` : "No rate"}
-                  {Number(s.due) > 0 && (
-                    <em className="bk-due"> · Due {rupees(Number(s.due))}</em>
-                  )}
-                </span>
-              </button>
-            </li>
-          ))}
-          {!matches.length && (
-            <li className="bk-empty">
-              No shop found. <Link href="/shops?new=1">Add a new shop</Link>
-            </li>
-          )}
-        </ul>
-      </section>
+        )}
+        <section className="bk-card" aria-labelledby="pick-shop">
+          <h2 id="pick-shop" className="bk-step">
+            <span>1</span> Which shop?
+          </h2>
+          <label className="bk-search">
+            <span className="sr-only">Search shops</span>
+            <Search size={18} aria-hidden="true" />
+            <input
+              autoFocus
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Type shop name or mobile"
+              autoComplete="off"
+            />
+          </label>
+          <ul className="bk-pick" aria-label="Shops">
+            {matches.map((s) => (
+              <li key={s.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShopId(s.id);
+                    setRate(s.rate ?? "");
+                  }}
+                >
+                  <Store size={18} aria-hidden="true" />
+                  <span className="bk-pick-name">{s.name}</span>
+                  <span className="bk-pick-meta">
+                    {s.rate ? `₹${s.rate}/kg` : "No rate"}
+                    {Number(s.due) > 0 && (
+                      <em className="bk-due"> · Due {rupees(Number(s.due))}</em>
+                    )}
+                  </span>
+                </button>
+              </li>
+            ))}
+            {!matches.length && (
+              <li className="bk-empty">
+                No shop found. <Link href="/shops?new=1">Add a new shop</Link>
+              </li>
+            )}
+          </ul>
+        </section>
+      </>
     );
 
   return (
@@ -173,6 +209,16 @@ export function ReceiptForm({
       }}
       noValidate
     >
+      {admin && (
+        <OwnerEntry
+          people={people!}
+          personLabel="Driver"
+          person={driverId}
+          setPerson={setDriverId}
+          date={date}
+          setDate={setDate}
+        />
+      )}
       <section className="bk-card">
         <div className="bk-shop-chip">
           <Store size={18} aria-hidden="true" />
@@ -311,7 +357,66 @@ export function ReceiptForm({
             aria-invalid={touched && !signedBy.trim()}
           />
         </label>
-        <SignaturePad onChange={setSignature} />
+        {admin && (
+          <div
+            className="bk-modes two"
+            role="radiogroup"
+            aria-label="How was it signed?"
+          >
+            <button
+              type="button"
+              role="radio"
+              aria-checked={!paper}
+              onClick={() => setPaper(false)}
+            >
+              Sign on this phone
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={paper}
+              onClick={() => setPaper(true)}
+            >
+              Signed on paper
+            </button>
+          </div>
+        )}
+        {paper ? (
+          <div className="bk-photo">
+            <input
+              ref={paperFile}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              hidden
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (f) setPaperPhoto(await compress(f).catch(() => null));
+              }}
+            />
+            {paperPhoto ? (
+              <div className="bk-photo-preview">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={paperPhoto} alt="Paper receipt photo" />
+                <button
+                  type="button"
+                  className="bk-link-button"
+                  onClick={() => setPaperPhoto(null)}
+                >
+                  <Trash2 size={15} aria-hidden="true" /> Remove photo
+                </button>
+              </div>
+            ) : (
+              <button type="button" onClick={() => paperFile.current?.click()}>
+                <Camera size={17} aria-hidden="true" /> Add photo of the paper
+                receipt (optional)
+              </button>
+            )}
+          </div>
+        ) : (
+          <SignaturePad onChange={setSignature} />
+        )}
         <details className="bk-more">
           <summary>Add a note</summary>
           <textarea

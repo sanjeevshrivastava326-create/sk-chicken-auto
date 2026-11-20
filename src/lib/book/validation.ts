@@ -19,6 +19,12 @@ const phone = z
   .regex(/^\+?[0-9]{10,15}$/, "Enter a 10-digit mobile number");
 const upiRef = z.string().trim().max(60).default("");
 
+const businessDay = z.iso.date("Pick a date");
+const photo = z
+  .string()
+  .regex(/^data:image\/(jpeg|png|webp);base64,/, "Photo must be an image")
+  .max(700000, "Photo too large; take it again");
+
 export const EXPENSE_CATEGORIES = [
   "PETROL",
   "FOOD",
@@ -71,7 +77,13 @@ export const bookCommand = z.discriminatedUnion("type", [
         .string()
         .startsWith(SIGNATURE_PREFIX, "Shop owner's signature is required")
         .min(200, "Shop owner's signature is required")
-        .max(400000, "Signature image too large"),
+        .max(400000, "Signature image too large")
+        .optional(),
+      // Owner entry only: a driver, a past date, and a paper-signed receipt.
+      driverId: id.optional(),
+      date: businessDay.optional(),
+      paperSigned: z.boolean().default(false),
+      paperPhoto: photo.optional(),
       signedBy: z.string().trim().min(1, "Enter who signed").max(80),
       note,
     })
@@ -81,6 +93,8 @@ export const bookCommand = z.discriminatedUnion("type", [
     .object({
       type: z.literal("collectDue"),
       requestId,
+      collectorId: id.optional(),
+      date: businessDay.optional(),
       customerId: id,
       cash: money,
       upi: money,
@@ -94,14 +108,11 @@ export const bookCommand = z.discriminatedUnion("type", [
       type: z.literal("addExpense"),
       requestId,
       driverId: id.optional(),
+      date: businessDay.optional(),
       category: z.enum(EXPENSE_CATEGORIES),
       amount: positiveMoney,
       note,
-      photo: z
-        .string()
-        .regex(/^data:image\/(jpeg|png|webp);base64,/, "Photo must be an image")
-        .max(700000, "Photo too large; take it again")
-        .optional(),
+      photo: photo.optional(),
     })
     .strict(),
   z.object({ type: z.literal("cancelExpense"), id, reason }).strict(),

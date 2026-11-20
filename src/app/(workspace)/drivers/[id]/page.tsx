@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CirclePlus, HandCoins, ReceiptIndianRupee } from "lucide-react";
 import { requireUser } from "@/lib/session";
 import { businessDate } from "@/lib/trading/math";
 import { shift } from "@/lib/reporting/periods";
@@ -96,6 +98,27 @@ export default async function DriverPage({
         Cash in hand = advances + cash collected − expenses − cash handed to
         you.
       </p>
+
+      <nav className="bk-actions three" aria-label={`Enter for ${d.name}`}>
+        <Link
+          href={`/receipts/new?driver=${d.id}`}
+          className="bk-action primary-action"
+        >
+          <CirclePlus aria-hidden="true" />
+          <span>Receipt for {d.name}</span>
+        </Link>
+        <Link
+          href={`/trip-expenses?new=1&driver=${d.id}`}
+          className="bk-action"
+        >
+          <ReceiptIndianRupee aria-hidden="true" />
+          <span>Expense for {d.name}</span>
+        </Link>
+        <Link href="/collect" className="bk-action">
+          <HandCoins aria-hidden="true" />
+          <span>Due collected</span>
+        </Link>
+      </nav>
 
       <div className="bk-two-col">
         <section className="bk-card" aria-labelledby="adv">

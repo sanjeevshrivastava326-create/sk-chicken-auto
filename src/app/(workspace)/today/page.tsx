@@ -147,6 +147,25 @@ export default async function Today() {
         />
       </section>
 
+      <nav className="bk-actions" aria-label="Enter for a driver">
+        <Link href="/receipts/new" className="bk-action primary-action">
+          <CirclePlus aria-hidden="true" />
+          <span>New receipt</span>
+        </Link>
+        <Link href="/collect" className="bk-action">
+          <HandCoins aria-hidden="true" />
+          <span>Collect due</span>
+        </Link>
+        <Link href="/trip-expenses?new=1" className="bk-action">
+          <ReceiptIndianRupee aria-hidden="true" />
+          <span>Driver expense</span>
+        </Link>
+        <Link href="/drivers" className="bk-action">
+          <Wallet aria-hidden="true" />
+          <span>Advance / cash</span>
+        </Link>
+      </nav>
+
       {pending.length > 0 && (
         <section className="bk-section bk-attn" aria-labelledby="handovers">
           <h2 id="handovers">Cash handed to you · confirm after counting</h2>

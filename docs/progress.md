@@ -435,3 +435,18 @@ The client found the full system too complex. The default mode now starts at del
   - Unit: 64/64.
   - Finance suite: 96/99. The new BK-01..08 all pass; the same 3 historical-fixture failures remain.
   - Layout audit (`scripts/layout-audit.mjs`, 18 delivery-book screens × 6 widths, 320–1440 px): 0 issues.
+
+### Owner entry (20 November 2026)
+
+Some drivers cannot type, so the owner can enter everything for them.
+
+- **Records for a driver:** receipts, due payments and expenses can be entered for any driver (or the owner himself), up to 60 days back. Future dates are refused.
+- **Paper receipts:** a receipt from the paper book can be marked "Signed on paper", with an optional photo of the paper, instead of a finger signature. Each such receipt shows who entered it.
+- **Cash:** cash on owner-entered records counts in that driver's cash in hand.
+- **Drivers:** still enter only their own records, for today, with a finger signature.
+- **Shortcuts:** the owner's Today screen has New receipt, Collect due, Driver expense and Advance / cash buttons. Each driver's page has "Receipt for …" and "Expense for …".
+- **Migration** `202611200002_owner_entry`: the signature is optional when `paperSigned` is set, plus `paperPhoto` and `enteredBy` (receipts and due payments).
+- **Verification:**
+  - Finance suite: 98/101 (new BK-09, BK-10 pass; same 3 historical failures).
+  - Browser: delivery-book, foundation and UI-shell suites 26/26.
+  - Layout audit: 0 issues.

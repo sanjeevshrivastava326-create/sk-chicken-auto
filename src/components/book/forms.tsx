@@ -3,7 +3,8 @@ import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, Search, Store, Trash2, Check } from "lucide-react";
 import { useConfirm } from "@/ui/confirm";
-import { cleanNumber, newRequestId, rupees, useBook } from "./client";
+import { cleanNumber, compress, newRequestId, rupees, useBook } from "./client";
+import { OwnerEntry, todayIst, type Person } from "./owner-entry";
 import type { ShopOption } from "./receipt-form";
 
 const ErrorLine = ({ error }: { error: string | null }) =>
@@ -17,10 +18,25 @@ const ErrorLine = ({ error }: { error: string | null }) =>
 export function CollectForm({
   shops,
   initialShopId,
+  people,
 }: {
   shops: ShopOption[];
   initialShopId?: string;
+  /** Owner only: who collected the money. */
+  people?: Person[];
 }) {
+  const [collectorId, setCollectorId] = useState(people?.[0]?.id ?? "");
+  const [date, setDate] = useState(todayIst());
+  const entry = people && (
+    <OwnerEntry
+      people={people}
+      personLabel="Collected by"
+      person={collectorId}
+      setPerson={setCollectorId}
+      date={date}
+      setDate={setDate}
+    />
+  );
   const router = useRouter();
   const { send, busy, error } = useBook();
   const requestId = useRef(newRequestId());
@@ -47,38 +63,41 @@ export function CollectForm({
 
   if (!shop)
     return (
-      <section className="bk-card">
-        <h2 className="bk-step">Which shop is paying?</h2>
-        <label className="bk-search">
-          <span className="sr-only">Search shops</span>
-          <Search size={18} aria-hidden="true" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Type shop name or mobile"
-            autoComplete="off"
-          />
-        </label>
-        {!q && <p className="muted bk-hint">Shops with dues</p>}
-        <ul className="bk-pick">
-          {list.map((s) => (
-            <li key={s.id}>
-              <button type="button" onClick={() => setShopId(s.id)}>
-                <Store size={18} aria-hidden="true" />
-                <span className="bk-pick-name">{s.name}</span>
-                <span className="bk-pick-meta">
-                  {Number(s.due) > 0 ? (
-                    <em className="bk-due">Due {rupees(Number(s.due))}</em>
-                  ) : (
-                    "No due"
-                  )}
-                </span>
-              </button>
-            </li>
-          ))}
-          {!list.length && <li className="bk-empty">No shops with dues.</li>}
-        </ul>
-      </section>
+      <>
+        {entry}
+        <section className="bk-card">
+          <h2 className="bk-step">Which shop is paying?</h2>
+          <label className="bk-search">
+            <span className="sr-only">Search shops</span>
+            <Search size={18} aria-hidden="true" />
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Type shop name or mobile"
+              autoComplete="off"
+            />
+          </label>
+          {!q && <p className="muted bk-hint">Shops with dues</p>}
+          <ul className="bk-pick">
+            {list.map((s) => (
+              <li key={s.id}>
+                <button type="button" onClick={() => setShopId(s.id)}>
+                  <Store size={18} aria-hidden="true" />
+                  <span className="bk-pick-name">{s.name}</span>
+                  <span className="bk-pick-meta">
+                    {Number(s.due) > 0 ? (
+                      <em className="bk-due">Due {rupees(Number(s.due))}</em>
+                    ) : (
+                      "No due"
+                    )}
+                  </span>
+                </button>
+              </li>
+            ))}
+            {!list.length && <li className="bk-empty">No shops with dues.</li>}
+          </ul>
+        </section>
+      </>
     );
 
   return (
@@ -96,12 +115,14 @@ export function CollectForm({
             upi: Number(upi || 0).toFixed(2),
             upiRef: Number(upi) > 0 ? upiRef : "",
             note,
+            ...(people ? { collectorId, date } : {}),
           },
           "Payment saved",
         );
         if (r) router.push(`/shops/${shop.id}?paid=${r.number}`);
       }}
     >
+      {entry}
       <section className="bk-card">
         <div className="bk-shop-chip">
           <Store size={18} aria-hidden="true" />
@@ -206,32 +227,6 @@ const CATEGORIES = [
 export const categoryLabel = (c: string) =>
   CATEGORIES.find(([k]) => k === c)?.[1] ?? c;
 
-async function compress(file: File): Promise<string> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const i = new Image();
-      i.onload = () => resolve(i);
-      i.onerror = reject;
-      i.src = url;
-    });
-    const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
-    const c = document.createElement("canvas");
-    c.width = Math.round(img.width * scale);
-    c.height = Math.round(img.height * scale);
-    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-    let q = 0.72,
-      out = c.toDataURL("image/jpeg", q);
-    while (out.length > 650000 && q > 0.3) {
-      q -= 0.12;
-      out = c.toDataURL("image/jpeg", q);
-    }
-    return out;
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
 export function ExpenseForm({
   drivers,
   onDone,
@@ -246,6 +241,7 @@ export function ExpenseForm({
   const [note, setNote] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
   const [driverId, setDriverId] = useState(drivers?.[0]?.id ?? "");
+  const [date, setDate] = useState(todayIst());
   const file = useRef<HTMLInputElement>(null);
   return (
     <form
@@ -258,7 +254,7 @@ export function ExpenseForm({
           {
             type: "addExpense",
             requestId: requestId.current,
-            ...(drivers ? { driverId } : {}),
+            ...(drivers ? { driverId, date } : {}),
             category,
             amount: Number(amount).toFixed(2),
             note,
@@ -276,19 +272,14 @@ export function ExpenseForm({
       }}
     >
       {drivers && (
-        <label>
-          Driver
-          <select
-            value={driverId}
-            onChange={(e) => setDriverId(e.target.value)}
-          >
-            {drivers.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <OwnerEntry
+          people={drivers}
+          personLabel="Driver"
+          person={driverId}
+          setPerson={setDriverId}
+          date={date}
+          setDate={setDate}
+        />
       )}
       <fieldset className="bk-fieldset">
         <legend>What for?</legend>

@@ -1201,7 +1201,10 @@ model DeliveryReceipt {
  cash Decimal @db.Decimal(18,2)
  upi Decimal @db.Decimal(18,2)
  upiRef String @default("")
- signature String
+ signature String?
+ paperSigned Boolean @default(false)
+ paperPhoto String?
+ enteredBy String?
  signedBy String
  note String @default("")
  confirmedAt DateTime?
@@ -1220,6 +1223,7 @@ model DuePayment {
  requestId String @unique
  customerId String
  collectorId String
+ enteredBy String?
  date String
  cash Decimal @db.Decimal(18,2)
  upi Decimal @db.Decimal(18,2)

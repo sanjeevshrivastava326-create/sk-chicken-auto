@@ -82,6 +82,9 @@ export type Receipt = {
   upiRef: string;
   due: string;
   signedBy: string;
+  paperSigned: boolean;
+  hasPaperPhoto: boolean;
+  enteredBy: string | null;
   note: string;
   confirmedAt: string | null;
   confirmedVia: string | null;
@@ -113,6 +116,12 @@ const receiptRow = (r: Record<string, unknown>): Receipt => {
       .minus(r.upi as Prisma.Decimal)
       .toFixed(2),
     signedBy: String(r.signedBy),
+    paperSigned: Boolean(r.paperSigned),
+    hasPaperPhoto: Boolean(r.hasPaperPhoto),
+    enteredBy:
+      r.enteredById && r.enteredById !== r.driverId
+        ? String(r.enteredByName)
+        : null,
     note: String(r.note ?? ""),
     confirmedAt: r.confirmedAt ? (r.confirmedAt as Date).toISOString() : null,
     confirmedVia: (r.confirmedVia as string | null) ?? null,
@@ -138,9 +147,9 @@ export async function listReceipts(
   const driver = isAdmin(viewer.role) ? (f.driverId ?? null) : viewer.id;
   const rows = await c.$queryRaw<Record<string, unknown>[]>`
     SELECT r.id,r.number,r.date,r."customerId",c.name AS shop,r."driverId",u.name AS driver,r.kg,r.rate,r."shopRate",
-      r.amount,r.cash,r.upi,r."upiRef",r."signedBy",r.note,r."confirmedAt",r."confirmedVia",r."cancelledAt",r."cancelReason",r."createdAt",
+      r.amount,r.cash,r.upi,r."upiRef",r."signedBy",r."paperSigned",(r."paperPhoto" IS NOT NULL) AS "hasPaperPhoto",r."enteredBy" AS "enteredById",e.name AS "enteredByName",r.note,r."confirmedAt",r."confirmedVia",r."cancelledAt",r."cancelReason",r."createdAt",
       (SELECT COALESCE(upper(s.delivery),s.status) FROM "NotificationState" s WHERE s."sourceType"='DeliveryReceipt' AND s."sourceId"=r.id ORDER BY s."createdAt" DESC LIMIT 1) AS whatsapp
-    FROM "DeliveryReceipt" r JOIN "Customer" c ON c.id=r."customerId" JOIN "User" u ON u.id=r."driverId"
+    FROM "DeliveryReceipt" r JOIN "Customer" c ON c.id=r."customerId" JOIN "User" u ON u.id=r."driverId" LEFT JOIN "User" e ON e.id=r."enteredBy"
     WHERE (${f.id ?? null}::text IS NULL OR r.id=${f.id ?? null})
       AND (${driver}::text IS NULL OR r."driverId"=${driver})
       AND (${f.customerId ?? null}::text IS NULL OR r."customerId"=${f.customerId ?? null})
@@ -479,4 +488,14 @@ export async function bookAttention(c: Client = db) {
     SELECT (SELECT count(*)::int FROM "DriverCash" WHERE kind='HANDOVER' AND "confirmedAt" IS NULL AND "cancelledAt" IS NULL) AS handovers,
            (SELECT count(*)::int FROM "DeliveryReceipt" WHERE "confirmedAt" IS NULL AND "cancelledAt" IS NULL AND "createdAt" < now() - interval '1 day') AS unconfirmed`;
   return r ?? { handovers: 0, unconfirmed: 0 };
+}
+
+/** People the owner can enter records for: active drivers first, then himself. */
+export async function entryPeople(viewer: { id: string; name: string }) {
+  const drivers = await db.user.findMany({
+    where: { role: "DRIVER", active: true },
+    select: { id: true, name: true },
+    orderBy: { name: "asc" },
+  });
+  return [...drivers, { id: viewer.id, name: `${viewer.name} (me)` }];
 }

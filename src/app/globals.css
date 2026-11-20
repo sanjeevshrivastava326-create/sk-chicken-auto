@@ -4166,3 +4166,32 @@ a.bk-badge {
   min-height: 40px;
   max-width: 100%;
 }
+
+.bk-paper {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 13.5px;
+}
+.bk-signature a img {
+  max-height: 320px;
+  object-fit: contain;
+}
+.bk-entered {
+  margin: 0;
+  font-size: 12.5px;
+}
+
+@media (min-width: 900px) {
+  .bk-actions.three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.bk-modes.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.bk-owner-entry {
+  background: var(--surface-2);
+  box-shadow: none;
+}

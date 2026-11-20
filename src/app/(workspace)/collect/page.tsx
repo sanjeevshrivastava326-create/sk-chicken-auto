@@ -1,5 +1,5 @@
 import { requireUser } from "@/lib/session";
-import { listShops } from "@/lib/book/queries";
+import { entryPeople, isAdmin, listShops } from "@/lib/book/queries";
 import { CollectForm } from "@/components/book/forms";
 export const metadata = { title: "Collect due" };
 export const dynamic = "force-dynamic";
@@ -9,7 +9,8 @@ export default async function Collect({
 }: {
   searchParams: Promise<{ shop?: string }>;
 }) {
-  await requireUser("book");
+  const user = await requireUser("book");
+  const people = isAdmin(user.role) ? await entryPeople(user) : undefined;
   const shops = (await listShops()).sort(
     (a, b) => Number(b.due) - Number(a.due),
   );
@@ -28,6 +29,7 @@ export default async function Collect({
           mobile: s.mobile,
         }))}
         initialShopId={(await searchParams).shop}
+        people={people}
       />
     </div>
   );

@@ -16,6 +16,13 @@ export async function GET(request: Request) {
     });
     owner = r?.driverId;
     data = r?.signature;
+  } else if (q.get("kind") === "paper") {
+    const r = await db.deliveryReceipt.findUnique({
+      where: { id },
+      select: { driverId: true, paperPhoto: true },
+    });
+    owner = r?.driverId;
+    data = r?.paperPhoto;
   } else if (q.get("kind") === "photo") {
     const e = await db.driverExpense.findUnique({
       where: { id },

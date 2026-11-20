@@ -65,6 +65,37 @@ const findDriver = async (tx: Tx, id: string) => {
   return u;
 };
 
+// The owner may enter records for a driver and for an earlier day (from the
+// paper book): up to 60 days back, never in the future. Drivers enter only
+// their own records for today.
+async function entryFor(
+  tx: Tx,
+  actor: Actor,
+  admin: boolean,
+  personId: string | undefined,
+  date: string | undefined,
+) {
+  const today = businessDate();
+  const who = personId ?? actor.id;
+  if (who !== actor.id) {
+    check(admin, "Only the owner can enter records for someone else", 403);
+    await findDriver(tx, who);
+  }
+  const day = date ?? today;
+  if (day !== today) {
+    check(admin, "Only the owner can enter an earlier date", 403);
+    check(day < today, "The date cannot be in the future", 422);
+    const earliest = new Date(today + "T00:00:00Z");
+    earliest.setUTCDate(earliest.getUTCDate() - 60);
+    check(
+      day >= earliest.toISOString().slice(0, 10),
+      "Only the last 60 days can be entered",
+      422,
+    );
+  }
+  return { who, day };
+}
+
 export async function executeBook(actorId: string, input: unknown) {
   const c = bookCommand.parse(input);
   return db.$transaction(
@@ -176,12 +207,23 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
       });
       if (old) {
         check(
-          old.driverId === actor.id,
+          (old.enteredBy ?? old.driverId) === actor.id,
           "Request belongs to another user",
           409,
         );
         return { id: old.id, number: old.number, repeated: true };
       }
+      const { who, day } = await entryFor(tx, actor, admin, c.driverId, c.date);
+      check(
+        admin || !c.paperSigned,
+        "Only the owner can enter paper receipts",
+        403,
+      );
+      check(
+        !!c.signature || c.paperSigned,
+        "Shop owner's signature is required",
+        422,
+      );
       const shop = await tx.customer.findUnique({
         where: { id: c.customerId },
       });
@@ -203,8 +245,9 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
           number,
           requestId: c.requestId,
           customerId: shop.id,
-          driverId: actor.id,
-          date: today,
+          driverId: who,
+          enteredBy: actor.id,
+          date: day,
           kg: c.kg,
           rate: c.rate,
           shopRate: rate?.rate ?? null,
@@ -212,7 +255,10 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
           cash: c.cash,
           upi: c.upi,
           upiRef: D(c.upi).gt(0) ? c.upiRef : "",
-          signature: c.signature,
+          signature: c.signature ?? null,
+          paperSigned: c.paperSigned && !c.signature,
+          paperPhoto:
+            c.paperSigned && !c.signature ? (c.paperPhoto ?? null) : null,
           signedBy: c.signedBy,
           note: c.note,
         },
@@ -248,12 +294,13 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
       });
       if (old) {
         check(
-          old.collectorId === actor.id,
+          (old.enteredBy ?? old.collectorId) === actor.id,
           "Request belongs to another user",
           409,
         );
         return { id: old.id, number: old.number, repeated: true };
       }
+      const entry = await entryFor(tx, actor, admin, c.collectorId, c.date);
       const paid = D(c.cash).plus(c.upi);
       check(paid.gt(0), "Enter the cash or UPI amount received", 422);
       // Serialise per shop so two collections cannot both pass the due check.
@@ -276,8 +323,9 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
           number,
           requestId: c.requestId,
           customerId: shop.id,
-          collectorId: actor.id,
-          date: today,
+          collectorId: entry.who,
+          enteredBy: actor.id,
+          date: entry.day,
           cash: c.cash,
           upi: c.upi,
           upiRef: D(c.upi).gt(0) ? c.upiRef : "",
@@ -314,18 +362,19 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
         where: { requestId: c.requestId },
       });
       if (old) return { id: old.id, repeated: true };
-      const driverId =
-        c.driverId && c.driverId !== actor.id ? c.driverId : actor.id;
-      if (driverId !== actor.id) {
-        ownerOnly();
-        await findDriver(tx, driverId);
-      }
+      const { who: driverId, day } = await entryFor(
+        tx,
+        actor,
+        admin,
+        c.driverId,
+        c.date,
+      );
       return tx.driverExpense.create({
         data: {
           id: randomUUID(),
           requestId: c.requestId,
           driverId,
-          date: today,
+          date: day,
           category: c.category,
           amount: c.amount,
           note: c.note,

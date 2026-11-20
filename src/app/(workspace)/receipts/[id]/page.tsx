@@ -69,7 +69,12 @@ export default async function ReceiptPage({
           </div>
           <div>
             <dt>Date</dt>
-            <dd>{when(r.createdAt)}</dd>
+            <dd>
+              {r.createdAt.slice(0, 10) === r.date ||
+              when(r.createdAt).startsWith(when(r.date))
+                ? when(r.createdAt)
+                : when(r.date)}
+            </dd>
           </div>
           <div>
             <dt>Driver</dt>
@@ -120,14 +125,38 @@ export default async function ReceiptPage({
         <p className="bk-shop-due">
           Shop&apos;s total due now: <strong>{inr(due)}</strong>
         </p>
-        <figure className="bk-signature">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={`/api/book/image?kind=signature&id=${r.id}`}
-            alt={`Signature of ${r.signedBy}`}
-          />
-          <figcaption>Signed by {r.signedBy}</figcaption>
-        </figure>
+        {r.paperSigned ? (
+          <div className="bk-signature">
+            <p className="bk-paper">
+              Signed on the paper receipt by {r.signedBy}
+            </p>
+            {r.hasPaperPhoto && (
+              <a
+                href={`/api/book/image?kind=paper&id=${r.id}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`/api/book/image?kind=paper&id=${r.id}`}
+                  alt="Photo of the paper receipt"
+                />
+              </a>
+            )}
+          </div>
+        ) : (
+          <figure className="bk-signature">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`/api/book/image?kind=signature&id=${r.id}`}
+              alt={`Signature of ${r.signedBy}`}
+            />
+            <figcaption>Signed by {r.signedBy}</figcaption>
+          </figure>
+        )}
+        {r.enteredBy && (
+          <p className="muted bk-entered">Entered by {r.enteredBy}</p>
+        )}
         {r.note && <p className="muted">Note: {r.note}</p>}
         <p className="bk-wa">
           <MessageCircle size={15} aria-hidden="true" /> WhatsApp:{" "}

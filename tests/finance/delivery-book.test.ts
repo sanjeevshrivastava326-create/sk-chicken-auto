@@ -213,3 +213,106 @@ it("BK-08 Ask AI reads the delivery book for today", async () => {
   expect(d.range.from).toBe(businessDate());
   expect(d.totals.receipts).toBeGreaterThan(0);
 });
+
+it("BK-09 owner enters a paper receipt, due payment and expense for a driver on an earlier day", async () => {
+  const day = new Date(businessDate() + "T00:00:00Z");
+  day.setUTCDate(day.getUTCDate() - 2);
+  const earlier = day.toISOString().slice(0, 10);
+  const start = await cashOf(driver);
+  const r = await book(owner, {
+    type: "createReceipt",
+    requestId: randomUUID(),
+    customerId: shopId,
+    driverId: driver,
+    date: earlier,
+    kg: "5",
+    rate: "180",
+    cash: "500",
+    upi: "0",
+    paperSigned: true,
+    signedBy: "Shop owner (paper)",
+  });
+  const [row] = await listReceipts({ id: owner, role: "OWNER" }, { id: r.id });
+  expect(row.driverId).toBe(driver);
+  expect(row.date).toBe(earlier);
+  expect(row.paperSigned).toBe(true);
+  expect(row.enteredBy).not.toBeNull();
+  await book(owner, {
+    type: "collectDue",
+    requestId: randomUUID(),
+    customerId: shopId,
+    collectorId: driver,
+    date: earlier,
+    cash: "100",
+    upi: "0",
+  });
+  await book(owner, {
+    type: "addExpense",
+    requestId: randomUUID(),
+    driverId: driver,
+    date: earlier,
+    category: "FOOD",
+    amount: "50",
+  });
+  // Cash taken by the driver counts in his hand even though the owner typed it.
+  expect((await cashOf(driver)) - start).toBeCloseTo(550, 2);
+});
+
+it("BK-10 drivers cannot enter for others, earlier days or paper receipts; owner limits hold", async () => {
+  const base = {
+    type: "createReceipt",
+    customerId: shopId,
+    kg: "1",
+    rate: "100",
+    cash: "0",
+    upi: "0",
+    signedBy: "x",
+  };
+  const yesterday = new Date(businessDate() + "T00:00:00Z");
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  const y = yesterday.toISOString().slice(0, 10);
+  await expect(
+    book(driver, { ...base, requestId: randomUUID(), signature: sig, date: y }),
+  ).rejects.toMatchObject({ status: 403 });
+  await expect(
+    book(driver, {
+      ...base,
+      requestId: randomUUID(),
+      signature: sig,
+      driverId: owner,
+    }),
+  ).rejects.toMatchObject({ status: 403 });
+  await expect(
+    book(driver, { ...base, requestId: randomUUID(), paperSigned: true }),
+  ).rejects.toMatchObject({ status: 403 });
+  await expect(
+    book(owner, { ...base, requestId: randomUUID() }),
+  ).rejects.toMatchObject({ status: 422 }); // no signature, not paper
+  const future = new Date(businessDate() + "T00:00:00Z");
+  future.setUTCDate(future.getUTCDate() + 1);
+  await expect(
+    book(owner, {
+      ...base,
+      requestId: randomUUID(),
+      paperSigned: true,
+      date: future.toISOString().slice(0, 10),
+    }),
+  ).rejects.toMatchObject({ status: 422 });
+  await expect(
+    book(owner, {
+      ...base,
+      requestId: randomUUID(),
+      paperSigned: true,
+      date: "2020-01-01",
+    }),
+  ).rejects.toMatchObject({ status: 422 });
+  await expect(
+    book(driver, {
+      type: "addExpense",
+      requestId: randomUUID(),
+      category: "FOOD",
+      amount: "5",
+      date: y,
+    }),
+  ).rejects.toMatchObject({ status: 403 });
+});

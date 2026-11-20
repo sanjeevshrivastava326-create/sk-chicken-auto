@@ -68,3 +68,30 @@ export function total(kg: string, rate: string) {
   const r = Math.round(Number(rate || 0) * 100);
   return Math.round((k * r) / 1000) / 100;
 }
+
+/** Shrinks a phone photo to a JPEG data URL under ~650 KB. */
+export async function compress(file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = reject;
+      i.src = url;
+    });
+    const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * scale);
+    c.height = Math.round(img.height * scale);
+    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+    let q = 0.72,
+      out = c.toDataURL("image/jpeg", q);
+    while (out.length > 650000 && q > 0.3) {
+      q -= 0.12;
+      out = c.toDataURL("image/jpeg", q);
+    }
+    return out;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}

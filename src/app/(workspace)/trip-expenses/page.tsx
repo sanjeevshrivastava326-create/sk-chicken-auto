@@ -2,7 +2,12 @@ import Link from "next/link";
 import { requireUser } from "@/lib/session";
 import { businessDate } from "@/lib/trading/math";
 import { shift } from "@/lib/reporting/periods";
-import { driverSummaries, isAdmin, listExpenses } from "@/lib/book/queries";
+import {
+  driverSummaries,
+  entryPeople,
+  isAdmin,
+  listExpenses,
+} from "@/lib/book/queries";
 import { ExpenseList } from "@/components/book/lists";
 import { CancelControl, ExpenseForm } from "@/components/book/forms";
 import { count, inr } from "@/lib/format";
@@ -19,7 +24,7 @@ export default async function TripExpenses({
   const sp = await searchParams;
   const today = businessDate();
   const days = sp.range === "30d" ? 29 : sp.range === "today" ? 0 : 6;
-  const [expenses, drivers] = await Promise.all([
+  const [expenses, drivers, people] = await Promise.all([
     listExpenses(user, {
       driverId: sp.driver || undefined,
       from: shift(today, -days),
@@ -27,7 +32,13 @@ export default async function TripExpenses({
       limit: 500,
     }),
     admin ? driverSummaries() : Promise.resolve([]),
+    admin ? entryPeople(user) : Promise.resolve(undefined),
   ]);
+  // The driver picked in the filter is the default for a new expense.
+  const forForm = people && [
+    ...people.filter((p) => p.id === sp.driver),
+    ...people.filter((p) => p.id !== sp.driver),
+  ];
   const total = expenses
     .filter((e) => !e.cancelledAt)
     .reduce((s, e) => s + Number(e.amount), 0);
@@ -39,26 +50,19 @@ export default async function TripExpenses({
         (e): e is [string, string] => !!e[1],
       ),
     ).toString();
-  const activeDrivers = drivers.filter((d) => d.active);
   return (
     <div className="bk-page">
       <header className="bk-title-row">
         <h1>{admin ? "Driver expenses" : "My expenses"}</h1>
       </header>
-      {(!admin || activeDrivers.length > 0) && (
+      {
         <details className="bk-card bk-collapsible" open={!admin || !!sp.new}>
           <summary>
             <h2>Add expense</h2>
           </summary>
-          <ExpenseForm
-            drivers={
-              admin
-                ? activeDrivers.map((d) => ({ id: d.id, name: d.name }))
-                : undefined
-            }
-          />
+          <ExpenseForm key={sp.driver ?? ""} drivers={forForm} />
         </details>
-      )}
+      }
       <div className="bk-filters">
         <nav className="segmented" aria-label="Period">
           {[
