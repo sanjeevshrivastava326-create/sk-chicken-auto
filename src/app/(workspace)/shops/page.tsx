@@ -1,0 +1,100 @@
+import Link from "next/link";
+import { Plus, Search } from "lucide-react";
+import { requireUser } from "@/lib/session";
+import { isAdmin, listShops } from "@/lib/book/queries";
+import { count, inr, when } from "@/lib/format";
+import { NewShop } from "@/components/book/new-shop";
+export const metadata = { title: "Shops" };
+export const dynamic = "force-dynamic";
+
+export default async function Shops({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; sort?: string; new?: string }>;
+}) {
+  const user = await requireUser("book");
+  const admin = isAdmin(user.role);
+  const sp = await searchParams;
+  let shops = await listShops({ q: sp.q });
+  if (sp.sort === "due")
+    shops = [...shops].sort((a, b) => Number(b.due) - Number(a.due));
+  const owed = shops.reduce((s, x) => s + Math.max(Number(x.due), 0), 0);
+  return (
+    <div className="bk-page">
+      <header className="bk-title-row">
+        <h1>Shops</h1>
+        <Link href="/shops?new=1" className="button primary" scroll={false}>
+          <Plus size={17} aria-hidden="true" /> Add shop
+        </Link>
+      </header>
+      {sp.new && <NewShop admin={admin} />}
+      <div className="bk-filters">
+        <form className="bk-search" action="/shops">
+          <Search size={18} aria-hidden="true" />
+          <label className="sr-only" htmlFor="shop-q">
+            Search shops
+          </label>
+          <input
+            id="shop-q"
+            name="q"
+            defaultValue={sp.q}
+            placeholder="Search name or mobile"
+          />
+          {sp.sort && <input type="hidden" name="sort" value={sp.sort} />}
+        </form>
+        <nav className="segmented" aria-label="Sort">
+          <Link
+            href={`/shops${sp.q ? "?q=" + encodeURIComponent(sp.q) : ""}`}
+            aria-current={sp.sort !== "due" ? "true" : undefined}
+          >
+            A–Z
+          </Link>
+          <Link
+            href={`/shops?sort=due${sp.q ? "&q=" + encodeURIComponent(sp.q) : ""}`}
+            aria-current={sp.sort === "due" ? "true" : undefined}
+          >
+            Most due
+          </Link>
+        </nav>
+      </div>
+      <p className="bk-totals-line">
+        <span>{count(shops.length, "shop")}</span>
+        <span className={owed > 0 ? "warn" : ""}>Total due {inr(owed)}</span>
+      </p>
+      {shops.length ? (
+        <ul className="bk-rows">
+          {shops.map((s) => (
+            <li key={s.id}>
+              <Link
+                href={`/shops/${s.id}`}
+                className={"bk-row link" + (s.active ? "" : " is-cancelled")}
+              >
+                <div className="bk-row-main">
+                  <strong>{s.name}</strong>
+                  <small>
+                    {s.mobile}
+                    {s.lastDelivery &&
+                      ` · last delivery ${when(s.lastDelivery)}`}
+                    {!s.active && " · inactive"}
+                  </small>
+                </div>
+                <div className="bk-row-side">
+                  <span className="bk-pay">
+                    {s.rate ? `₹${s.rate}/kg` : "No rate"}
+                  </span>
+                  <span
+                    className={"bk-amount" + (Number(s.due) > 0 ? " due" : "")}
+                  >
+                    {Number(s.due) > 0 ? `Due ${inr(s.due)}` : "No due"}
+                  </span>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="bk-empty-box">No shops found.</p>
+      )}
+    </div>
+  );
+}

@@ -13,7 +13,9 @@ import {
   Wallet,
   AlertTriangle,
 } from "lucide-react";
+import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/session";
+import { simpleMode } from "@/lib/mode";
 import { readTrading } from "@/lib/trading/queries";
 import { readReport } from "@/lib/reporting/service";
 import { receivablesInsight } from "@/lib/insights";
@@ -58,6 +60,7 @@ export default async function Dashboard({
 }: {
   searchParams: Promise<{ period?: string }>;
 }) {
+  if (simpleMode()) redirect("/today");
   const user = await requireUser();
   const admin = ["OWNER", "ACCOUNTANT"].includes(user.role);
   const requested = (await searchParams).period;

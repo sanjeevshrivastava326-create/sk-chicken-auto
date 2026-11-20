@@ -34,7 +34,10 @@ export type IconName =
   | "plug"
   | "shield"
   | "audit"
-  | "sparkles";
+  | "sparkles"
+  | "store"
+  | "plus"
+  | "coins";
 
 export const navGroups: NavGroup[] = [
   {
@@ -247,3 +250,68 @@ export const createActions: {
   { href: "/expenses/create", label: "Expense", permission: "dashboard" },
   { href: "/closing", label: "Close the day", permission: "accounts" },
 ];
+
+// Simple delivery-book mode (APP_MODE unset or "simple"): a short menu per role.
+export function simpleNav(admin: boolean): {
+  groups: NavGroup[];
+  tabs: string[];
+  create: { href: string; label: string; permission: Permission }[];
+} {
+  const item = (
+    href: string,
+    label: string,
+    icon: IconName,
+    keywords?: string,
+    match?: string[],
+  ): NavItem => ({ href, label, icon, permission: "book", keywords, match });
+  if (admin)
+    return {
+      groups: [
+        {
+          label: "Daily",
+          items: [
+            item("/today", "Today", "dashboard", "home summary"),
+            item("/receipts", "Receipts", "receipt", "delivery bill"),
+            item("/shops", "Shops", "store", "customers rate dues", [
+              "/collect",
+            ]),
+            item("/drivers", "Drivers", "truck", "cash advance handover"),
+            item("/trip-expenses", "Expenses", "expense", "petrol food"),
+            {
+              ...item("/ask", "Ask AI", "sparkles", "assistant hindi"),
+              permission: "ai",
+            },
+          ],
+        },
+      ],
+      tabs: ["/today", "/receipts", "/shops", "/drivers"],
+      create: [
+        { href: "/receipts/new", label: "Receipt", permission: "book" },
+        { href: "/collect", label: "Due payment", permission: "book" },
+        { href: "/shops?new=1", label: "Shop", permission: "book" },
+        { href: "/trip-expenses?new=1", label: "Expense", permission: "book" },
+      ],
+    };
+  return {
+    groups: [
+      {
+        label: "My work",
+        items: [
+          item("/today", "Today", "dashboard", "home"),
+          item("/receipts/new", "New receipt", "plus", "delivery bill"),
+          item("/collect", "Collect due", "coins", "payment"),
+          item("/trip-expenses", "Expenses", "expense", "petrol food"),
+          item("/cash", "My cash", "wallet", "handover advance"),
+          item("/receipts", "My receipts", "receipt", "history"),
+          item("/shops", "Shops", "store", "rate dues"),
+        ],
+      },
+    ],
+    tabs: ["/today", "/receipts/new", "/collect", "/trip-expenses"],
+    create: [
+      { href: "/receipts/new", label: "Receipt", permission: "book" },
+      { href: "/collect", label: "Due payment", permission: "book" },
+      { href: "/trip-expenses?new=1", label: "Expense", permission: "book" },
+    ],
+  };
+}

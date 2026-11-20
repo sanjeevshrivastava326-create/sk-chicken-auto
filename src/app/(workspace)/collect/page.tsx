@@ -1,0 +1,34 @@
+import { requireUser } from "@/lib/session";
+import { listShops } from "@/lib/book/queries";
+import { CollectForm } from "@/components/book/forms";
+export const metadata = { title: "Collect due" };
+export const dynamic = "force-dynamic";
+
+export default async function Collect({
+  searchParams,
+}: {
+  searchParams: Promise<{ shop?: string }>;
+}) {
+  await requireUser("book");
+  const shops = (await listShops()).sort(
+    (a, b) => Number(b.due) - Number(a.due),
+  );
+  return (
+    <div className="bk-page narrow">
+      <header className="bk-title-row">
+        <h1>Collect due</h1>
+      </header>
+      <CollectForm
+        shops={shops.map((s) => ({
+          id: s.id,
+          code: s.code,
+          name: s.name,
+          rate: s.rate,
+          due: s.due,
+          mobile: s.mobile,
+        }))}
+        initialShopId={(await searchParams).shop}
+      />
+    </div>
+  );
+}

@@ -1,0 +1,822 @@
+"use client";
+import { useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Camera, Search, Store, Trash2, Check } from "lucide-react";
+import { useConfirm } from "@/ui/confirm";
+import { cleanNumber, newRequestId, rupees, useBook } from "./client";
+import type { ShopOption } from "./receipt-form";
+
+const ErrorLine = ({ error }: { error: string | null }) =>
+  error ? (
+    <p className="form-error" role="alert">
+      {error}
+    </p>
+  ) : null;
+
+// ---------- Collect a due payment ----------
+export function CollectForm({
+  shops,
+  initialShopId,
+}: {
+  shops: ShopOption[];
+  initialShopId?: string;
+}) {
+  const router = useRouter();
+  const { send, busy, error } = useBook();
+  const requestId = useRef(newRequestId());
+  const [shopId, setShopId] = useState(initialShopId ?? "");
+  const [q, setQ] = useState("");
+  const [cash, setCash] = useState("");
+  const [upi, setUpi] = useState("");
+  const [upiRef, setUpiRef] = useState("");
+  const [note, setNote] = useState("");
+  const shop = shops.find((s) => s.id === shopId);
+  const owing = shops.filter((s) => Number(s.due) > 0);
+  const list = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    return (
+      t
+        ? shops.filter(
+            (s) => s.name.toLowerCase().includes(t) || s.mobile.includes(t),
+          )
+        : owing
+    ).slice(0, 40);
+  }, [q, shops, owing]);
+  const paid = Number(cash || 0) + Number(upi || 0);
+  const due = Number(shop?.due ?? 0);
+
+  if (!shop)
+    return (
+      <section className="bk-card">
+        <h2 className="bk-step">Which shop is paying?</h2>
+        <label className="bk-search">
+          <span className="sr-only">Search shops</span>
+          <Search size={18} aria-hidden="true" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Type shop name or mobile"
+            autoComplete="off"
+          />
+        </label>
+        {!q && <p className="muted bk-hint">Shops with dues</p>}
+        <ul className="bk-pick">
+          {list.map((s) => (
+            <li key={s.id}>
+              <button type="button" onClick={() => setShopId(s.id)}>
+                <Store size={18} aria-hidden="true" />
+                <span className="bk-pick-name">{s.name}</span>
+                <span className="bk-pick-meta">
+                  {Number(s.due) > 0 ? (
+                    <em className="bk-due">Due {rupees(Number(s.due))}</em>
+                  ) : (
+                    "No due"
+                  )}
+                </span>
+              </button>
+            </li>
+          ))}
+          {!list.length && <li className="bk-empty">No shops with dues.</li>}
+        </ul>
+      </section>
+    );
+
+  return (
+    <form
+      className="bk-form"
+      noValidate
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const r = await send<{ id: string; number: string; due: string }>(
+          {
+            type: "collectDue",
+            requestId: requestId.current,
+            customerId: shop.id,
+            cash: Number(cash || 0).toFixed(2),
+            upi: Number(upi || 0).toFixed(2),
+            upiRef: Number(upi) > 0 ? upiRef : "",
+            note,
+          },
+          "Payment saved",
+        );
+        if (r) router.push(`/shops/${shop.id}?paid=${r.number}`);
+      }}
+    >
+      <section className="bk-card">
+        <div className="bk-shop-chip">
+          <Store size={18} aria-hidden="true" />
+          <div>
+            <strong>{shop.name}</strong>
+            <small>Due now {rupees(due)}</small>
+          </div>
+          <button
+            type="button"
+            className="bk-link-button"
+            onClick={() => setShopId("")}
+          >
+            Change
+          </button>
+        </div>
+        <div className="bk-grid2">
+          <label>
+            Cash (₹)
+            <input
+              inputMode="decimal"
+              className="bk-big-input"
+              value={cash}
+              onChange={(e) => setCash(cleanNumber(e.target.value))}
+              placeholder="0.00"
+              autoFocus
+            />
+          </label>
+          <label>
+            UPI (₹)
+            <input
+              inputMode="decimal"
+              className="bk-big-input"
+              value={upi}
+              onChange={(e) => setUpi(cleanNumber(e.target.value))}
+              placeholder="0.00"
+            />
+          </label>
+        </div>
+        {Number(upi) > 0 && (
+          <label>
+            UPI ref (optional)
+            <input
+              value={upiRef}
+              maxLength={60}
+              onChange={(e) => setUpiRef(e.target.value)}
+            />
+          </label>
+        )}
+        <button
+          type="button"
+          className="bk-link-button"
+          onClick={() => {
+            setCash(due.toFixed(2));
+            setUpi("");
+          }}
+        >
+          Full due in cash ({rupees(due)})
+        </button>
+        <label>
+          Note (optional)
+          <input
+            value={note}
+            maxLength={500}
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </label>
+        <dl className="bk-sum">
+          <div>
+            <dt>Receiving</dt>
+            <dd>{rupees(paid)}</dd>
+          </div>
+          <div className={due - paid > 0 ? "warn" : ""}>
+            <dt>Due left</dt>
+            <dd>{rupees(Math.max(due - paid, 0))}</dd>
+          </div>
+        </dl>
+        {paid > due + 0.001 && (
+          <p className="form-error">More than this shop owes.</p>
+        )}
+      </section>
+      <div className="bk-savebar">
+        <ErrorLine error={error} />
+        <button
+          className="primary bk-save"
+          disabled={busy || !(paid > 0) || paid > due + 0.001}
+        >
+          {busy ? "Saving…" : `Save payment · ${rupees(paid)}`}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// ---------- Driver expense with optional bill photo ----------
+const CATEGORIES = [
+  ["PETROL", "Petrol / diesel"],
+  ["FOOD", "Food"],
+  ["TOLL", "Toll / parking"],
+  ["REPAIR", "Repair"],
+  ["OTHER", "Other"],
+] as const;
+export const categoryLabel = (c: string) =>
+  CATEGORIES.find(([k]) => k === c)?.[1] ?? c;
+
+async function compress(file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = reject;
+      i.src = url;
+    });
+    const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * scale);
+    c.height = Math.round(img.height * scale);
+    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+    let q = 0.72,
+      out = c.toDataURL("image/jpeg", q);
+    while (out.length > 650000 && q > 0.3) {
+      q -= 0.12;
+      out = c.toDataURL("image/jpeg", q);
+    }
+    return out;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+export function ExpenseForm({
+  drivers,
+  onDone,
+}: {
+  drivers?: { id: string; name: string }[];
+  onDone?: () => void;
+}) {
+  const { send, busy, error, setError } = useBook();
+  const requestId = useRef(newRequestId());
+  const [category, setCategory] = useState("PETROL");
+  const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [driverId, setDriverId] = useState(drivers?.[0]?.id ?? "");
+  const file = useRef<HTMLInputElement>(null);
+  return (
+    <form
+      className="bk-form"
+      noValidate
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!(Number(amount) > 0)) return setError("Enter the amount");
+        const r = await send(
+          {
+            type: "addExpense",
+            requestId: requestId.current,
+            ...(drivers ? { driverId } : {}),
+            category,
+            amount: Number(amount).toFixed(2),
+            note,
+            ...(photo ? { photo } : {}),
+          },
+          "Expense saved",
+        );
+        if (r) {
+          requestId.current = newRequestId();
+          setAmount("");
+          setNote("");
+          setPhoto(null);
+          onDone?.();
+        }
+      }}
+    >
+      {drivers && (
+        <label>
+          Driver
+          <select
+            value={driverId}
+            onChange={(e) => setDriverId(e.target.value)}
+          >
+            {drivers.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <fieldset className="bk-fieldset">
+        <legend>What for?</legend>
+        <div className="bk-modes five" role="radiogroup">
+          {CATEGORIES.map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={category === k}
+              onClick={() => setCategory(k)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <div className="bk-grid2">
+        <label>
+          Amount (₹)
+          <input
+            inputMode="decimal"
+            className="bk-big-input"
+            value={amount}
+            onChange={(e) => setAmount(cleanNumber(e.target.value))}
+            placeholder="0.00"
+          />
+        </label>
+        <label>
+          Note (optional)
+          <input
+            value={note}
+            maxLength={500}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="e.g. Indian Oil, 5 L"
+          />
+        </label>
+      </div>
+      <div className="bk-photo">
+        <input
+          ref={file}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          hidden
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (!f) return;
+            try {
+              setPhoto(await compress(f));
+            } catch {
+              setError("Could not read that photo. Try again.");
+            }
+          }}
+        />
+        {photo ? (
+          <div className="bk-photo-preview">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={photo} alt="Bill photo" />
+            <button
+              type="button"
+              className="bk-link-button"
+              onClick={() => setPhoto(null)}
+            >
+              <Trash2 size={15} aria-hidden="true" /> Remove photo
+            </button>
+          </div>
+        ) : (
+          <button type="button" onClick={() => file.current?.click()}>
+            <Camera size={17} aria-hidden="true" /> Add bill photo (optional)
+          </button>
+        )}
+      </div>
+      <ErrorLine error={error} />
+      <button className="primary bk-save" disabled={busy}>
+        {busy ? "Saving…" : "Save expense"}
+      </button>
+    </form>
+  );
+}
+
+// ---------- Cash: handover (driver or owner) and advance (owner) ----------
+export function CashForm({
+  kind,
+  driverId,
+  max,
+  label,
+}: {
+  kind: "handover" | "giveAdvance";
+  driverId?: string;
+  max?: number;
+  label: string;
+}) {
+  const { send, busy, error } = useBook();
+  const requestId = useRef(newRequestId());
+  const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
+  return (
+    <form
+      className="bk-inline-form"
+      noValidate
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const r = await send(
+          {
+            type: kind,
+            requestId: requestId.current,
+            ...(driverId ? { driverId } : {}),
+            amount: Number(amount || 0).toFixed(2),
+            note,
+          },
+          kind === "handover" ? "Handover saved" : "Advance saved",
+        );
+        if (r) {
+          requestId.current = newRequestId();
+          setAmount("");
+          setNote("");
+        }
+      }}
+    >
+      <label>
+        {label}
+        <input
+          inputMode="decimal"
+          value={amount}
+          onChange={(e) => setAmount(cleanNumber(e.target.value))}
+          placeholder={max !== undefined ? `Up to ${rupees(max)}` : "0.00"}
+        />
+      </label>
+      <label>
+        Note (optional)
+        <input
+          value={note}
+          maxLength={500}
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </label>
+      <button className="primary" disabled={busy || !(Number(amount) > 0)}>
+        {busy ? "Saving…" : "Save"}
+      </button>
+      <ErrorLine error={error} />
+    </form>
+  );
+}
+
+export function ConfirmHandover({
+  id,
+  amount,
+  driver,
+}: {
+  id: string;
+  amount: string;
+  driver: string;
+}) {
+  const { send, busy } = useBook();
+  const confirm = useConfirm();
+  return (
+    <button
+      type="button"
+      className="primary"
+      disabled={busy}
+      onClick={async () => {
+        if (
+          await confirm({
+            title: `Received ${rupees(Number(amount))} from ${driver}?`,
+            body: "Confirm only after counting the cash. It will come off the driver's cash in hand.",
+            confirmLabel: "Yes, received",
+          })
+        )
+          await send({ type: "confirmHandover", id }, "Handover confirmed");
+      }}
+    >
+      <Check size={16} aria-hidden="true" /> Received
+    </button>
+  );
+}
+
+// ---------- Cancel with a reason (owner) ----------
+export function CancelControl({
+  type,
+  id,
+  what,
+}: {
+  type: "cancelReceipt" | "cancelDuePayment" | "cancelExpense" | "cancelCash";
+  id: string;
+  what: string;
+}) {
+  const { send, busy, error } = useBook();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  if (!open)
+    return (
+      <button
+        type="button"
+        className="bk-link-button danger"
+        onClick={() => setOpen(true)}
+      >
+        Cancel {what}
+      </button>
+    );
+  return (
+    <form
+      className="bk-inline-form"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (
+          await send(
+            { type, id, reason },
+            `${what[0].toUpperCase() + what.slice(1)} cancelled`,
+          )
+        )
+          setOpen(false);
+      }}
+    >
+      <label>
+        Why cancel this {what}?
+        <input
+          autoFocus
+          value={reason}
+          maxLength={300}
+          onChange={(e) => setReason(e.target.value)}
+          placeholder="e.g. wrong kg entered"
+        />
+      </label>
+      <div className="action-row">
+        <button type="button" onClick={() => setOpen(false)}>
+          Keep it
+        </button>
+        <button
+          className="danger-button"
+          disabled={busy || reason.trim().length < 3}
+        >
+          Cancel {what}
+        </button>
+      </div>
+      <ErrorLine error={error} />
+    </form>
+  );
+}
+
+// ---------- Shops ----------
+export type ShopFormValue = {
+  id?: string;
+  name: string;
+  mobile: string;
+  whatsapp: string;
+  address: string;
+  rate: string;
+  openingDue: string;
+  active: boolean;
+  whatsappConsent: boolean;
+};
+export function ShopForm({
+  initial,
+  admin,
+  onDone,
+}: {
+  initial?: ShopFormValue;
+  admin: boolean;
+  onDone?: (id: string) => void;
+}) {
+  const { send, busy, error } = useBook();
+  const [v, setV] = useState<ShopFormValue>(
+    initial ?? {
+      name: "",
+      mobile: "",
+      whatsapp: "",
+      address: "",
+      rate: "",
+      openingDue: "",
+      active: true,
+      whatsappConsent: true,
+    },
+  );
+  const set = (k: keyof ShopFormValue, val: string | boolean) =>
+    setV((s) => ({ ...s, [k]: val }));
+  const editing = !!initial?.id;
+  return (
+    <form
+      className="bk-form"
+      noValidate
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const r = await send<{ id: string }>(
+          editing
+            ? {
+                type: "updateShop",
+                id: initial!.id,
+                name: v.name,
+                mobile: v.mobile,
+                whatsapp: v.whatsapp,
+                address: v.address,
+                openingDue: Number(v.openingDue || 0).toFixed(2),
+                active: v.active,
+                whatsappConsent: v.whatsappConsent,
+              }
+            : {
+                type: "createShop",
+                name: v.name,
+                mobile: v.mobile,
+                whatsapp: v.whatsapp,
+                address: v.address,
+                rate: Number(v.rate || 0).toFixed(2),
+                openingDue: Number(admin ? v.openingDue || 0 : 0).toFixed(2),
+                whatsappConsent: v.whatsappConsent,
+              },
+          editing ? "Shop updated" : "Shop added",
+        );
+        if (r) onDone?.(r.id);
+      }}
+    >
+      <div className="bk-grid2">
+        <label>
+          Shop name
+          <input
+            value={v.name}
+            maxLength={100}
+            onChange={(e) => set("name", e.target.value)}
+            autoFocus={!editing}
+          />
+        </label>
+        <label>
+          Mobile
+          <input
+            inputMode="tel"
+            value={v.mobile}
+            maxLength={16}
+            onChange={(e) =>
+              set("mobile", e.target.value.replace(/[^0-9+]/g, ""))
+            }
+            placeholder="10-digit number"
+          />
+        </label>
+        <label>
+          WhatsApp number (if different)
+          <input
+            inputMode="tel"
+            value={v.whatsapp}
+            maxLength={16}
+            onChange={(e) =>
+              set("whatsapp", e.target.value.replace(/[^0-9+]/g, ""))
+            }
+            placeholder="Same as mobile"
+          />
+        </label>
+        {!editing && (
+          <label>
+            Rate (₹ per kg)
+            <input
+              inputMode="decimal"
+              value={v.rate}
+              onChange={(e) => set("rate", cleanNumber(e.target.value))}
+              placeholder="0.00"
+            />
+          </label>
+        )}
+        {admin && (
+          <label>
+            Old due before using the app (₹)
+            <input
+              inputMode="decimal"
+              value={v.openingDue}
+              onChange={(e) => set("openingDue", cleanNumber(e.target.value))}
+              placeholder="0.00"
+            />
+          </label>
+        )}
+        <label className="bk-span2">
+          Address (optional)
+          <input
+            value={v.address}
+            maxLength={300}
+            onChange={(e) => set("address", e.target.value)}
+          />
+        </label>
+      </div>
+      <label className="bk-check">
+        <input
+          type="checkbox"
+          checked={v.whatsappConsent}
+          onChange={(e) => set("whatsappConsent", e.target.checked)}
+        />
+        Shop agreed to get receipts on WhatsApp
+      </label>
+      {editing && (
+        <label className="bk-check">
+          <input
+            type="checkbox"
+            checked={v.active}
+            onChange={(e) => set("active", e.target.checked)}
+          />
+          Shop is active (untick to hide it from new receipts)
+        </label>
+      )}
+      <ErrorLine error={error} />
+      <button className="primary bk-save" disabled={busy}>
+        {busy ? "Saving…" : editing ? "Save changes" : "Add shop"}
+      </button>
+    </form>
+  );
+}
+
+export function RateForm({
+  customerId,
+  current,
+}: {
+  customerId: string;
+  current: string | null;
+}) {
+  const { send, busy, error } = useBook();
+  const [rate, setRate] = useState(current ?? "");
+  return (
+    <form
+      className="bk-inline-form"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        await send(
+          { type: "setRate", customerId, rate: Number(rate || 0).toFixed(2) },
+          "Rate updated",
+        );
+      }}
+    >
+      <label>
+        New rate (₹ per kg)
+        <input
+          inputMode="decimal"
+          value={rate}
+          onChange={(e) => setRate(cleanNumber(e.target.value))}
+        />
+      </label>
+      <button
+        className="primary"
+        disabled={
+          busy || !(Number(rate) > 0) || Number(rate) === Number(current)
+        }
+      >
+        Update rate
+      </button>
+      <ErrorLine error={error} />
+    </form>
+  );
+}
+
+// ---------- Drivers ----------
+export function DriverForm() {
+  const { send, busy, error } = useBook();
+  const [v, setV] = useState({ name: "", email: "", password: "" });
+  return (
+    <form
+      className="bk-form"
+      noValidate
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (await send({ type: "addDriver", ...v }, "Driver login created"))
+          setV({ name: "", email: "", password: "" });
+      }}
+    >
+      <div className="bk-grid2">
+        <label>
+          Driver name
+          <input
+            value={v.name}
+            onChange={(e) => setV({ ...v, name: e.target.value })}
+          />
+        </label>
+        <label>
+          Login email
+          <input
+            type="email"
+            value={v.email}
+            onChange={(e) => setV({ ...v, email: e.target.value })}
+            placeholder="driver3@skchicken.local"
+          />
+        </label>
+        <label className="bk-span2">
+          Password (12+ characters; tell the driver)
+          <input
+            type="text"
+            autoComplete="new-password"
+            value={v.password}
+            onChange={(e) => setV({ ...v, password: e.target.value })}
+          />
+        </label>
+      </div>
+      <ErrorLine error={error} />
+      <button className="primary" disabled={busy}>
+        {busy ? "Creating…" : "Create driver login"}
+      </button>
+    </form>
+  );
+}
+export function DriverActive({
+  id,
+  active,
+  name,
+}: {
+  id: string;
+  active: boolean;
+  name: string;
+}) {
+  const { send, busy } = useBook();
+  const confirm = useConfirm();
+  return (
+    <button
+      type="button"
+      className={active ? "bk-link-button danger" : "bk-link-button"}
+      disabled={busy}
+      onClick={async () => {
+        if (
+          await confirm({
+            title: active
+              ? `Turn off ${name}'s login?`
+              : `Turn on ${name}'s login?`,
+            body: active
+              ? "They will be signed out and cannot log in. Their records stay."
+              : "They can log in again.",
+            confirmLabel: active ? "Turn off" : "Turn on",
+            tone: active ? "danger" : "default",
+          })
+        )
+          await send(
+            { type: "setDriverActive", id, active: !active },
+            "Login updated",
+          );
+      }}
+    >
+      {active ? "Turn off login" : "Turn on login"}
+    </button>
+  );
+}

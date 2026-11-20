@@ -42,6 +42,9 @@ import {
   Warehouse,
   X,
   type LucideIcon,
+  Store,
+  CirclePlus,
+  HandCoins,
 } from "lucide-react";
 import { SignOut } from "@/components/sign-out";
 import { Logo } from "@/ui/logo";
@@ -68,6 +71,9 @@ const icons: Record<IconName, LucideIcon> = {
   shield: ShieldCheck,
   audit: ScrollText,
   sparkles: Sparkles,
+  store: Store,
+  plus: CirclePlus,
+  coins: HandCoins,
 };
 export type Attention = {
   label: string;

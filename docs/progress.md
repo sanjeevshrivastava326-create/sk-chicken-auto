@@ -404,3 +404,34 @@ All 14 screen routes were checked in desktop/mobile emulation. Manual phones/pri
 - **Still open:**
   - Real Meta WhatsApp and Razorpay test-mode runs (P4-W01..05, P4-R01..06).
   - Real-device and printer pilot, accountant sign-off, nonce CSP, load testing.
+
+## Simple delivery book (20 November 2026)
+
+The client found the full system too complex. The default mode now starts at delivery and replaces the paper receipt book ([SIMPLE-FLOW.md](SIMPLE-FLOW.md)). The older modules are hidden, not removed: `APP_MODE=full` shows them again.
+
+- **Driver:**
+  - Today screen.
+  - Signed receipt: shop → kg → own shop rate → cash / UPI / cash + UPI / pay later → shop owner's finger signature.
+  - Collect due, expenses (petrol, food, toll, repair, other; optional bill photo), my cash, hand over cash.
+- **Owner:**
+  - Today: kg, sales, cash, UPI, new credit, total shop dues, a card per driver, handovers to confirm.
+  - Receipts with filters, shops (rate, old due, statement), drivers (advances, handovers, expenses, add/turn off logins).
+  - Ask AI reads the new `get_delivery_book` tool.
+- **Cash in hand** = advances + cash collected − expenses − handovers the owner confirmed.
+- **WhatsApp:**
+  - New `DELIVERY_RECEIPT` message with a link where the shop views and confirms the receipt. A reply of OK / Confirm (or the quick-reply button) also confirms it.
+  - Due payments reuse `skc_payment_confirmation`.
+  - The template `skc_delivery_receipt` was submitted to Meta on 20 Nov 2026 and is PENDING.
+  - The 7 earlier templates are APPROVED.
+  - A real payment confirmation was sent in Meta test mode to the owner's test phone on 20 Nov 2026.
+- **Data:**
+  - Migration `202611200001_delivery_book`: ShopRate, DeliveryReceipt, DuePayment, DriverExpense, DriverCash, `Customer.openingDue`.
+  - Rows are never deleted. The owner cancels with a reason.
+  - The runtime role can update only the confirmation and cancellation columns.
+- **Demo:** `npm run demo:share` seeds a week of the delivery book (12 shops, 3 drivers).
+- **Ask AI:** a model that answers "busy" is skipped for 5 minutes, so busy periods no longer slow every question.
+- **Verification:**
+  - Typecheck, lint, build: pass.
+  - Unit: 64/64.
+  - Finance suite: 96/99. The new BK-01..08 all pass; the same 3 historical-fixture failures remain.
+  - Layout audit (`scripts/layout-audit.mjs`, 18 delivery-book screens × 6 widths, 320–1440 px): 0 issues.

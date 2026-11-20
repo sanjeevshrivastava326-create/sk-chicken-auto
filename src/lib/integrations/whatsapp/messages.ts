@@ -2,6 +2,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { D } from "../../trading/math";
 import { documentUrl } from "../documents";
+import { shopDue } from "../../book/queries";
 
 export const KINDS = [
   "ORDER_CONFIRMATION",
@@ -11,6 +12,7 @@ export const KINDS = [
   "DELIVERY_NOTIFICATION",
   "CUSTOMER_STATEMENT",
   "PAYMENT_LINK",
+  "DELIVERY_RECEIPT",
 ] as const;
 export type Kind = (typeof KINDS)[number];
 // Positional template variables {{1}}..{{n}}; the approved Meta template must use this order.
@@ -60,6 +62,14 @@ export const TEMPLATE_VARIABLES: Record<Kind, string[]> = {
     "invoice_reference",
     "payment_link",
     "expires",
+  ],
+  DELIVERY_RECEIPT: [
+    "customer_name",
+    "receipt_number",
+    "details",
+    "paid",
+    "balance",
+    "receipt_link",
   ],
 };
 export class SourceMismatch extends Error {}
@@ -164,6 +174,21 @@ export async function buildMessage(o: {
       break;
     }
     case "PAYMENT_CONFIRMATION": {
+      if (o.sourceType === "DuePayment") {
+        const d = await db.duePayment.findUniqueOrThrow({
+          where: { id: o.sourceId },
+        });
+        own(d.customerId);
+        const parts = [
+          D(d.cash).gt(0) ? "Cash " + inr(d.cash) : "",
+          D(d.upi).gt(0) ? "UPI " + inr(d.upi) : "",
+        ].filter(Boolean);
+        v.amount = inr(D(d.cash).plus(d.upi)) + " (" + parts.join(", ") + ")";
+        v.payment_reference = d.number;
+        v.invoice_reference = "Previous dues";
+        v.outstanding = inr(await shopDue(d.customerId));
+        break;
+      }
       const p = await db.payment.findUniqueOrThrow({
         where: { id: o.sourceId },
       });
@@ -251,6 +276,22 @@ export async function buildMessage(o: {
       v.invoice_reference = inv?.number ?? "Outstanding balance";
       v.payment_link = l.shortUrl;
       v.expires = l.expiresAt.toISOString().slice(0, 10);
+      break;
+    }
+    case "DELIVERY_RECEIPT": {
+      const r = await db.deliveryReceipt.findUniqueOrThrow({
+        where: { id: o.sourceId },
+      });
+      own(r.customerId);
+      const paid = [
+        D(r.cash).gt(0) ? "Cash " + inr(r.cash) : "",
+        D(r.upi).gt(0) ? "UPI " + inr(r.upi) : "",
+      ].filter(Boolean);
+      v.receipt_number = r.number + " (" + r.date + ")";
+      v.details = `${qty(r.kg)} kg x ${inr(r.rate)} = ${inr(r.amount)}`;
+      v.paid = paid.length ? paid.join(", ") : "Nothing (pay later)";
+      v.balance = inr(await shopDue(r.customerId));
+      v.receipt_link = documentUrl("rcpt", r.id) ?? noLink;
       break;
     }
   }

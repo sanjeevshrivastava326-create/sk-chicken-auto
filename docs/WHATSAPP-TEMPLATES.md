@@ -1,6 +1,6 @@
 # WhatsApp templates (copy and paste)
 
-Create these 7 templates in **WhatsApp Manager → Message templates → Create template**. For every template choose:
+Create these 8 templates in **WhatsApp Manager → Message templates → Create template**. For every template choose:
 
 - **Category:** Utility
 - **Type:** Default
@@ -66,3 +66,15 @@ Hello {{1}}, please pay {{2}} for {{3}} securely using this link: {{4}} The link
 ```
 
 Samples: `Hotel Annapurna` · `INR 6,000.00` · `SKC-0012` · `https://example.com/pay/abc` · `20 Nov 2026`
+
+## 8. skc_delivery_receipt (Delivery receipt)
+
+Sent to the shop right after the driver saves a signed receipt. Add one **Quick reply** button with the text `Confirm receipt`: tapping it (or replying OK / Confirm) marks the receipt as confirmed by the shop. The link opens the receipt, where the shop can also confirm it.
+
+```
+Hello {{1}}, SK Chicken delivery receipt {{2}}: {{3}}. Paid: {{4}}. Your total due now: {{5}}. View and confirm the receipt here: {{6}} If anything is wrong, reply to this message.
+```
+
+Samples: `Al Noor Chicken Centre` · `R00012 (2026-11-20)` · `12.5 kg x INR 185.00 = INR 2312.50` · `Cash INR 1000.00, UPI INR 1000.00` · `INR 312.50` · `https://example.com/r/abc`
+
+Due payments collected later reuse **skc_payment_confirmation** (template 3), with "Previous dues" in place of the bill number.

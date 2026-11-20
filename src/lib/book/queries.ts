@@ -1,0 +1,482 @@
+import { Prisma } from "@/generated/prisma/client";
+import type { PrismaClient } from "@/generated/prisma/client";
+import { db } from "@/lib/db";
+import { cashInHand, type Num } from "./math";
+
+// Read side of the delivery book. Drivers only ever see their own receipts,
+// expenses and cash; shops (names, rates, dues) are visible to every role.
+type Client = PrismaClient | Prisma.TransactionClient;
+export const isAdmin = (role: string) => ["OWNER", "ACCOUNTANT"].includes(role);
+const D = (v: Num | null | undefined) => new Prisma.Decimal(v ?? 0);
+
+export async function shopDue(customerId: string, c: Client = db) {
+  const [r] = await c.$queryRaw<{ due: Prisma.Decimal }[]>`
+    SELECT c."openingDue"
+      + COALESCE((SELECT sum(amount-cash-upi) FROM "DeliveryReceipt" r WHERE r."customerId"=c.id AND r."cancelledAt" IS NULL),0)
+      - COALESCE((SELECT sum(cash+upi) FROM "DuePayment" p WHERE p."customerId"=c.id AND p."cancelledAt" IS NULL),0) AS due
+    FROM "Customer" c WHERE c.id=${customerId}`;
+  return D(r?.due);
+}
+
+export type Shop = {
+  id: string;
+  code: string;
+  name: string;
+  mobile: string;
+  whatsapp: string | null;
+  address: string;
+  active: boolean;
+  openingDue: string;
+  rate: string | null;
+  due: string;
+  lastDelivery: string | null;
+  whatsappConsent: boolean;
+};
+export async function listShops(
+  opts: { q?: string; activeOnly?: boolean; id?: string } = {},
+  c: Client = db,
+): Promise<Shop[]> {
+  const q = opts.q?.trim() ? `%${opts.q.trim()}%` : null;
+  const rows = await c.$queryRaw<
+    (Omit<Shop, "rate" | "due" | "openingDue"> & {
+      rate: Prisma.Decimal | null;
+      due: Prisma.Decimal;
+      openingDue: Prisma.Decimal;
+    })[]
+  >`
+    SELECT c.id,c.code,c.name,c.mobile,c.whatsapp,c."billingAddress" AS address,c.active,c."openingDue",
+      (SELECT rate FROM "ShopRate" s WHERE s."customerId"=c.id ORDER BY s."createdAt" DESC LIMIT 1) AS rate,
+      c."openingDue"
+        + COALESCE((SELECT sum(amount-cash-upi) FROM "DeliveryReceipt" r WHERE r."customerId"=c.id AND r."cancelledAt" IS NULL),0)
+        - COALESCE((SELECT sum(cash+upi) FROM "DuePayment" p WHERE p."customerId"=c.id AND p."cancelledAt" IS NULL),0) AS due,
+      (SELECT max(date) FROM "DeliveryReceipt" r WHERE r."customerId"=c.id AND r."cancelledAt" IS NULL) AS "lastDelivery",
+      COALESCE((SELECT status='OPTED_IN' FROM "CurrentMessagingConsent" m WHERE m."customerId"=c.id),false) AS "whatsappConsent"
+    FROM "Customer" c
+    WHERE (${opts.id ?? null}::text IS NULL OR c.id=${opts.id ?? null})
+      AND (${!!opts.activeOnly}::boolean = false OR c.active)
+      AND (${q}::text IS NULL OR c.name ILIKE ${q} OR c.mobile ILIKE ${q} OR c.code ILIKE ${q})
+    ORDER BY c.active DESC, c.name
+    LIMIT 5000`;
+  return rows.map((r) => ({
+    ...r,
+    rate: r.rate === null ? null : D(r.rate).toFixed(2),
+    due: D(r.due).toFixed(2),
+    openingDue: D(r.openingDue).toFixed(2),
+  }));
+}
+
+export type Receipt = {
+  id: string;
+  number: string;
+  date: string;
+  customerId: string;
+  shop: string;
+  driverId: string;
+  driver: string;
+  kg: string;
+  rate: string;
+  shopRate: string | null;
+  amount: string;
+  cash: string;
+  upi: string;
+  upiRef: string;
+  due: string;
+  signedBy: string;
+  note: string;
+  confirmedAt: string | null;
+  confirmedVia: string | null;
+  cancelledAt: string | null;
+  cancelReason: string;
+  createdAt: string;
+  whatsapp: string | null;
+};
+const receiptRow = (r: Record<string, unknown>): Receipt => {
+  const amount = D(r.amount as Prisma.Decimal);
+  return {
+    id: String(r.id),
+    number: String(r.number),
+    date: String(r.date),
+    customerId: String(r.customerId),
+    shop: String(r.shop),
+    driverId: String(r.driverId),
+    driver: String(r.driver),
+    kg: D(r.kg as Prisma.Decimal).toString(),
+    rate: D(r.rate as Prisma.Decimal).toFixed(2),
+    shopRate:
+      r.shopRate == null ? null : D(r.shopRate as Prisma.Decimal).toFixed(2),
+    amount: amount.toFixed(2),
+    cash: D(r.cash as Prisma.Decimal).toFixed(2),
+    upi: D(r.upi as Prisma.Decimal).toFixed(2),
+    upiRef: String(r.upiRef ?? ""),
+    due: amount
+      .minus(r.cash as Prisma.Decimal)
+      .minus(r.upi as Prisma.Decimal)
+      .toFixed(2),
+    signedBy: String(r.signedBy),
+    note: String(r.note ?? ""),
+    confirmedAt: r.confirmedAt ? (r.confirmedAt as Date).toISOString() : null,
+    confirmedVia: (r.confirmedVia as string | null) ?? null,
+    cancelledAt: r.cancelledAt ? (r.cancelledAt as Date).toISOString() : null,
+    cancelReason: String(r.cancelReason ?? ""),
+    createdAt: (r.createdAt as Date).toISOString(),
+    whatsapp: (r.whatsapp as string | null) ?? null,
+  };
+};
+
+export async function listReceipts(
+  viewer: { id: string; role: string },
+  f: {
+    from?: string;
+    to?: string;
+    driverId?: string;
+    customerId?: string;
+    id?: string;
+    limit?: number;
+  } = {},
+  c: Client = db,
+) {
+  const driver = isAdmin(viewer.role) ? (f.driverId ?? null) : viewer.id;
+  const rows = await c.$queryRaw<Record<string, unknown>[]>`
+    SELECT r.id,r.number,r.date,r."customerId",c.name AS shop,r."driverId",u.name AS driver,r.kg,r.rate,r."shopRate",
+      r.amount,r.cash,r.upi,r."upiRef",r."signedBy",r.note,r."confirmedAt",r."confirmedVia",r."cancelledAt",r."cancelReason",r."createdAt",
+      (SELECT COALESCE(upper(s.delivery),s.status) FROM "NotificationState" s WHERE s."sourceType"='DeliveryReceipt' AND s."sourceId"=r.id ORDER BY s."createdAt" DESC LIMIT 1) AS whatsapp
+    FROM "DeliveryReceipt" r JOIN "Customer" c ON c.id=r."customerId" JOIN "User" u ON u.id=r."driverId"
+    WHERE (${f.id ?? null}::text IS NULL OR r.id=${f.id ?? null})
+      AND (${driver}::text IS NULL OR r."driverId"=${driver})
+      AND (${f.customerId ?? null}::text IS NULL OR r."customerId"=${f.customerId ?? null})
+      AND (${f.from ?? null}::text IS NULL OR r.date>=${f.from ?? null})
+      AND (${f.to ?? null}::text IS NULL OR r.date<=${f.to ?? null})
+    ORDER BY r."createdAt" DESC
+    LIMIT ${Math.min(f.limit ?? 200, 1000)}`;
+  return rows.map(receiptRow);
+}
+
+export async function receiptSignature(id: string, c: Client = db) {
+  const r = await c.deliveryReceipt.findUnique({
+    where: { id },
+    select: { signature: true, driverId: true },
+  });
+  return r;
+}
+
+export type DriverSummary = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  active: boolean;
+  receipts: number;
+  kg: string;
+  sales: string;
+  cashCollected: string;
+  upiCollected: string;
+  expenses: string;
+  advances: string;
+  handedOver: string;
+  pendingHandover: string;
+  cashInHand: string;
+};
+/**
+ * Per-driver totals for one day (or all time when no date). Cash in hand is
+ * always all-time, because cash carries over between days.
+ */
+export async function driverSummaries(
+  opts: { date?: string; driverId?: string } = {},
+  c: Client = db,
+): Promise<DriverSummary[]> {
+  const day = opts.date ?? null;
+  const rows = await c.$queryRaw<Record<string, unknown>[]>`
+    SELECT u.id,u.name,u.email,u.role::text AS role,u.active,
+      (SELECT count(*)::int FROM "DeliveryReceipt" r WHERE r."driverId"=u.id AND r."cancelledAt" IS NULL AND (${day}::text IS NULL OR r.date=${day})) AS receipts,
+      (SELECT COALESCE(sum(kg),0) FROM "DeliveryReceipt" r WHERE r."driverId"=u.id AND r."cancelledAt" IS NULL AND (${day}::text IS NULL OR r.date=${day})) AS kg,
+      (SELECT COALESCE(sum(amount),0) FROM "DeliveryReceipt" r WHERE r."driverId"=u.id AND r."cancelledAt" IS NULL AND (${day}::text IS NULL OR r.date=${day})) AS sales,
+      (SELECT COALESCE(sum(cash),0) FROM "DeliveryReceipt" r WHERE r."driverId"=u.id AND r."cancelledAt" IS NULL AND (${day}::text IS NULL OR r.date=${day}))
+        + (SELECT COALESCE(sum(cash),0) FROM "DuePayment" p WHERE p."collectorId"=u.id AND p."cancelledAt" IS NULL AND (${day}::text IS NULL OR p.date=${day})) AS "cashCollected",
+      (SELECT COALESCE(sum(upi),0) FROM "DeliveryReceipt" r WHERE r."driverId"=u.id AND r."cancelledAt" IS NULL AND (${day}::text IS NULL OR r.date=${day}))
+        + (SELECT COALESCE(sum(upi),0) FROM "DuePayment" p WHERE p."collectorId"=u.id AND p."cancelledAt" IS NULL AND (${day}::text IS NULL OR p.date=${day})) AS "upiCollected",
+      (SELECT COALESCE(sum(amount),0) FROM "DriverExpense" e WHERE e."driverId"=u.id AND e."cancelledAt" IS NULL AND (${day}::text IS NULL OR e.date=${day})) AS expenses,
+      (SELECT COALESCE(sum(amount),0) FROM "DriverCash" x WHERE x."driverId"=u.id AND x.kind='ADVANCE' AND x."cancelledAt" IS NULL AND (${day}::text IS NULL OR x.date=${day})) AS advances,
+      (SELECT COALESCE(sum(amount),0) FROM "DriverCash" x WHERE x."driverId"=u.id AND x.kind='HANDOVER' AND x."confirmedAt" IS NOT NULL AND x."cancelledAt" IS NULL AND (${day}::text IS NULL OR x.date=${day})) AS "handedOver",
+      (SELECT COALESCE(sum(amount),0) FROM "DriverCash" x WHERE x."driverId"=u.id AND x.kind='HANDOVER' AND x."confirmedAt" IS NULL AND x."cancelledAt" IS NULL) AS "pendingHandover",
+      (SELECT COALESCE(sum(amount),0) FROM "DriverCash" x WHERE x."driverId"=u.id AND x.kind='ADVANCE' AND x."cancelledAt" IS NULL) AS "allAdvances",
+      (SELECT COALESCE(sum(cash),0) FROM "DeliveryReceipt" r WHERE r."driverId"=u.id AND r."cancelledAt" IS NULL)
+        + (SELECT COALESCE(sum(cash),0) FROM "DuePayment" p WHERE p."collectorId"=u.id AND p."cancelledAt" IS NULL) AS "allCollected",
+      (SELECT COALESCE(sum(amount),0) FROM "DriverExpense" e WHERE e."driverId"=u.id AND e."cancelledAt" IS NULL) AS "allExpenses",
+      (SELECT COALESCE(sum(amount),0) FROM "DriverCash" x WHERE x."driverId"=u.id AND x.kind='HANDOVER' AND x."confirmedAt" IS NOT NULL AND x."cancelledAt" IS NULL) AS "allHanded"
+    FROM "User" u
+    WHERE (${opts.driverId ?? null}::text IS NULL OR u.id=${opts.driverId ?? null})
+      AND (u.role='DRIVER' OR EXISTS(SELECT 1 FROM "DeliveryReceipt" r WHERE r."driverId"=u.id))
+    ORDER BY u.active DESC, u.name`;
+  const m = (v: unknown) => D(v as Prisma.Decimal).toFixed(2);
+  return rows.map((r) => ({
+    id: String(r.id),
+    name: String(r.name),
+    email: String(r.email),
+    role: String(r.role),
+    active: Boolean(r.active),
+    receipts: Number(r.receipts),
+    kg: D(r.kg as Prisma.Decimal).toString(),
+    sales: m(r.sales),
+    cashCollected: m(r.cashCollected),
+    upiCollected: m(r.upiCollected),
+    expenses: m(r.expenses),
+    advances: m(r.advances),
+    handedOver: m(r.handedOver),
+    pendingHandover: m(r.pendingHandover),
+    cashInHand: cashInHand({
+      advances: r.allAdvances as Prisma.Decimal,
+      collected: r.allCollected as Prisma.Decimal,
+      expenses: r.allExpenses as Prisma.Decimal,
+      handedOver: r.allHanded as Prisma.Decimal,
+    }).toFixed(2),
+  }));
+}
+
+export async function driverCashInHand(driverId: string, c: Client = db) {
+  const [s] = await driverSummaries({ driverId }, c);
+  return D(s?.cashInHand ?? 0);
+}
+
+export type DayTotals = {
+  date: string;
+  receipts: number;
+  kg: string;
+  sales: string;
+  cash: string;
+  upi: string;
+  newDue: string;
+  duesCollected: string;
+  expenses: string;
+  totalDue: string;
+  unconfirmed: number;
+};
+export async function dayTotals(
+  date: string,
+  driverId: string | null,
+  c: Client = db,
+): Promise<DayTotals> {
+  const [r] = await c.$queryRaw<Record<string, unknown>[]>`
+    SELECT
+      (SELECT count(*)::int FROM "DeliveryReceipt" r WHERE r.date=${date} AND r."cancelledAt" IS NULL AND (${driverId}::text IS NULL OR r."driverId"=${driverId})) AS receipts,
+      (SELECT COALESCE(sum(kg),0) FROM "DeliveryReceipt" r WHERE r.date=${date} AND r."cancelledAt" IS NULL AND (${driverId}::text IS NULL OR r."driverId"=${driverId})) AS kg,
+      (SELECT COALESCE(sum(amount),0) FROM "DeliveryReceipt" r WHERE r.date=${date} AND r."cancelledAt" IS NULL AND (${driverId}::text IS NULL OR r."driverId"=${driverId})) AS sales,
+      (SELECT COALESCE(sum(cash),0) FROM "DeliveryReceipt" r WHERE r.date=${date} AND r."cancelledAt" IS NULL AND (${driverId}::text IS NULL OR r."driverId"=${driverId}))
+        + (SELECT COALESCE(sum(cash),0) FROM "DuePayment" p WHERE p.date=${date} AND p."cancelledAt" IS NULL AND (${driverId}::text IS NULL OR p."collectorId"=${driverId})) AS cash,
+      (SELECT COALESCE(sum(upi),0) FROM "DeliveryReceipt" r WHERE r.date=${date} AND r."cancelledAt" IS NULL AND (${driverId}::text IS NULL OR r."driverId"=${driverId}))
+        + (SELECT COALESCE(sum(upi),0) FROM "DuePayment" p WHERE p.date=${date} AND p."cancelledAt" IS NULL AND (${driverId}::text IS NULL OR p."collectorId"=${driverId})) AS upi,
+      (SELECT COALESCE(sum(amount-cash-upi),0) FROM "DeliveryReceipt" r WHERE r.date=${date} AND r."cancelledAt" IS NULL AND (${driverId}::text IS NULL OR r."driverId"=${driverId})) AS "newDue",
+      (SELECT COALESCE(sum(cash+upi),0) FROM "DuePayment" p WHERE p.date=${date} AND p."cancelledAt" IS NULL AND (${driverId}::text IS NULL OR p."collectorId"=${driverId})) AS "duesCollected",
+      (SELECT COALESCE(sum(amount),0) FROM "DriverExpense" e WHERE e.date=${date} AND e."cancelledAt" IS NULL AND (${driverId}::text IS NULL OR e."driverId"=${driverId})) AS expenses,
+      (SELECT COALESCE(sum("openingDue"),0) FROM "Customer")
+        + (SELECT COALESCE(sum(amount-cash-upi),0) FROM "DeliveryReceipt" WHERE "cancelledAt" IS NULL)
+        - (SELECT COALESCE(sum(cash+upi),0) FROM "DuePayment" WHERE "cancelledAt" IS NULL) AS "totalDue",
+      (SELECT count(*)::int FROM "DeliveryReceipt" r WHERE r.date=${date} AND r."cancelledAt" IS NULL AND r."confirmedAt" IS NULL AND (${driverId}::text IS NULL OR r."driverId"=${driverId})) AS unconfirmed`;
+  const m = (v: unknown) => D(v as Prisma.Decimal).toFixed(2);
+  return {
+    date,
+    receipts: Number(r.receipts),
+    kg: D(r.kg as Prisma.Decimal).toString(),
+    sales: m(r.sales),
+    cash: m(r.cash),
+    upi: m(r.upi),
+    newDue: m(r.newDue),
+    duesCollected: m(r.duesCollected),
+    expenses: m(r.expenses),
+    totalDue: m(r.totalDue),
+    unconfirmed: Number(r.unconfirmed),
+  };
+}
+
+export type Expense = {
+  id: string;
+  date: string;
+  driverId: string;
+  driver: string;
+  category: string;
+  amount: string;
+  note: string;
+  hasPhoto: boolean;
+  cancelledAt: string | null;
+  cancelReason: string;
+  createdAt: string;
+};
+export async function listExpenses(
+  viewer: { id: string; role: string },
+  f: { driverId?: string; from?: string; to?: string; limit?: number } = {},
+  c: Client = db,
+): Promise<Expense[]> {
+  const driver = isAdmin(viewer.role) ? (f.driverId ?? null) : viewer.id;
+  const rows = await c.$queryRaw<Record<string, unknown>[]>`
+    SELECT e.id,e.date,e."driverId",u.name AS driver,e.category,e.amount,e.note,(e.photo IS NOT NULL) AS "hasPhoto",e."cancelledAt",e."cancelReason",e."createdAt"
+    FROM "DriverExpense" e JOIN "User" u ON u.id=e."driverId"
+    WHERE (${driver}::text IS NULL OR e."driverId"=${driver})
+      AND (${f.from ?? null}::text IS NULL OR e.date>=${f.from ?? null})
+      AND (${f.to ?? null}::text IS NULL OR e.date<=${f.to ?? null})
+    ORDER BY e."createdAt" DESC LIMIT ${Math.min(f.limit ?? 200, 1000)}`;
+  return rows.map((r) => ({
+    id: String(r.id),
+    date: String(r.date),
+    driverId: String(r.driverId),
+    driver: String(r.driver),
+    category: String(r.category),
+    amount: D(r.amount as Prisma.Decimal).toFixed(2),
+    note: String(r.note ?? ""),
+    hasPhoto: Boolean(r.hasPhoto),
+    cancelledAt: r.cancelledAt ? (r.cancelledAt as Date).toISOString() : null,
+    cancelReason: String(r.cancelReason ?? ""),
+    createdAt: (r.createdAt as Date).toISOString(),
+  }));
+}
+
+export type CashEntry = {
+  id: string;
+  date: string;
+  driverId: string;
+  driver: string;
+  kind: "ADVANCE" | "HANDOVER";
+  amount: string;
+  note: string;
+  recordedBy: string;
+  confirmedAt: string | null;
+  cancelledAt: string | null;
+  cancelReason: string;
+  createdAt: string;
+};
+export async function listCash(
+  viewer: { id: string; role: string },
+  f: { driverId?: string; pendingOnly?: boolean; limit?: number } = {},
+  c: Client = db,
+): Promise<CashEntry[]> {
+  const driver = isAdmin(viewer.role) ? (f.driverId ?? null) : viewer.id;
+  const rows = await c.$queryRaw<Record<string, unknown>[]>`
+    SELECT x.id,x.date,x."driverId",u.name AS driver,x.kind,x.amount,x.note,a.name AS "recordedBy",x."confirmedAt",x."cancelledAt",x."cancelReason",x."createdAt"
+    FROM "DriverCash" x JOIN "User" u ON u.id=x."driverId" JOIN "User" a ON a.id=x."actorId"
+    WHERE (${driver}::text IS NULL OR x."driverId"=${driver})
+      AND (${!!f.pendingOnly}::boolean=false OR (x.kind='HANDOVER' AND x."confirmedAt" IS NULL AND x."cancelledAt" IS NULL))
+    ORDER BY x."createdAt" DESC LIMIT ${Math.min(f.limit ?? 200, 1000)}`;
+  return rows.map((r) => ({
+    id: String(r.id),
+    date: String(r.date),
+    driverId: String(r.driverId),
+    driver: String(r.driver),
+    kind: r.kind as CashEntry["kind"],
+    amount: D(r.amount as Prisma.Decimal).toFixed(2),
+    note: String(r.note ?? ""),
+    recordedBy: String(r.recordedBy),
+    confirmedAt: r.confirmedAt ? (r.confirmedAt as Date).toISOString() : null,
+    cancelledAt: r.cancelledAt ? (r.cancelledAt as Date).toISOString() : null,
+    cancelReason: String(r.cancelReason ?? ""),
+    createdAt: (r.createdAt as Date).toISOString(),
+  }));
+}
+
+export type DuePaymentRow = {
+  id: string;
+  number: string;
+  date: string;
+  customerId: string;
+  shop: string;
+  collector: string;
+  collectorId: string;
+  cash: string;
+  upi: string;
+  upiRef: string;
+  note: string;
+  cancelledAt: string | null;
+  cancelReason: string;
+  createdAt: string;
+};
+export async function listDuePayments(
+  viewer: { id: string; role: string },
+  f: { customerId?: string; from?: string; to?: string; limit?: number } = {},
+  c: Client = db,
+): Promise<DuePaymentRow[]> {
+  const collector = isAdmin(viewer.role) ? null : viewer.id;
+  const rows = await c.$queryRaw<Record<string, unknown>[]>`
+    SELECT p.id,p.number,p.date,p."customerId",c.name AS shop,u.name AS collector,p."collectorId",p.cash,p.upi,p."upiRef",p.note,p."cancelledAt",p."cancelReason",p."createdAt"
+    FROM "DuePayment" p JOIN "Customer" c ON c.id=p."customerId" JOIN "User" u ON u.id=p."collectorId"
+    WHERE (${collector}::text IS NULL OR p."collectorId"=${collector})
+      AND (${f.customerId ?? null}::text IS NULL OR p."customerId"=${f.customerId ?? null})
+      AND (${f.from ?? null}::text IS NULL OR p.date>=${f.from ?? null})
+      AND (${f.to ?? null}::text IS NULL OR p.date<=${f.to ?? null})
+    ORDER BY p."createdAt" DESC LIMIT ${Math.min(f.limit ?? 200, 1000)}`;
+  return rows.map((r) => ({
+    id: String(r.id),
+    number: String(r.number),
+    date: String(r.date),
+    customerId: String(r.customerId),
+    shop: String(r.shop),
+    collector: String(r.collector),
+    collectorId: String(r.collectorId),
+    cash: D(r.cash as Prisma.Decimal).toFixed(2),
+    upi: D(r.upi as Prisma.Decimal).toFixed(2),
+    upiRef: String(r.upiRef ?? ""),
+    note: String(r.note ?? ""),
+    cancelledAt: r.cancelledAt ? (r.cancelledAt as Date).toISOString() : null,
+    cancelReason: String(r.cancelReason ?? ""),
+    createdAt: (r.createdAt as Date).toISOString(),
+  }));
+}
+
+/** A shop's receipts and payments in date order with a running balance. */
+export async function shopStatement(customerId: string, c: Client = db) {
+  const shop = (await listShops({ id: customerId }, c))[0];
+  if (!shop) return null;
+  const admin = { id: "", role: "OWNER" };
+  const [receipts, payments] = await Promise.all([
+    listReceipts(admin, { customerId, limit: 1000 }, c),
+    listDuePayments(admin, { customerId, limit: 1000 }, c),
+  ]);
+  type Line = {
+    key: string;
+    date: string;
+    at: string;
+    kind: "RECEIPT" | "PAYMENT";
+    id: string;
+    number: string;
+    detail: string;
+    charge: string;
+    paid: string;
+    cancelled: boolean;
+    balance?: string;
+  };
+  const lines: Line[] = [
+    ...receipts.map((r) => ({
+      key: "r" + r.id,
+      date: r.date,
+      at: r.createdAt,
+      kind: "RECEIPT" as const,
+      id: r.id,
+      number: r.number,
+      detail: `${r.kg} kg × ₹${r.rate} · ${r.driver}`,
+      charge: r.amount,
+      paid: D(r.cash).plus(r.upi).toFixed(2),
+      cancelled: !!r.cancelledAt,
+    })),
+    ...payments.map((p) => ({
+      key: "p" + p.id,
+      date: p.date,
+      at: p.createdAt,
+      kind: "PAYMENT" as const,
+      id: p.id,
+      number: p.number,
+      detail: `Due paid · ${p.collector}`,
+      charge: "0.00",
+      paid: D(p.cash).plus(p.upi).toFixed(2),
+      cancelled: !!p.cancelledAt,
+    })),
+  ].sort((a, b) => a.at.localeCompare(b.at));
+  let balance = D(shop.openingDue);
+  for (const l of lines) {
+    if (!l.cancelled) balance = balance.plus(l.charge).minus(l.paid);
+    l.balance = balance.toFixed(2);
+  }
+  return { shop, lines: lines.reverse() };
+}
+
+export async function bookAttention(c: Client = db) {
+  const [r] = await c.$queryRaw<{ handovers: number; unconfirmed: number }[]>`
+    SELECT (SELECT count(*)::int FROM "DriverCash" WHERE kind='HANDOVER' AND "confirmedAt" IS NULL AND "cancelledAt" IS NULL) AS handovers,
+           (SELECT count(*)::int FROM "DeliveryReceipt" WHERE "confirmedAt" IS NULL AND "cancelledAt" IS NULL AND "createdAt" < now() - interval '1 day') AS unconfirmed`;
+  return r ?? { handovers: 0, unconfirmed: 0 };
+}

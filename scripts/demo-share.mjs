@@ -172,6 +172,11 @@ const env = {
   DOCUMENT_LINK_SECRET: secret(),
   GEMINI_API_KEY: base.GEMINI_API_KEY ?? "",
   AI_PROVIDER: base.GEMINI_API_KEY ? "gemini" : "mock",
+  APP_MODE: base.APP_MODE ?? "simple",
+  ...(base.GEMINI_MODEL ? { GEMINI_MODEL: base.GEMINI_MODEL } : {}),
+  ...(base.GEMINI_FALLBACK_MODEL
+    ? { GEMINI_FALLBACK_MODEL: base.GEMINI_FALLBACK_MODEL }
+    : {}),
 };
 mkdirSync(".local", { recursive: true });
 writeFileSync(
@@ -187,14 +192,21 @@ log("Creating fresh demo data (about a minute)…");
 psql("DROP DATABASE IF EXISTS skchicken_demo WITH (FORCE)");
 psql("CREATE DATABASE skchicken_demo TEMPLATE skchicken");
 const runEnv = { ...process.env, ...env, NODE_ENV: "production" };
-const seedEnv = { ...runEnv };
+const seedEnv = { ...runEnv, NODE_OPTIONS: "--no-deprecation" };
 delete seedEnv.WHATSAPP_PROVIDER; // history is created without sending messages
-const seed = spawnSync("node", ["demo-video/run.mjs", "demo-video/seed.ts"], {
-  env: seedEnv,
-  stdio: ["ignore", "ignore", "inherit"],
-});
-if (seed.status !== 0)
-  fail("Demo data could not be created (see the error above).");
+// Simple mode (default) shows the delivery book; APP_MODE=full also seeds the
+// older order/stock/invoice history.
+const full = base.APP_MODE === "full";
+for (const script of full
+  ? ["demo-video/seed.ts", "demo-video/seed-book.ts"]
+  : ["demo-video/seed-book.ts"]) {
+  const seed = spawnSync("node", ["demo-video/run.mjs", script], {
+    env: seedEnv,
+    stdio: ["ignore", "ignore", "inherit"],
+  });
+  if (seed.status !== 0)
+    fail("Demo data could not be created (see the error above).");
+}
 
 // 5. App
 if (!existsSync(".next/BUILD_ID")) {
@@ -235,9 +247,9 @@ console.log(`
 
   Logins (password is SEED_PASSWORD in your .env):
     Owner      owner@skchicken.local
-    Sales      sales@skchicken.local
-    Driver     driver@skchicken.local
-    Accounts   accountant@skchicken.local
+    Drivers    driver@skchicken.local   (Ramesh)
+               driver2@skchicken.local  (Suresh)
+               driver3@skchicken.local  (Imran)
 
   Demo mode: WhatsApp messages and online payments are simulated
   (shown inside the app); nothing is sent to real customers.

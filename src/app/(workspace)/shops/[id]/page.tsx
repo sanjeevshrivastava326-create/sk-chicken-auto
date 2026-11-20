@@ -1,0 +1,183 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import {
+  CirclePlus,
+  HandCoins,
+  Phone,
+  MessageCircle,
+  CircleCheck,
+} from "lucide-react";
+import { requireUser } from "@/lib/session";
+import { isAdmin, shopStatement } from "@/lib/book/queries";
+import { inr, when } from "@/lib/format";
+import { CancelControl, RateForm } from "@/components/book/forms";
+import { EditShop } from "@/components/book/new-shop";
+export const metadata = { title: "Shop" };
+export const dynamic = "force-dynamic";
+
+export default async function ShopPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ paid?: string }>;
+}) {
+  const user = await requireUser("book");
+  const admin = isAdmin(user.role);
+  const st = await shopStatement((await params).id);
+  if (!st) notFound();
+  const { shop } = st;
+  const paid = (await searchParams).paid;
+  // Drivers see the latest 10 lines; the owner sees the full statement.
+  const lines = admin ? st.lines : st.lines.slice(0, 10);
+  const wa = (shop.whatsapp || shop.mobile).replace(/\D/g, "");
+  return (
+    <div className="bk-page">
+      {paid && (
+        <div className="bk-saved" role="status">
+          <CircleCheck aria-hidden="true" />
+          <div>
+            <strong>Payment {paid} saved</strong>
+            <span>The shop gets a payment receipt on WhatsApp.</span>
+          </div>
+        </div>
+      )}
+      <header className="bk-title-row">
+        <div>
+          <h1>{shop.name}</h1>
+          <p className="muted">
+            {shop.code} ·{" "}
+            {shop.whatsappConsent
+              ? "WhatsApp receipts on"
+              : "WhatsApp receipts off"}
+            {!shop.active && " · inactive"}
+          </p>
+        </div>
+        <div className="action-row">
+          <a className="button" href={`tel:${shop.mobile}`}>
+            <Phone size={16} aria-hidden="true" /> Call
+          </a>
+          <a
+            className="button"
+            href={`https://wa.me/${wa.length === 10 ? "91" + wa : wa}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <MessageCircle size={16} aria-hidden="true" /> WhatsApp
+          </a>
+        </div>
+      </header>
+      <section className="bk-stats" aria-label="Shop summary">
+        <div className={"bk-stat " + (Number(shop.due) > 0 ? "warn" : "")}>
+          <span className="bk-stat-label">Due now</span>
+          <span className="bk-stat-value">{inr(shop.due)}</span>
+          {Number(shop.openingDue) > 0 && (
+            <span className="bk-stat-foot">
+              Includes old due {inr(shop.openingDue)}
+            </span>
+          )}
+        </div>
+        <div className="bk-stat">
+          <span className="bk-stat-label">Rate</span>
+          <span className="bk-stat-value">
+            {shop.rate ? `₹${shop.rate}` : "—"}
+          </span>
+          <span className="bk-stat-foot">per kg</span>
+        </div>
+        <div className="bk-stat">
+          <span className="bk-stat-label">Last delivery</span>
+          <span className="bk-stat-value small">
+            {shop.lastDelivery ? when(shop.lastDelivery) : "—"}
+          </span>
+        </div>
+      </section>
+      <nav className="bk-actions two" aria-label="Shop actions">
+        <Link
+          href={`/receipts/new?shop=${shop.id}`}
+          className="bk-action primary-action"
+        >
+          <CirclePlus aria-hidden="true" />
+          <span>New receipt</span>
+        </Link>
+        <Link href={`/collect?shop=${shop.id}`} className="bk-action">
+          <HandCoins aria-hidden="true" />
+          <span>Collect due</span>
+        </Link>
+      </nav>
+
+      <section className="bk-section" aria-labelledby="statement">
+        <h2 id="statement">Statement</h2>
+        {lines.length ? (
+          <ul className="bk-rows">
+            {lines.map((l) => (
+              <li
+                key={l.key}
+                className={"bk-row" + (l.cancelled ? " is-cancelled" : "")}
+              >
+                <div className="bk-row-main">
+                  <strong>
+                    {l.kind === "RECEIPT" ? (
+                      <Link href={`/receipts/${l.id}`}>Receipt {l.number}</Link>
+                    ) : (
+                      `Payment ${l.number}`
+                    )}
+                    {l.cancelled && " · cancelled"}
+                  </strong>
+                  <small>
+                    {when(l.at)} · {l.detail}
+                  </small>
+                </div>
+                <div className="bk-row-side">
+                  {Number(l.charge) > 0 && (
+                    <span className="bk-amount">{inr(l.charge)}</span>
+                  )}
+                  {Number(l.paid) > 0 && (
+                    <span className="bk-pay">Paid {inr(l.paid)}</span>
+                  )}
+                  <span className="bk-pay">Balance {inr(l.balance)}</span>
+                  {admin && l.kind === "PAYMENT" && !l.cancelled && (
+                    <CancelControl
+                      type="cancelDuePayment"
+                      id={l.id}
+                      what="payment"
+                    />
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="bk-empty-box">No receipts or payments yet.</p>
+        )}
+      </section>
+
+      {admin && (
+        <>
+          <section className="bk-section bk-card" aria-labelledby="rate">
+            <h2 id="rate">Change rate</h2>
+            <p className="muted">
+              New receipts for this shop will start with this rate.
+            </p>
+            <RateForm customerId={shop.id} current={shop.rate} />
+          </section>
+          <section className="bk-section bk-card" aria-labelledby="edit">
+            <h2 id="edit">Shop details</h2>
+            <EditShop
+              initial={{
+                id: shop.id,
+                name: shop.name,
+                mobile: shop.mobile,
+                whatsapp: shop.whatsapp ?? "",
+                address: shop.address,
+                rate: shop.rate ?? "",
+                openingDue: shop.openingDue,
+                active: shop.active,
+                whatsappConsent: shop.whatsappConsent,
+              }}
+            />
+          </section>
+        </>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,140 @@
+import { z } from "zod";
+
+// Commands for the simple delivery book (docs/SIMPLE-FLOW.md).
+const id = z.string().min(1).max(80);
+const requestId = z.uuid();
+const money = z
+  .string()
+  .regex(/^\d{1,8}(\.\d{1,2})?$/, "Enter an amount like 1250 or 1250.50");
+const positiveMoney = money.refine((v) => Number(v) > 0, "Must be above 0");
+const kg = z
+  .string()
+  .regex(/^\d{1,6}(\.\d{1,3})?$/, "Enter kg like 12.5 (up to 3 decimals)")
+  .refine((v) => Number(v) > 0, "Kg must be above 0");
+const note = z.string().trim().max(500).default("");
+const reason = z.string().trim().min(3, "Give a reason").max(300);
+const phone = z
+  .string()
+  .trim()
+  .regex(/^\+?[0-9]{10,15}$/, "Enter a 10-digit mobile number");
+const upiRef = z.string().trim().max(60).default("");
+
+export const EXPENSE_CATEGORIES = [
+  "PETROL",
+  "FOOD",
+  "TOLL",
+  "REPAIR",
+  "OTHER",
+] as const;
+export const SIGNATURE_PREFIX = "data:image/png;base64,";
+
+export const bookCommand = z.discriminatedUnion("type", [
+  z
+    .object({
+      type: z.literal("createShop"),
+      name: z.string().trim().min(2).max(100),
+      mobile: phone,
+      whatsapp: phone.optional().or(z.literal("")),
+      address: z.string().trim().max(300).default(""),
+      rate: positiveMoney,
+      openingDue: money.default("0"),
+      whatsappConsent: z.boolean().default(false),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("updateShop"),
+      id,
+      name: z.string().trim().min(2).max(100),
+      mobile: phone,
+      whatsapp: phone.optional().or(z.literal("")),
+      address: z.string().trim().max(300).default(""),
+      openingDue: money,
+      active: z.boolean(),
+      whatsappConsent: z.boolean(),
+    })
+    .strict(),
+  z
+    .object({ type: z.literal("setRate"), customerId: id, rate: positiveMoney })
+    .strict(),
+  z
+    .object({
+      type: z.literal("createReceipt"),
+      requestId,
+      customerId: id,
+      kg,
+      rate: positiveMoney,
+      cash: money,
+      upi: money,
+      upiRef,
+      signature: z
+        .string()
+        .startsWith(SIGNATURE_PREFIX, "Shop owner's signature is required")
+        .min(200, "Shop owner's signature is required")
+        .max(400000, "Signature image too large"),
+      signedBy: z.string().trim().min(1, "Enter who signed").max(80),
+      note,
+    })
+    .strict(),
+  z.object({ type: z.literal("cancelReceipt"), id, reason }).strict(),
+  z
+    .object({
+      type: z.literal("collectDue"),
+      requestId,
+      customerId: id,
+      cash: money,
+      upi: money,
+      upiRef,
+      note,
+    })
+    .strict(),
+  z.object({ type: z.literal("cancelDuePayment"), id, reason }).strict(),
+  z
+    .object({
+      type: z.literal("addExpense"),
+      requestId,
+      driverId: id.optional(),
+      category: z.enum(EXPENSE_CATEGORIES),
+      amount: positiveMoney,
+      note,
+      photo: z
+        .string()
+        .regex(/^data:image\/(jpeg|png|webp);base64,/, "Photo must be an image")
+        .max(700000, "Photo too large; take it again")
+        .optional(),
+    })
+    .strict(),
+  z.object({ type: z.literal("cancelExpense"), id, reason }).strict(),
+  z
+    .object({
+      type: z.literal("giveAdvance"),
+      requestId,
+      driverId: id,
+      amount: positiveMoney,
+      note,
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("handover"),
+      requestId,
+      driverId: id.optional(),
+      amount: positiveMoney,
+      note,
+    })
+    .strict(),
+  z.object({ type: z.literal("confirmHandover"), id }).strict(),
+  z.object({ type: z.literal("cancelCash"), id, reason }).strict(),
+  z
+    .object({
+      type: z.literal("addDriver"),
+      name: z.string().trim().min(2).max(100),
+      email: z.email().toLowerCase(),
+      password: z.string().min(12, "Password needs 12+ characters").max(128),
+    })
+    .strict(),
+  z
+    .object({ type: z.literal("setDriverActive"), id, active: z.boolean() })
+    .strict(),
+]);
+export type BookCommand = z.infer<typeof bookCommand>;

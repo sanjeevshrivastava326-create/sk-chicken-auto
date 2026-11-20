@@ -32,6 +32,8 @@ export async function GET(request: Request) {
   );
   if (!t)
     return Response.json({ error: "Link invalid or expired" }, { status: 404 });
+  if (t.kind === "rcpt")
+    return Response.json({ error: "Document unavailable" }, { status: 404 });
   try {
     if (t.kind === "inv") {
       // Reads through the existing invoice projection as the non-login system identity.

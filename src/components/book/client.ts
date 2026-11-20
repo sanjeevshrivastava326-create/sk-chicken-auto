@@ -1,0 +1,70 @@
+"use client";
+import { useCallback, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useToast } from "@/ui/toast";
+
+// Sends one delivery-book command. Returns the result, or null after showing
+// the error both inline (returned `error`) and as a toast.
+export function useBook() {
+  const router = useRouter();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const send = useCallback(
+    async <T = Record<string, unknown>>(
+      command: Record<string, unknown>,
+      ok?: string,
+    ): Promise<T | null> => {
+      setBusy(true);
+      setError(null);
+      try {
+        const res = await fetch("/api/book", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(command),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const msg = body.error ?? "Could not save. Try again.";
+          setError(msg);
+          toast({ title: msg, tone: "error" });
+          return null;
+        }
+        if (ok) toast({ title: ok, tone: "ok" });
+        router.refresh();
+        return body as T;
+      } catch {
+        const msg = "No connection. Check the internet and try again.";
+        setError(msg);
+        toast({ title: msg, tone: "error" });
+        return null;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [router, toast],
+  );
+  return { send, busy, error, setError };
+}
+
+export const newRequestId = () => crypto.randomUUID();
+
+/** Keeps only digits and one dot, with at most `decimals` places. */
+export function cleanNumber(v: string, decimals = 2) {
+  const s = v.replace(/[^0-9.]/g, "");
+  const [a, ...rest] = s.split(".");
+  if (!rest.length) return a.slice(0, 8);
+  return a.slice(0, 8) + "." + rest.join("").slice(0, decimals);
+}
+export const rupees = (n: number) =>
+  "₹" +
+  new Intl.NumberFormat("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number.isFinite(n) ? n : 0);
+/** kg × rate in paise, avoiding float drift for display. */
+export function total(kg: string, rate: string) {
+  const k = Math.round(Number(kg || 0) * 1000);
+  const r = Math.round(Number(rate || 0) * 100);
+  return Math.round((k * r) / 1000) / 100;
+}

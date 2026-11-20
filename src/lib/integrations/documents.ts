@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 // Signed, expiring, read-only document links for customers. The token names one
 // document; it grants nothing else. Requires DOCUMENT_LINK_SECRET (>= 32 chars).
-export type DocumentKind = "inv" | "stmt";
+export type DocumentKind = "inv" | "stmt" | "rcpt";
 const secret = () => process.env.DOCUMENT_LINK_SECRET ?? "";
 const b64 = (s: string) => Buffer.from(s).toString("base64url");
 const mac = (body: string) =>
@@ -11,7 +11,7 @@ export const documentLinksEnabled = () => secret().length >= 32;
 export function documentToken(
   kind: DocumentKind,
   id: string,
-  days = 30,
+  days = kind === "rcpt" ? 90 : 30,
   now = Date.now(),
 ) {
   if (!documentLinksEnabled()) return null;
@@ -23,9 +23,11 @@ export function documentToken(
 export function documentUrl(kind: DocumentKind, id: string) {
   const token = documentToken(kind, id);
   const base = process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL;
-  return token && base
-    ? new URL("/api/public/document?token=" + token, base).toString()
-    : null;
+  if (!token || !base) return null;
+  // Delivery receipts open as a page where the shop can also confirm them.
+  return kind === "rcpt"
+    ? new URL("/r/" + token, base).toString()
+    : new URL("/api/public/document?token=" + token, base).toString();
 }
 export function readDocumentToken(
   token: string,
@@ -44,7 +46,7 @@ export function readDocumentToken(
       exp?: number;
     };
     if (
-      (p.k !== "inv" && p.k !== "stmt") ||
+      (p.k !== "inv" && p.k !== "stmt" && p.k !== "rcpt") ||
       typeof p.id !== "string" ||
       !p.id ||
       typeof p.exp !== "number" ||

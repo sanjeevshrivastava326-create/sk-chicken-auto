@@ -1,0 +1,156 @@
+import { notFound } from "next/navigation";
+import { requireUser } from "@/lib/session";
+import { businessDate } from "@/lib/trading/math";
+import { shift } from "@/lib/reporting/periods";
+import {
+  driverSummaries,
+  listCash,
+  listExpenses,
+  listReceipts,
+} from "@/lib/book/queries";
+import { count, inr, quantity } from "@/lib/format";
+import { CashList, ExpenseList, ReceiptList } from "@/components/book/lists";
+import {
+  CancelControl,
+  CashForm,
+  ConfirmHandover,
+  DriverActive,
+} from "@/components/book/forms";
+export const metadata = { title: "Driver" };
+export const dynamic = "force-dynamic";
+
+export default async function DriverPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const user = await requireUser("bookAdmin");
+  const { id } = await params;
+  const today = businessDate();
+  const [[d], [all], receipts, expenses, cash] = await Promise.all([
+    driverSummaries({ driverId: id, date: today }),
+    driverSummaries({ driverId: id }),
+    listReceipts(user, {
+      driverId: id,
+      from: shift(today, -6),
+      to: today,
+      limit: 100,
+    }),
+    listExpenses(user, {
+      driverId: id,
+      from: shift(today, -29),
+      to: today,
+      limit: 100,
+    }),
+    listCash(user, { driverId: id, limit: 100 }),
+  ]);
+  if (!d) notFound();
+  return (
+    <div className="bk-page">
+      <header className="bk-title-row">
+        <div>
+          <h1>{d.name}</h1>
+          <p className="muted">
+            {d.email}
+            {!d.active && " · login off"}
+          </p>
+        </div>
+        {user.role === "OWNER" && d.role === "DRIVER" && (
+          <DriverActive id={d.id} active={d.active} name={d.name} />
+        )}
+      </header>
+      <section className="bk-stats" aria-label="Driver summary">
+        <div className="bk-stat accent">
+          <span className="bk-stat-label">Cash in hand</span>
+          <span className="bk-stat-value">{inr(d.cashInHand)}</span>
+          {Number(d.pendingHandover) > 0 && (
+            <span className="bk-stat-foot">
+              {inr(d.pendingHandover)} handed over, waiting for you
+            </span>
+          )}
+        </div>
+        <div className="bk-stat">
+          <span className="bk-stat-label">Today</span>
+          <span className="bk-stat-value">{quantity(d.kg)} kg</span>
+          <span className="bk-stat-foot">
+            {count(d.receipts, "receipt")} · {inr(d.sales)}
+          </span>
+        </div>
+        <div className="bk-stat">
+          <span className="bk-stat-label">Collected today</span>
+          <span className="bk-stat-value">{inr(d.cashCollected)}</span>
+          <span className="bk-stat-foot">cash · UPI {inr(d.upiCollected)}</span>
+        </div>
+        <div className="bk-stat">
+          <span className="bk-stat-label">All-time</span>
+          <span className="bk-stat-value small">
+            Advances {inr(all?.advances ?? 0)}
+          </span>
+          <span className="bk-stat-foot">
+            Expenses {inr(all?.expenses ?? 0)} · Handed{" "}
+            {inr(all?.handedOver ?? 0)}
+          </span>
+        </div>
+      </section>
+      <p className="muted bk-hint">
+        Cash in hand = advances + cash collected − expenses − cash handed to
+        you.
+      </p>
+
+      <div className="bk-two-col">
+        <section className="bk-card" aria-labelledby="adv">
+          <h2 id="adv">Give advance</h2>
+          <CashForm
+            kind="giveAdvance"
+            driverId={d.id}
+            label="Advance amount (₹)"
+          />
+        </section>
+        <section className="bk-card" aria-labelledby="recv">
+          <h2 id="recv">Record cash received</h2>
+          <CashForm
+            kind="handover"
+            driverId={d.id}
+            max={Number(d.cashInHand)}
+            label="Cash received (₹)"
+          />
+        </section>
+      </div>
+
+      <section className="bk-section">
+        <h2>Advances and handovers</h2>
+        <CashList
+          entries={cash}
+          showDriver={false}
+          actions={(x) => (
+            <>
+              {x.kind === "HANDOVER" && !x.confirmedAt && (
+                <ConfirmHandover id={x.id} amount={x.amount} driver={d.name} />
+              )}
+              <CancelControl type="cancelCash" id={x.id} what="entry" />
+            </>
+          )}
+        />
+      </section>
+      <section className="bk-section">
+        <h2>Expenses · last 30 days</h2>
+        <ExpenseList
+          expenses={expenses}
+          showDriver={false}
+          actions={(e) => (
+            <CancelControl type="cancelExpense" id={e.id} what="expense" />
+          )}
+        />
+      </section>
+      <section className="bk-section">
+        <h2>Receipts · last 7 days</h2>
+        <ReceiptList
+          receipts={receipts}
+          showDriver={false}
+          showDate
+          empty="No receipts in the last 7 days."
+        />
+      </section>
+    </div>
+  );
+}

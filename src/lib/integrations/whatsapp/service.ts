@@ -513,6 +513,17 @@ const STOP = new Set([
   "CANCEL",
 ]);
 const START = new Set(["START", "SUBSCRIBE", "OPT IN", "UNSTOP"]);
+// A shop replying one of these (or tapping a "Confirm" quick reply) confirms
+// its latest unconfirmed delivery receipt from the last 3 days.
+const CONFIRM = new Set([
+  "CONFIRM",
+  "CONFIRMED",
+  "CONFIRM RECEIPT",
+  "OK",
+  "OKAY",
+  "YES",
+  "RECEIVED",
+]);
 async function customersForPhone(tx: Tx, phone: string) {
   return tx.$queryRaw<
     { id: string; consent: string | null; consentPhone: string | null }[]
@@ -592,7 +603,11 @@ export async function receiveWhatsAppWebhook(raw: string, signature: string) {
             const text =
               m.type === "text"
                 ? String((m.text as Row | undefined)?.body ?? "")
-                : "[" + String(m.type ?? "unknown").slice(0, 30) + " message]";
+                : m.type === "button"
+                  ? String((m.button as Row | undefined)?.text ?? "")
+                  : "[" +
+                    String(m.type ?? "unknown").slice(0, 30) +
+                    " message]";
             const matches = await customersForPhone(tx, from);
             const customerId = matches.length === 1 ? matches[0].id : null;
             const note =
@@ -627,6 +642,10 @@ export async function receiveWhatsAppWebhook(raw: string, signature: string) {
                 });
                 counts.optOuts++;
               }
+            if (CONFIRM.has(word.replace(/[^A-Z ]/g, "").trim()) && customerId)
+              await tx.$executeRaw`UPDATE "DeliveryReceipt" SET "confirmedAt"=now(),"confirmedVia"='WHATSAPP'
+                WHERE id=(SELECT id FROM "DeliveryReceipt" WHERE "customerId"=${customerId} AND "confirmedAt" IS NULL AND "cancelledAt" IS NULL
+                  AND "createdAt">now()-interval '3 days' ORDER BY "createdAt" DESC LIMIT 1)`;
             if (START.has(word))
               for (const c of matches.filter(
                 (x) => x.consent === "OPTED_OUT" && x.consentPhone === from,

@@ -16,6 +16,8 @@ export default defineConfig({
     command: "npm run start",
     url: "http://127.0.0.1:3000/login",
     reuseExistingServer: !process.env.CI,
+    // The older suites cover every module; the delivery book works in both modes.
+    env: { APP_MODE: process.env.APP_MODE ?? "full" },
     timeout: 120000,
   },
 });

@@ -3,6 +3,15 @@ import { readReport } from "@/lib/reporting/service";
 import { reportNames } from "@/lib/reporting/names";
 import { globalSearch } from "@/lib/search/service";
 import { date } from "@/lib/trading/validation";
+import { businessDate } from "@/lib/trading/math";
+import { shift } from "@/lib/reporting/periods";
+import {
+  driverSummaries,
+  listDuePayments,
+  listExpenses,
+  listReceipts,
+  listShops,
+} from "@/lib/book/queries";
 
 // The only things Ask AI can do: read existing, permission-checked reports and
 // run the global search. No SQL, no writes, no commands.
@@ -26,8 +35,135 @@ const reportArgs = z
   })
   .strict();
 const searchArgs = z.object({ query: z.string().min(2).max(80) }).strict();
+const bookArgs = z
+  .object({
+    preset: z
+      .enum(["today", "yesterday", "week", "month", "custom"])
+      .default("today"),
+    from: date.optional(),
+    to: date.optional(),
+    shop: z.string().max(80).optional(),
+  })
+  .strict();
+
+// Delivery book figures for a period: receipts, kg, cash/UPI/credit, dues
+// collected, driver expenses and per-driver/per-shop breakdowns, plus each
+// shop's current due and each driver's cash in hand.
+async function deliveryBook(actorId: string, a: z.infer<typeof bookArgs>) {
+  const today = businessDate();
+  const range =
+    a.preset === "custom" && a.from
+      ? { from: a.from, to: a.to ?? a.from }
+      : a.preset === "yesterday"
+        ? { from: shift(today, -1), to: shift(today, -1) }
+        : a.preset === "week"
+          ? { from: shift(today, -6), to: today }
+          : a.preset === "month"
+            ? { from: today.slice(0, 8) + "01", to: today }
+            : { from: today, to: today };
+  const viewer = { id: actorId, role: "OWNER" };
+  const [receipts, payments, expenses, shops, drivers] = await Promise.all([
+    listReceipts(viewer, { ...range, limit: 1000 }),
+    listDuePayments(viewer, { ...range, limit: 1000 }),
+    listExpenses(viewer, { ...range, limit: 1000 }),
+    listShops({ q: a.shop }),
+    driverSummaries(),
+  ]);
+  const live = receipts.filter((r) => !r.cancelledAt);
+  const add = (xs: string[]) =>
+    xs.reduce((s, x) => s + Number(x), 0).toFixed(2);
+  const group = <T>(xs: T[], key: (x: T) => string) => {
+    const m = new Map<string, T[]>();
+    for (const x of xs) m.set(key(x), [...(m.get(key(x)) ?? []), x]);
+    return [...m.entries()];
+  };
+  const livePay = payments.filter((p) => !p.cancelledAt);
+  const liveExp = expenses.filter((e) => !e.cancelledAt);
+  return {
+    range,
+    totals: {
+      receipts: live.length,
+      kg: add(live.map((r) => r.kg)),
+      sales: add(live.map((r) => r.amount)),
+      cashOnReceipts: add(live.map((r) => r.cash)),
+      upiOnReceipts: add(live.map((r) => r.upi)),
+      creditGiven: add(live.map((r) => r.due)),
+      duesCollected: add(
+        livePay.map((p) => String(Number(p.cash) + Number(p.upi))),
+      ),
+      driverExpenses: add(liveExp.map((e) => e.amount)),
+      receiptsNotConfirmedByShop: live.filter((r) => !r.confirmedAt).length,
+      receiptsWithRateChanged: live.filter(
+        (r) => r.shopRate && r.shopRate !== r.rate,
+      ).length,
+      cancelledReceipts: receipts.length - live.length,
+    },
+    byDriver: group(live, (r) => r.driver).map(([driver, rs]) => ({
+      driver,
+      receipts: rs.length,
+      kg: add(rs.map((r) => r.kg)),
+      sales: add(rs.map((r) => r.amount)),
+      cash: add(rs.map((r) => r.cash)),
+      upi: add(rs.map((r) => r.upi)),
+      credit: add(rs.map((r) => r.due)),
+    })),
+    expensesByDriverAndType: group(
+      liveExp,
+      (e) => e.driver + " · " + e.category,
+    ).map(([k, es]) => ({
+      driverAndType: k,
+      count: es.length,
+      amount: add(es.map((e) => e.amount)),
+    })),
+    byShop: group(live, (r) => r.shop)
+      .map(([shop, rs]) => ({
+        shop,
+        receipts: rs.length,
+        kg: add(rs.map((r) => r.kg)),
+        sales: add(rs.map((r) => r.amount)),
+      }))
+      .sort((x, y) => Number(y.sales) - Number(x.sales))
+      .slice(0, 30),
+    shopDuesNow: shops
+      .filter((s) => Number(s.due) > 0)
+      .sort((x, y) => Number(y.due) - Number(x.due))
+      .slice(0, 30)
+      .map((s) => ({
+        shop: s.name,
+        due: s.due,
+        rate: s.rate,
+        lastDelivery: s.lastDelivery,
+      })),
+    totalShopDuesNow: add(shops.map((s) => s.due)),
+    driverCashInHandNow: drivers.map((d) => ({
+      driver: d.name,
+      cashInHand: d.cashInHand,
+      waitingHandover: d.pendingHandover,
+    })),
+  };
+}
 
 export const toolDeclarations = [
+  {
+    name: "get_delivery_book",
+    description:
+      "Main source for daily business: delivery receipts (kg, rate, sales), how shops paid (cash, UPI, credit), dues collected, driver expenses (petrol, food, toll, repair), each shop's current due and each driver's cash in hand. Use this first for questions about deliveries, kg, sales, collections, dues, drivers or expenses.",
+    parameters: {
+      type: "object",
+      properties: {
+        preset: {
+          type: "string",
+          enum: ["today", "yesterday", "week", "month", "custom"],
+        },
+        from: { type: "string", description: "YYYY-MM-DD, custom only" },
+        to: { type: "string", description: "YYYY-MM-DD, custom only" },
+        shop: {
+          type: "string",
+          description: "Optional shop name filter for shop dues",
+        },
+      },
+    },
+  },
   {
     name: "get_report",
     description:
@@ -100,6 +236,20 @@ export async function runTool(
         from: range.from,
         to: range.to,
         generatedAt: String(r.generatedAt),
+      },
+    };
+  }
+  if (name === "get_delivery_book") {
+    const a = bookArgs.parse(args ?? {});
+    const data = await deliveryBook(actorId, a);
+    return {
+      data: compact(data),
+      source: {
+        tool: name,
+        report: "delivery-book",
+        from: data.range.from,
+        to: data.range.to,
+        generatedAt: new Date().toISOString(),
       },
     };
   }

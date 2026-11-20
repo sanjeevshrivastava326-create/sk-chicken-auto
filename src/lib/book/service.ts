@@ -1,0 +1,487 @@
+import { randomUUID } from "node:crypto";
+import { hashPassword } from "better-auth/crypto";
+import { Prisma } from "@/generated/prisma/client";
+import { db } from "@/lib/db";
+import { check } from "../trading/validation";
+import { businessDate } from "../trading/math";
+import {
+  enqueueNotification,
+  normalizePhone,
+} from "../integrations/whatsapp/service";
+import { bookCommand, type BookCommand } from "./validation";
+import { receiptAmount, receiptDue, type Num } from "./math";
+import { driverCashInHand, isAdmin, shopDue } from "./queries";
+
+type Tx = Prisma.TransactionClient;
+type Actor = { id: string; role: string; name: string };
+const D = (v: Num) => new Prisma.Decimal(v);
+
+// Next number in a series (R00001, P00001), serialised by an advisory lock so
+// two drivers saving at the same moment never get the same number.
+async function nextNumber(tx: Tx, prefix: "R" | "P") {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"book-number:" + prefix}))`;
+  const table = prefix === "R" ? "DeliveryReceipt" : "DuePayment";
+  const [r] = await tx.$queryRawUnsafe<{ n: number | null }[]>(
+    `SELECT max(substr(number,2)::int) AS n FROM "${table}"`,
+  );
+  return prefix + String((r?.n ?? 0) + 1).padStart(5, "0");
+}
+async function nextShopCode(tx: Tx) {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('book-shop-code'))`;
+  const [r] = await tx.$queryRaw<{ n: number | null }[]>`
+    SELECT max(substr(code,2)::int) AS n FROM "Customer" WHERE code ~ '^S[0-9]+$'`;
+  return "S" + String((r?.n ?? 0) + 1).padStart(4, "0");
+}
+async function setConsent(
+  tx: Tx,
+  actor: Actor,
+  customerId: string,
+  phone: string,
+  on: boolean,
+) {
+  const [current] = await tx.$queryRaw<{ status: string; phone: string }[]>`
+    SELECT status,phone FROM "CurrentMessagingConsent" WHERE "customerId"=${customerId}`;
+  const status = on ? "OPTED_IN" : "OPTED_OUT";
+  const p = normalizePhone(phone);
+  if (!current && !on) return;
+  if (current?.status === status && current.phone === p) return;
+  await tx.messagingConsent.create({
+    data: {
+      id: randomUUID(),
+      customerId,
+      status,
+      phone: p,
+      source: "STAFF",
+      actorId: actor.id,
+      evidence: on
+        ? "Shop agreed to WhatsApp receipts (recorded by " + actor.name + ")"
+        : "WhatsApp receipts turned off by " + actor.name,
+    },
+  });
+}
+const findDriver = async (tx: Tx, id: string) => {
+  const u = await tx.user.findUnique({ where: { id } });
+  check(u?.active, "Driver not found or inactive", 422);
+  return u;
+};
+
+export async function executeBook(actorId: string, input: unknown) {
+  const c = bookCommand.parse(input);
+  return db.$transaction(
+    async (tx) => {
+      const actor = await tx.user.findUnique({ where: { id: actorId } });
+      check(actor?.active, "Unauthorised", 401);
+      const result = await run(tx, actor, c);
+      await tx.auditLog.create({
+        data: {
+          actorId,
+          action: "book." + c.type,
+          entityType: "DeliveryBook",
+          entityId: String((result as { id?: string }).id ?? "-"),
+          requestId: randomUUID(),
+        },
+      });
+      return result;
+    },
+    {
+      maxWait: 20000,
+      timeout: 30000,
+      isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+    },
+  );
+}
+
+async function run(tx: Tx, actor: Actor, c: BookCommand) {
+  const admin = isAdmin(actor.role);
+  const ownerOnly = () => check(admin, "Only the owner can do this", 403);
+  const today = businessDate();
+  switch (c.type) {
+    case "createShop": {
+      check(
+        admin || D(c.openingDue).isZero(),
+        "Only the owner can set old dues",
+        403,
+      );
+      const id = randomUUID();
+      const shop = await tx.customer.create({
+        data: {
+          id,
+          code: await nextShopCode(tx),
+          name: c.name,
+          contact: c.name,
+          mobile: c.mobile,
+          whatsapp: c.whatsapp || null,
+          billingAddress: c.address,
+          openingDue: c.openingDue,
+        },
+      });
+      await tx.shopRate.create({
+        data: {
+          id: randomUUID(),
+          customerId: id,
+          rate: c.rate,
+          actorId: actor.id,
+        },
+      });
+      if (c.whatsappConsent)
+        await setConsent(tx, actor, id, c.whatsapp || c.mobile, true);
+      return { id: shop.id, code: shop.code };
+    }
+    case "updateShop": {
+      ownerOnly();
+      const old = await tx.customer.findUnique({ where: { id: c.id } });
+      check(old, "Shop not found", 404);
+      await tx.customer.update({
+        where: { id: c.id },
+        data: {
+          name: c.name,
+          contact: c.name,
+          mobile: c.mobile,
+          whatsapp: c.whatsapp || null,
+          billingAddress: c.address,
+          openingDue: c.openingDue,
+          active: c.active,
+          version: { increment: 1 },
+        },
+      });
+      await setConsent(
+        tx,
+        actor,
+        c.id,
+        c.whatsapp || c.mobile,
+        c.whatsappConsent,
+      );
+      return { id: c.id };
+    }
+    case "setRate": {
+      ownerOnly();
+      check(
+        await tx.customer.findUnique({ where: { id: c.customerId } }),
+        "Shop not found",
+        404,
+      );
+      return tx.shopRate.create({
+        data: {
+          id: randomUUID(),
+          customerId: c.customerId,
+          rate: c.rate,
+          actorId: actor.id,
+        },
+        select: { id: true },
+      });
+    }
+    case "createReceipt": {
+      const old = await tx.deliveryReceipt.findUnique({
+        where: { requestId: c.requestId },
+      });
+      if (old) {
+        check(
+          old.driverId === actor.id,
+          "Request belongs to another user",
+          409,
+        );
+        return { id: old.id, number: old.number, repeated: true };
+      }
+      const shop = await tx.customer.findUnique({
+        where: { id: c.customerId },
+      });
+      check(shop?.active, "Shop not found or inactive", 422);
+      const amount = receiptAmount(c.kg, c.rate);
+      check(amount.gt(0), "Total must be above 0", 422);
+      check(
+        receiptDue(amount, c.cash, c.upi).gte(0),
+        "Cash + UPI cannot be more than the total",
+        422,
+      );
+      const [rate] = await tx.$queryRaw<{ rate: Prisma.Decimal }[]>`
+        SELECT rate FROM "ShopRate" WHERE "customerId"=${shop.id} ORDER BY "createdAt" DESC LIMIT 1`;
+      const id = randomUUID();
+      const number = await nextNumber(tx, "R");
+      await tx.deliveryReceipt.create({
+        data: {
+          id,
+          number,
+          requestId: c.requestId,
+          customerId: shop.id,
+          driverId: actor.id,
+          date: today,
+          kg: c.kg,
+          rate: c.rate,
+          shopRate: rate?.rate ?? null,
+          amount,
+          cash: c.cash,
+          upi: c.upi,
+          upiRef: D(c.upi).gt(0) ? c.upiRef : "",
+          signature: c.signature,
+          signedBy: c.signedBy,
+          note: c.note,
+        },
+      });
+      await enqueueNotification(
+        tx,
+        "DELIVERY_RECEIPT",
+        shop.id,
+        "DeliveryReceipt",
+        id,
+        "DELIVERY_RECEIPT:" + id,
+        actor.id,
+      );
+      return { id, number, amount: amount.toFixed(2) };
+    }
+    case "cancelReceipt": {
+      ownerOnly();
+      const r = await tx.deliveryReceipt.findUnique({ where: { id: c.id } });
+      check(r && !r.cancelledAt, "Receipt not found or already cancelled", 409);
+      await tx.deliveryReceipt.update({
+        where: { id: c.id },
+        data: {
+          cancelledAt: new Date(),
+          cancelledBy: actor.id,
+          cancelReason: c.reason,
+        },
+      });
+      return { id: c.id };
+    }
+    case "collectDue": {
+      const old = await tx.duePayment.findUnique({
+        where: { requestId: c.requestId },
+      });
+      if (old) {
+        check(
+          old.collectorId === actor.id,
+          "Request belongs to another user",
+          409,
+        );
+        return { id: old.id, number: old.number, repeated: true };
+      }
+      const paid = D(c.cash).plus(c.upi);
+      check(paid.gt(0), "Enter the cash or UPI amount received", 422);
+      // Serialise per shop so two collections cannot both pass the due check.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"book-shop:" + c.customerId}))`;
+      const shop = await tx.customer.findUnique({
+        where: { id: c.customerId },
+      });
+      check(shop, "Shop not found", 404);
+      const due = await shopDue(shop.id, tx);
+      check(
+        paid.lte(due),
+        `More than this shop owes (₹${due.toFixed(2)})`,
+        422,
+      );
+      const id = randomUUID();
+      const number = await nextNumber(tx, "P");
+      await tx.duePayment.create({
+        data: {
+          id,
+          number,
+          requestId: c.requestId,
+          customerId: shop.id,
+          collectorId: actor.id,
+          date: today,
+          cash: c.cash,
+          upi: c.upi,
+          upiRef: D(c.upi).gt(0) ? c.upiRef : "",
+          note: c.note,
+        },
+      });
+      await enqueueNotification(
+        tx,
+        "PAYMENT_CONFIRMATION",
+        shop.id,
+        "DuePayment",
+        id,
+        "PAYMENT_CONFIRMATION:due:" + id,
+        actor.id,
+      );
+      return { id, number, due: due.minus(paid).toFixed(2) };
+    }
+    case "cancelDuePayment": {
+      ownerOnly();
+      const p = await tx.duePayment.findUnique({ where: { id: c.id } });
+      check(p && !p.cancelledAt, "Payment not found or already cancelled", 409);
+      await tx.duePayment.update({
+        where: { id: c.id },
+        data: {
+          cancelledAt: new Date(),
+          cancelledBy: actor.id,
+          cancelReason: c.reason,
+        },
+      });
+      return { id: c.id };
+    }
+    case "addExpense": {
+      const old = await tx.driverExpense.findUnique({
+        where: { requestId: c.requestId },
+      });
+      if (old) return { id: old.id, repeated: true };
+      const driverId =
+        c.driverId && c.driverId !== actor.id ? c.driverId : actor.id;
+      if (driverId !== actor.id) {
+        ownerOnly();
+        await findDriver(tx, driverId);
+      }
+      return tx.driverExpense.create({
+        data: {
+          id: randomUUID(),
+          requestId: c.requestId,
+          driverId,
+          date: today,
+          category: c.category,
+          amount: c.amount,
+          note: c.note,
+          photo: c.photo ?? null,
+          actorId: actor.id,
+        },
+        select: { id: true },
+      });
+    }
+    case "cancelExpense": {
+      ownerOnly();
+      const e = await tx.driverExpense.findUnique({ where: { id: c.id } });
+      check(e && !e.cancelledAt, "Expense not found or already cancelled", 409);
+      await tx.driverExpense.update({
+        where: { id: c.id },
+        data: {
+          cancelledAt: new Date(),
+          cancelledBy: actor.id,
+          cancelReason: c.reason,
+        },
+      });
+      return { id: c.id };
+    }
+    case "giveAdvance": {
+      ownerOnly();
+      const old = await tx.driverCash.findUnique({
+        where: { requestId: c.requestId },
+      });
+      if (old) return { id: old.id, repeated: true };
+      await findDriver(tx, c.driverId);
+      const now = new Date();
+      return tx.driverCash.create({
+        data: {
+          id: randomUUID(),
+          requestId: c.requestId,
+          driverId: c.driverId,
+          kind: "ADVANCE",
+          amount: c.amount,
+          date: today,
+          note: c.note,
+          actorId: actor.id,
+          confirmedAt: now,
+          confirmedBy: actor.id,
+        },
+        select: { id: true },
+      });
+    }
+    case "handover": {
+      const old = await tx.driverCash.findUnique({
+        where: { requestId: c.requestId },
+      });
+      if (old) return { id: old.id, repeated: true };
+      const driverId = c.driverId ?? actor.id;
+      // The owner can record cash received directly; it counts at once.
+      const byOwner = driverId !== actor.id;
+      if (byOwner) {
+        ownerOnly();
+        await findDriver(tx, driverId);
+      }
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"book-driver:" + driverId}))`;
+      const inHand = await driverCashInHand(driverId, tx);
+      const [pending] = await tx.$queryRaw<{ p: Prisma.Decimal | null }[]>`
+        SELECT sum(amount) p FROM "DriverCash" WHERE "driverId"=${driverId} AND kind='HANDOVER' AND "confirmedAt" IS NULL AND "cancelledAt" IS NULL`;
+      const free = inHand.minus(pending?.p ?? 0);
+      check(
+        D(c.amount).lte(free),
+        `More than the cash being held (₹${free.toFixed(2)})`,
+        422,
+      );
+      const now = new Date();
+      return tx.driverCash.create({
+        data: {
+          id: randomUUID(),
+          requestId: c.requestId,
+          driverId,
+          kind: "HANDOVER",
+          amount: c.amount,
+          date: today,
+          note: c.note,
+          actorId: actor.id,
+          confirmedAt: byOwner ? now : null,
+          confirmedBy: byOwner ? actor.id : null,
+        },
+        select: { id: true },
+      });
+    }
+    case "confirmHandover": {
+      ownerOnly();
+      const x = await tx.driverCash.findUnique({ where: { id: c.id } });
+      check(
+        x?.kind === "HANDOVER" && !x.confirmedAt && !x.cancelledAt,
+        "Handover not found or already handled",
+        409,
+      );
+      await tx.driverCash.update({
+        where: { id: c.id },
+        data: { confirmedAt: new Date(), confirmedBy: actor.id },
+      });
+      return { id: c.id };
+    }
+    case "cancelCash": {
+      const x = await tx.driverCash.findUnique({ where: { id: c.id } });
+      check(x && !x.cancelledAt, "Entry not found or already cancelled", 409);
+      // A driver may withdraw his own handover until the owner confirms it.
+      check(
+        admin ||
+          (x.driverId === actor.id && x.kind === "HANDOVER" && !x.confirmedAt),
+        "Only the owner can cancel this",
+        403,
+      );
+      await tx.driverCash.update({
+        where: { id: c.id },
+        data: {
+          cancelledAt: new Date(),
+          cancelledBy: actor.id,
+          cancelReason: c.reason,
+        },
+      });
+      return { id: c.id };
+    }
+    case "addDriver": {
+      check(actor.role === "OWNER", "Only the owner can add drivers", 403);
+      check(
+        !(await tx.user.findUnique({ where: { email: c.email } })),
+        "A login with this email already exists",
+        409,
+      );
+      const id = randomUUID();
+      await tx.user.create({
+        data: {
+          id,
+          name: c.name,
+          email: c.email,
+          role: "DRIVER",
+          emailVerified: true,
+        },
+      });
+      await tx.account.create({
+        data: {
+          id: randomUUID(),
+          accountId: id,
+          providerId: "credential",
+          userId: id,
+          password: await hashPassword(c.password),
+        },
+      });
+      return { id };
+    }
+    case "setDriverActive": {
+      check(actor.role === "OWNER", "Only the owner can change logins", 403);
+      check(c.id !== actor.id, "You cannot turn off your own login", 422);
+      const u = await tx.user.findUnique({ where: { id: c.id } });
+      check(u?.role === "DRIVER", "Driver not found", 404);
+      await tx.user.update({ where: { id: c.id }, data: { active: c.active } });
+      if (!c.active) await tx.session.deleteMany({ where: { userId: c.id } });
+      return { id: c.id };
+    }
+  }
+}

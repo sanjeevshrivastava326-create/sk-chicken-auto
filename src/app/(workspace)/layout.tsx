@@ -7,7 +7,14 @@ import {
   type Attention,
   type SearchScope,
 } from "@/components/shell/app-shell";
-import { createActions, navGroups, type NavItem } from "@/components/shell/nav";
+import {
+  createActions,
+  navGroups,
+  simpleNav,
+  type NavItem,
+} from "@/components/shell/nav";
+import { simpleMode } from "@/lib/mode";
+import { bookAttention, isAdmin } from "@/lib/book/queries";
 
 // Phone bottom tabs: the four most-used destinations for each role.
 const tabOrder: Record<string, string[]> = {
@@ -28,6 +35,53 @@ export default async function Workspace({
   children: React.ReactNode;
 }) {
   const user = await requireUser();
+  if (simpleMode()) {
+    const nav = simpleNav(isAdmin(user.role));
+    const sGroups = nav.groups
+      .map((g) => ({
+        ...g,
+        items: g.items.filter((i) => can(user.role, i.permission)),
+      }))
+      .filter((g) => g.items.length);
+    const sAll = new Map<string, NavItem>(
+      sGroups.flatMap((g) => g.items.map((i) => [i.href, i] as const)),
+    );
+    const b = isAdmin(user.role)
+      ? await bookAttention().catch(() => null)
+      : null;
+    return (
+      <AppShell
+        user={{ name: user.name, role: user.role }}
+        groups={sGroups}
+        tabs={nav.tabs.map((h) => sAll.get(h)).filter((i): i is NavItem => !!i)}
+        badges={{}}
+        attention={
+          b
+            ? [
+                {
+                  label: "Cash handovers to confirm",
+                  hint: "Drivers handed you cash",
+                  count: b.handovers,
+                  href: "/drivers",
+                  tone: "warn",
+                },
+                {
+                  label: "Receipts not confirmed by shop",
+                  hint: "Older than a day",
+                  count: b.unconfirmed,
+                  href: "/receipts?status=unconfirmed",
+                  tone: "warn",
+                },
+              ]
+            : []
+        }
+        createLinks={nav.create}
+        searchScopes={[]}
+      >
+        {children}
+      </AppShell>
+    );
+  }
   // Server-side permission filtering; pages and APIs still enforce access independently.
   const groups = navGroups
     .map((g) => ({

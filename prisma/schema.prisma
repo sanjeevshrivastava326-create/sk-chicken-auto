@@ -163,6 +163,7 @@ model Customer {
   gstin            String?
   creditLimit      Decimal           @default(0) @db.Decimal(18, 2)
   paymentTermsDays Int               @default(0)
+  openingDue       Decimal           @default(0) @db.Decimal(18, 2)
   active           Boolean           @default(true)
   version          Int               @default(1)
   createdAt        DateTime          @default(now())
@@ -1175,4 +1176,93 @@ model WhatsAppMessageStatus {
  statusAt DateTime
  createdAt DateTime @default(now())
  @@unique([providerMessageId, status])
+}
+
+// Simple delivery book (see docs/SIMPLE-FLOW.md).
+model ShopRate {
+ id String @id
+ customerId String
+ rate Decimal @db.Decimal(18,2)
+ actorId String
+ createdAt DateTime @default(now())
+ @@index([customerId, createdAt])
+}
+model DeliveryReceipt {
+ id String @id
+ number String @unique
+ requestId String @unique
+ customerId String
+ driverId String
+ date String
+ kg Decimal @db.Decimal(18,3)
+ rate Decimal @db.Decimal(18,2)
+ shopRate Decimal? @db.Decimal(18,2)
+ amount Decimal @db.Decimal(18,2)
+ cash Decimal @db.Decimal(18,2)
+ upi Decimal @db.Decimal(18,2)
+ upiRef String @default("")
+ signature String
+ signedBy String
+ note String @default("")
+ confirmedAt DateTime?
+ confirmedVia String?
+ cancelledAt DateTime?
+ cancelledBy String?
+ cancelReason String @default("")
+ createdAt DateTime @default(now())
+ @@index([date])
+ @@index([customerId, date])
+ @@index([driverId, date])
+}
+model DuePayment {
+ id String @id
+ number String @unique
+ requestId String @unique
+ customerId String
+ collectorId String
+ date String
+ cash Decimal @db.Decimal(18,2)
+ upi Decimal @db.Decimal(18,2)
+ upiRef String @default("")
+ note String @default("")
+ cancelledAt DateTime?
+ cancelledBy String?
+ cancelReason String @default("")
+ createdAt DateTime @default(now())
+ @@index([customerId, date])
+ @@index([collectorId, date])
+}
+model DriverExpense {
+ id String @id
+ requestId String @unique
+ driverId String
+ date String
+ category String
+ amount Decimal @db.Decimal(18,2)
+ note String @default("")
+ photo String?
+ actorId String
+ cancelledAt DateTime?
+ cancelledBy String?
+ cancelReason String @default("")
+ createdAt DateTime @default(now())
+ @@index([driverId, date])
+ @@index([date])
+}
+model DriverCash {
+ id String @id
+ requestId String @unique
+ driverId String
+ kind String
+ amount Decimal @db.Decimal(18,2)
+ date String
+ note String @default("")
+ actorId String
+ confirmedAt DateTime?
+ confirmedBy String?
+ cancelledAt DateTime?
+ cancelledBy String?
+ cancelReason String @default("")
+ createdAt DateTime @default(now())
+ @@index([driverId, date])
 }

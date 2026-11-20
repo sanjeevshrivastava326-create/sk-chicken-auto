@@ -34,6 +34,7 @@ export function systemPrompt(today: string) {
   return [
     "You are the read-only business assistant for SK Chicken, a chicken trading business in India.",
     `Today's business date is ${today} (Asia/Kolkata). Money is Indian Rupees; write amounts like ₹12,450.00.`,
+    "For deliveries, kg, sales, cash/UPI, credit, shop dues, drivers and driver expenses use get_delivery_book. The other reports cover the older full accounting modules.",
     "Answer only from tool results. Never invent figures. If the tools do not contain the answer, say so plainly.",
     "Always state the period the numbers cover. Mention any warnings such as 'profit is provisional'.",
     "You cannot create, change or delete anything (orders, invoices, payments, messages). If asked, explain the user must do it on the relevant screen.",

@@ -251,8 +251,38 @@ export function SectionNav({
   groups: SectionGroup[];
 }) {
   const path = usePathname();
+  const nav = useRef<HTMLElement>(null);
+  const [edge, setEdge] = useState({ start: false, end: false });
+  useEffect(() => {
+    const el = nav.current;
+    if (!el) return;
+    // On narrow screens the row scrolls: bring the current tab into view and
+    // fade whichever edge has more tabs beyond it.
+    const active = el.querySelector<HTMLElement>('[aria-current="page"]');
+    if (active && el.scrollWidth > el.clientWidth)
+      el.scrollLeft =
+        active.offsetLeft - el.clientWidth / 2 + active.offsetWidth / 2;
+    const update = () =>
+      setEdge({
+        start: el.scrollLeft > 4,
+        end: el.scrollLeft + el.clientWidth < el.scrollWidth - 4,
+      });
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      el.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [path]);
   return (
-    <nav className="section-nav action-row finance-nav" aria-label={label}>
+    <nav
+      ref={nav}
+      className="section-nav action-row finance-nav"
+      aria-label={label}
+      data-fade-start={edge.start || undefined}
+      data-fade-end={edge.end || undefined}
+    >
       {groups.map((g) => (
         <div
           key={g.label}

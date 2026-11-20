@@ -58,3 +58,6 @@ export function greeting(now = new Date()) {
   );
   return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 }
+/** "1 receipt", "3 receipts". */
+export const count = (n: number, one: string, many = one + "s") =>
+  `${n} ${n === 1 ? one : many}`;
