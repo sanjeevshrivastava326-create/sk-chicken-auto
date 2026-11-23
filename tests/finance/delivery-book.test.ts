@@ -316,3 +316,53 @@ it("BK-10 drivers cannot enter for others, earlier days or paper receipts; owner
     }),
   ).rejects.toMatchObject({ status: 403 });
 });
+
+it("BK-11 owner dates advances and handovers, and marks a receipt confirmed for the shop", async () => {
+  const d = new Date(businessDate() + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() - 3);
+  const earlier = d.toISOString().slice(0, 10);
+  const start = await cashOf(driver);
+  await book(owner, {
+    type: "giveAdvance",
+    requestId: randomUUID(),
+    driverId: driver,
+    amount: "300",
+    date: earlier,
+  });
+  await book(owner, {
+    type: "handover",
+    requestId: randomUUID(),
+    driverId: driver,
+    amount: "200",
+    date: earlier,
+  });
+  expect((await cashOf(driver)) - start).toBeCloseTo(100, 2);
+  await expect(
+    book(driver, {
+      type: "handover",
+      requestId: randomUUID(),
+      amount: "1",
+      date: earlier,
+    }),
+  ).rejects.toMatchObject({ status: 403 });
+  const r = await book(driver, {
+    type: "createReceipt",
+    requestId: randomUUID(),
+    customerId: shopId,
+    kg: "1",
+    rate: "100",
+    cash: "100",
+    upi: "0",
+    signature: sig,
+    signedBy: "x",
+  });
+  await expect(
+    book(driver, { type: "confirmReceipt", id: r.id }),
+  ).rejects.toMatchObject({ status: 403 });
+  await book(owner, { type: "confirmReceipt", id: r.id });
+  const [row] = await listReceipts({ id: owner, role: "OWNER" }, { id: r.id });
+  expect(row.confirmedVia).toBe("OWNER");
+  await expect(
+    book(owner, { type: "confirmReceipt", id: r.id }),
+  ).rejects.toMatchObject({ status: 409 });
+});

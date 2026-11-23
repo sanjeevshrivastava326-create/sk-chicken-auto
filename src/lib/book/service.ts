@@ -125,7 +125,6 @@ export async function executeBook(actorId: string, input: unknown) {
 async function run(tx: Tx, actor: Actor, c: BookCommand) {
   const admin = isAdmin(actor.role);
   const ownerOnly = () => check(admin, "Only the owner can do this", 403);
-  const today = businessDate();
   switch (c.type) {
     case "createShop": {
       check(
@@ -405,6 +404,7 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
       });
       if (old) return { id: old.id, repeated: true };
       await findDriver(tx, c.driverId);
+      const adv = await entryFor(tx, actor, admin, c.driverId, c.date);
       const now = new Date();
       return tx.driverCash.create({
         data: {
@@ -413,7 +413,7 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
           driverId: c.driverId,
           kind: "ADVANCE",
           amount: c.amount,
-          date: today,
+          date: adv.day,
           note: c.note,
           actorId: actor.id,
           confirmedAt: now,
@@ -428,6 +428,13 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
       });
       if (old) return { id: old.id, repeated: true };
       const driverId = c.driverId ?? actor.id;
+      const { day: handDay } = await entryFor(
+        tx,
+        actor,
+        admin,
+        driverId,
+        c.date,
+      );
       // The owner can record cash received directly; it counts at once.
       const byOwner = driverId !== actor.id;
       if (byOwner) {
@@ -452,7 +459,7 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
           driverId,
           kind: "HANDOVER",
           amount: c.amount,
-          date: today,
+          date: handDay,
           note: c.note,
           actorId: actor.id,
           confirmedAt: byOwner ? now : null,
@@ -460,6 +467,21 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
         },
         select: { id: true },
       });
+    }
+    case "confirmReceipt": {
+      // For a shop that said OK on the phone instead of tapping the link.
+      ownerOnly();
+      const r = await tx.deliveryReceipt.findUnique({ where: { id: c.id } });
+      check(
+        r && !r.cancelledAt && !r.confirmedAt,
+        "Receipt not found, cancelled or already confirmed",
+        409,
+      );
+      await tx.deliveryReceipt.update({
+        where: { id: c.id },
+        data: { confirmedAt: new Date(), confirmedVia: "OWNER" },
+      });
+      return { id: c.id };
     }
     case "confirmHandover": {
       ownerOnly();

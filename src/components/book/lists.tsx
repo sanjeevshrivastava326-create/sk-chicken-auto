@@ -16,6 +16,15 @@ const time = (iso: string) =>
     minute: "2-digit",
   }).format(new Date(iso));
 
+// The business day the owner chose, with the time only when it was entered
+// on that same day (records copied from paper later show just the day).
+const isoDay = (iso: string) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(
+    new Date(iso),
+  );
+const dayAndTime = (day: string, createdAt: string) =>
+  isoDay(createdAt) === day ? when(createdAt) : when(day);
+
 export function ReceiptStatus({ r }: { r: Receipt }) {
   if (r.cancelledAt)
     return (
@@ -173,7 +182,7 @@ export function CashList({
               {showDriver && ` · ${x.driver}`}
             </strong>
             <small>
-              {when(x.createdAt)}
+              {dayAndTime(x.date, x.createdAt)}
               {x.note && ` · ${x.note}`}
             </small>
             {x.cancelledAt && (
@@ -225,7 +234,7 @@ export function DuePaymentList({
           <div className="bk-row-main">
             <strong>{p.shop}</strong>
             <small>
-              {p.number} · {when(p.createdAt)} · {p.collector}
+              {p.number} · {dayAndTime(p.date, p.createdAt)} · {p.collector}
             </small>
             {p.cancelledAt && (
               <small className="danger-text">Cancelled: {p.cancelReason}</small>

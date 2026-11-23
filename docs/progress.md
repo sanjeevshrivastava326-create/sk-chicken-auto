@@ -450,3 +450,14 @@ Some drivers cannot type, so the owner can enter everything for them.
   - Finance suite: 98/101 (new BK-09, BK-10 pass; same 3 historical failures).
   - Browser: delivery-book, foundation and UI-shell suites 26/26.
   - Layout audit: 0 issues.
+
+### Owner can do everything end to end (23 November 2026)
+
+- **Owner rights:** the owner can do every delivery-book action a driver can, for any driver or himself, including advances and cash handovers dated up to 60 days back.
+- **Confirm by phone:** he can mark a receipt as "Shop confirmed (by phone)" (`confirmedVia = OWNER`) when the shop agreed by phone or in person.
+- **Dates in lists:** cash and due-payment lists show the chosen business day rather than the day the entry was typed.
+- **Migration** `202611230001_owner_confirm`.
+- **Verification:**
+  - Finance suite: 99/102 (BK-11 new; same 3 historical failures).
+  - Browser: delivery-book, foundation and UI-shell suites 26/26.
+  - Unit: 64/64.

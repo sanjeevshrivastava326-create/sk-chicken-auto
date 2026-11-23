@@ -127,6 +127,7 @@ export default async function DriverPage({
             kind="giveAdvance"
             driverId={d.id}
             label="Advance amount (₹)"
+            withDate
           />
         </section>
         <section className="bk-card" aria-labelledby="recv">
@@ -136,6 +137,7 @@ export default async function DriverPage({
             driverId={d.id}
             max={Number(d.cashInHand)}
             label="Cash received (₹)"
+            withDate
           />
         </section>
       </div>

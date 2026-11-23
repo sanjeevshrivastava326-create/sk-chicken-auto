@@ -6,7 +6,7 @@ import { isAdmin, listReceipts, shopDue } from "@/lib/book/queries";
 import { PAYMENT_LABEL, paymentMode } from "@/lib/book/math";
 import { inr, quantity, when } from "@/lib/format";
 import { ReceiptStatus } from "@/components/book/lists";
-import { CancelControl } from "@/components/book/forms";
+import { CancelControl, ConfirmByShop } from "@/components/book/forms";
 export const metadata = { title: "Receipt" };
 export const dynamic = "force-dynamic";
 
@@ -70,8 +70,9 @@ export default async function ReceiptPage({
           <div>
             <dt>Date</dt>
             <dd>
-              {r.createdAt.slice(0, 10) === r.date ||
-              when(r.createdAt).startsWith(when(r.date))
+              {new Intl.DateTimeFormat("en-CA", {
+                timeZone: "Asia/Kolkata",
+              }).format(new Date(r.createdAt)) === r.date
                 ? when(r.createdAt)
                 : when(r.date)}
             </dd>
@@ -164,7 +165,7 @@ export default async function ReceiptPage({
             ? (WA[r.whatsapp] ?? r.whatsapp)
             : "Not sent (shop has not agreed to WhatsApp, or WhatsApp is off)"}
           {r.confirmedAt &&
-            ` · Shop confirmed ${when(r.confirmedAt)} (${r.confirmedVia === "WHATSAPP" ? "WhatsApp reply" : "receipt link"})`}
+            ` · Shop confirmed ${when(r.confirmedAt)} (${r.confirmedVia === "WHATSAPP" ? "WhatsApp reply" : r.confirmedVia === "OWNER" ? "marked by owner" : "receipt link"})`}
         </p>
         {r.cancelledAt && (
           <p className="form-error">
@@ -179,6 +180,9 @@ export default async function ReceiptPage({
         <Link href="/today" className="button">
           Back to today
         </Link>
+        {isAdmin(user.role) && !r.cancelledAt && !r.confirmedAt && (
+          <ConfirmByShop id={r.id} />
+        )}
         {isAdmin(user.role) && !r.cancelledAt && (
           <CancelControl type="cancelReceipt" id={r.id} what="receipt" />
         )}

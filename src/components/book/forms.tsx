@@ -368,16 +368,20 @@ export function CashForm({
   driverId,
   max,
   label,
+  withDate,
 }: {
   kind: "handover" | "giveAdvance";
   driverId?: string;
   max?: number;
   label: string;
+  /** Owner only: allow an earlier date (entering from paper). */
+  withDate?: boolean;
 }) {
   const { send, busy, error } = useBook();
   const requestId = useRef(newRequestId());
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
+  const [date, setDate] = useState(todayIst());
   return (
     <form
       className="bk-inline-form"
@@ -391,6 +395,7 @@ export function CashForm({
             ...(driverId ? { driverId } : {}),
             amount: Number(amount || 0).toFixed(2),
             note,
+            ...(withDate ? { date } : {}),
           },
           kind === "handover" ? "Handover saved" : "Advance saved",
         );
@@ -410,6 +415,17 @@ export function CashForm({
           placeholder={max !== undefined ? `Up to ${rupees(max)}` : "0.00"}
         />
       </label>
+      {withDate && (
+        <label>
+          Date
+          <input
+            type="date"
+            value={date}
+            max={todayIst()}
+            onChange={(e) => setDate(e.target.value || todayIst())}
+          />
+        </label>
+      )}
       <label>
         Note (optional)
         <input
@@ -423,6 +439,29 @@ export function CashForm({
       </button>
       <ErrorLine error={error} />
     </form>
+  );
+}
+
+export function ConfirmByShop({ id }: { id: string }) {
+  const { send, busy } = useBook();
+  const confirm = useConfirm();
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={async () => {
+        if (
+          await confirm({
+            title: "Mark as confirmed by the shop?",
+            body: "Use this when the shop owner said the receipt is correct by phone or in person.",
+            confirmLabel: "Yes, shop confirmed",
+          })
+        )
+          await send({ type: "confirmReceipt", id }, "Receipt confirmed");
+      }}
+    >
+      <Check size={16} aria-hidden="true" /> Shop confirmed (by phone)
+    </button>
   );
 }
 

@@ -121,6 +121,7 @@ export const bookCommand = z.discriminatedUnion("type", [
       type: z.literal("giveAdvance"),
       requestId,
       driverId: id,
+      date: businessDay.optional(),
       amount: positiveMoney,
       note,
     })
@@ -130,11 +131,13 @@ export const bookCommand = z.discriminatedUnion("type", [
       type: z.literal("handover"),
       requestId,
       driverId: id.optional(),
+      date: businessDay.optional(),
       amount: positiveMoney,
       note,
     })
     .strict(),
   z.object({ type: z.literal("confirmHandover"), id }).strict(),
+  z.object({ type: z.literal("confirmReceipt"), id }).strict(),
   z.object({ type: z.literal("cancelCash"), id, reason }).strict(),
   z
     .object({
