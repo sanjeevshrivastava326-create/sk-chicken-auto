@@ -80,21 +80,17 @@ const owner = (
   await db.user.findUniqueOrThrow({ where: { email: "owner@skchicken.local" } })
 ).id;
 
-// Drivers: rename the seeded driver, add two more.
+// Drivers: Ramesh keeps the seeded login (optional); Suresh and Imran have
+// no login, as most drivers will: the owner enters their records.
 const d1 = await db.user.update({
   where: { email: "driver@skchicken.local" },
   data: { name: "Ramesh" },
 });
 const drivers = [d1.id];
-for (const [name, email] of [
-  ["Suresh", "driver2@skchicken.local"],
-  ["Imran", "driver3@skchicken.local"],
-]) {
-  const old = await db.user.findUnique({ where: { email } });
+for (const name of ["Suresh", "Imran"]) {
+  const old = await db.user.findFirst({ where: { name, role: "DRIVER" } });
   drivers.push(
-    old
-      ? old.id
-      : (await book(owner, { type: "addDriver", name, email, password })).id,
+    old ? old.id : (await book(owner, { type: "addDriver", name })).id,
   );
 }
 

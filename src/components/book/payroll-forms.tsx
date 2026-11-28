@@ -201,6 +201,8 @@ export function StaffForm({
   const set = <K extends keyof StaffValue>(k: K, val: StaffValue[K]) =>
     setV((s) => ({ ...s, [k]: val }));
   const editing = !!initial?.id;
+  // New drivers are also added as drivers for receipts (no login needed).
+  const [asDriver, setAsDriver] = useState(true);
   return (
     <form
       className="bk-form"
@@ -224,7 +226,11 @@ export function StaffForm({
                 active: v.active,
                 ...base,
               }
-            : { type: "addStaff", ...base },
+            : {
+                type: "addStaff",
+                ...base,
+                asDriver: v.role === "DRIVER" && !v.userId && asDriver,
+              },
           editing ? "Saved" : "Staff added",
         );
         if (r) {
@@ -299,12 +305,12 @@ export function StaffForm({
         </label>
         {(logins.length > 0 || v.userId) && (
           <label>
-            Driver login (optional)
+            Link to an existing driver (optional)
             <select
               value={v.userId}
               onChange={(e) => set("userId", e.target.value)}
             >
-              <option value="">No login</option>
+              <option value="">None</option>
               {logins.map((l) => (
                 <option key={l.id} value={l.id}>
                   {l.name}
@@ -314,6 +320,16 @@ export function StaffForm({
           </label>
         )}
       </div>
+      {!editing && v.role === "DRIVER" && !v.userId && (
+        <label className="bk-check">
+          <input
+            type="checkbox"
+            checked={asDriver}
+            onChange={(e) => setAsDriver(e.target.checked)}
+          />
+          Also add him as a driver for receipts and expenses
+        </label>
+      )}
       {editing && (
         <label className="bk-check">
           <input

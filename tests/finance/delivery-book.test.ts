@@ -577,3 +577,51 @@ it("BK-15 owner records chicken bought; profit and shrinkage use it", async () =
   const undone = await profitForMonth(month, today);
   expect(undone.purchases).toBe(before.purchases);
 });
+
+it("BK-16 owner adds drivers without a login and enters their receipts; they cannot sign in", async () => {
+  const name = "No Login " + randomUUID().slice(0, 4);
+  const { id } = await book(owner, { type: "addDriver", name });
+  const u = await db.user.findUniqueOrThrow({ where: { id } });
+  expect(u.role).toBe("DRIVER");
+  expect(u.email.endsWith("@no-login.invalid")).toBe(true);
+  // No password means no way to sign in.
+  expect(await db.account.count({ where: { userId: id } })).toBe(0);
+  const r = await book(owner, {
+    type: "createReceipt",
+    requestId: randomUUID(),
+    customerId: shopId,
+    driverId: id,
+    kg: "2",
+    rate: "180",
+    cash: "360",
+    upi: "0",
+    paperSigned: true,
+    signedBy: "Shop owner",
+  });
+  const [row] = await listReceipts({ id: owner, role: "OWNER" }, { id: r.id });
+  expect(row.driverId).toBe(id);
+  // A password without an email is refused; drivers cannot add drivers.
+  await expect(
+    book(owner, { type: "addDriver", name: "X Y", password: "a".repeat(12) }),
+  ).rejects.toMatchObject({ status: 422 });
+  await expect(
+    book(driver, { type: "addDriver", name: "Sneaky" }),
+  ).rejects.toMatchObject({ status: 403 });
+
+  // A driver added from Staff & salary becomes a receipt driver too.
+  const s = await book(owner, {
+    type: "addStaff",
+    name: "Staff Driver " + randomUUID().slice(0, 4),
+    role: "DRIVER",
+    mobile: "",
+    monthlySalary: "15000",
+    joinedOn: businessDate(),
+    asDriver: true,
+  });
+  const staff = await db.staff.findUniqueOrThrow({ where: { id: s.id } });
+  expect(staff.userId).toBeTruthy();
+  const linked = await db.user.findUniqueOrThrow({
+    where: { id: staff.userId! },
+  });
+  expect(linked).toMatchObject({ role: "DRIVER", name: staff.name });
+});

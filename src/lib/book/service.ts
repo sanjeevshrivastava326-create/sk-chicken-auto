@@ -9,6 +9,7 @@ import {
   normalizePhone,
 } from "../integrations/whatsapp/service";
 import { bookCommand, type BookCommand } from "./validation";
+import { NO_LOGIN_DOMAIN } from "./labels";
 import { receiptAmount, receiptDue, type Num } from "./math";
 import { driverCashInHand, isAdmin, shopDue } from "./queries";
 
@@ -96,6 +97,24 @@ async function entryFor(
     );
   }
   return { who, day };
+}
+
+/**
+ * A driver the owner enters records for. No password and an email address
+ * that can never receive mail, so this person cannot sign in.
+ */
+async function addDriverWithoutLogin(tx: Tx, name: string) {
+  const id = randomUUID();
+  await tx.user.create({
+    data: {
+      id,
+      name,
+      email: `driver-${id}@${NO_LOGIN_DOMAIN}`,
+      role: "DRIVER",
+      emailVerified: false,
+    },
+  });
+  return id;
 }
 
 export async function executeBook(actorId: string, input: unknown) {
@@ -522,6 +541,11 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
     }
     case "addDriver": {
       check(actor.role === "OWNER", "Only the owner can add drivers", 403);
+      if (!c.email) {
+        check(!c.password, "Enter a login email for the password", 422);
+        return { id: await addDriverWithoutLogin(tx, c.name) };
+      }
+      check(!!c.password, "Set a password (12+ characters)", 422);
       check(
         !(await tx.user.findUnique({ where: { email: c.email } })),
         "A login with this email already exists",
@@ -543,7 +567,7 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
           accountId: id,
           providerId: "credential",
           userId: id,
-          password: await hashPassword(c.password),
+          password: await hashPassword(c.password!),
         },
       });
       return { id };
@@ -592,6 +616,9 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
         userId,
       };
       if (c.type === "addStaff") {
+        // A driver added from Staff is also a driver for receipts (no login).
+        if (c.asDriver && c.role === "DRIVER" && !userId)
+          data.userId = await addDriverWithoutLogin(tx, c.name);
         const id = randomUUID();
         await tx.staff.create({ data: { id, ...data } });
         return { id };

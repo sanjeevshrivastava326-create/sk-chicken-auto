@@ -250,9 +250,8 @@ console.log(`
 
   Logins (password is SEED_PASSWORD in your .env):
     Owner      owner@skchicken.local
-    Drivers    driver@skchicken.local   (Ramesh)
-               driver2@skchicken.local  (Suresh)
-               driver3@skchicken.local  (Imran)
+    Driver     driver@skchicken.local   (Ramesh, optional login)
+    Suresh and Imran have no login: the owner enters their records.
 
   WhatsApp: "Share on WhatsApp" opens your own WhatsApp with the
   message ready; nothing is sent until you tap Send there.

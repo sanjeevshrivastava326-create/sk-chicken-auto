@@ -780,47 +780,74 @@ export function RateForm({
 // ---------- Drivers ----------
 export function DriverForm() {
   const { send, busy, error } = useBook();
-  const [v, setV] = useState({ name: "", email: "", password: "" });
+  const empty = { name: "", email: "", password: "" };
+  const [v, setV] = useState(empty);
+  const [login, setLogin] = useState(false);
   return (
     <form
       className="bk-form"
       noValidate
       onSubmit={async (e) => {
         e.preventDefault();
-        if (await send({ type: "addDriver", ...v }, "Driver login created"))
-          setV({ name: "", email: "", password: "" });
+        const ok = await send(
+          {
+            type: "addDriver",
+            name: v.name,
+            ...(login ? { email: v.email, password: v.password } : {}),
+          },
+          login ? "Driver login created" : "Driver added",
+        );
+        if (ok) {
+          setV(empty);
+          setLogin(false);
+        }
       }}
     >
-      <div className="bk-grid2">
-        <label>
-          Driver name
-          <input
-            value={v.name}
-            onChange={(e) => setV({ ...v, name: e.target.value })}
-          />
-        </label>
-        <label>
-          Login email
-          <input
-            type="email"
-            value={v.email}
-            onChange={(e) => setV({ ...v, email: e.target.value })}
-            placeholder="driver3@skchicken.local"
-          />
-        </label>
-        <label className="bk-span2">
-          Password (12+ characters; tell the driver)
-          <input
-            type="text"
-            autoComplete="new-password"
-            value={v.password}
-            onChange={(e) => setV({ ...v, password: e.target.value })}
-          />
-        </label>
-      </div>
+      <label>
+        Driver name
+        <input
+          value={v.name}
+          maxLength={100}
+          onChange={(e) => setV({ ...v, name: e.target.value })}
+        />
+      </label>
+      <p className="muted">
+        You enter his receipts, expenses and cash yourself. He does not need to
+        use the app.
+      </p>
+      <label className="bk-check">
+        <input
+          type="checkbox"
+          checked={login}
+          onChange={(e) => setLogin(e.target.checked)}
+        />
+        Give him a login (only if he will use the app on his own phone)
+      </label>
+      {login && (
+        <div className="bk-grid2">
+          <label>
+            Login email
+            <input
+              type="email"
+              value={v.email}
+              onChange={(e) => setV({ ...v, email: e.target.value })}
+              placeholder="driver@example.com"
+            />
+          </label>
+          <label>
+            Password (12+ characters; tell the driver)
+            <input
+              type="text"
+              autoComplete="new-password"
+              value={v.password}
+              onChange={(e) => setV({ ...v, password: e.target.value })}
+            />
+          </label>
+        </div>
+      )}
       <ErrorLine error={error} />
       <button className="primary" disabled={busy}>
-        {busy ? "Creating…" : "Create driver login"}
+        {busy ? "Saving…" : login ? "Create driver login" : "Add driver"}
       </button>
     </form>
   );
@@ -829,10 +856,13 @@ export function DriverActive({
   id,
   active,
   name,
+  hasLogin = true,
 }: {
   id: string;
   active: boolean;
   name: string;
+  /** Drivers without a login are just marked as left / working again. */
+  hasLogin?: boolean;
 }) {
   const { send, busy } = useBook();
   const confirm = useConfirm();
@@ -844,23 +874,40 @@ export function DriverActive({
       onClick={async () => {
         if (
           await confirm({
-            title: active
-              ? `Turn off ${name}'s login?`
-              : `Turn on ${name}'s login?`,
-            body: active
-              ? "They will be signed out and cannot log in. Their records stay."
-              : "They can log in again.",
-            confirmLabel: active ? "Turn off" : "Turn on",
+            title: hasLogin
+              ? active
+                ? `Turn off ${name}'s login?`
+                : `Turn on ${name}'s login?`
+              : active
+                ? `Mark ${name} as left?`
+                : `Mark ${name} as working again?`,
+            body: hasLogin
+              ? active
+                ? "They will be signed out and cannot log in. Their records stay."
+                : "They can log in again."
+              : active
+                ? "He will not be listed for new receipts. His records stay."
+                : "He will be listed for new receipts again.",
+            confirmLabel: hasLogin
+              ? active
+                ? "Turn off"
+                : "Turn on"
+              : active
+                ? "Mark as left"
+                : "Working again",
             tone: active ? "danger" : "default",
           })
         )
-          await send(
-            { type: "setDriverActive", id, active: !active },
-            "Login updated",
-          );
+          await send({ type: "setDriverActive", id, active: !active }, "Saved");
       }}
     >
-      {active ? "Turn off login" : "Turn on login"}
+      {hasLogin
+        ? active
+          ? "Turn off login"
+          : "Turn on login"
+        : active
+          ? "Mark as left"
+          : "Working again"}
     </button>
   );
 }

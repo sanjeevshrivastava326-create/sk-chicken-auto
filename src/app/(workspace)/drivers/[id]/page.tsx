@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CirclePlus, HandCoins, ReceiptIndianRupee } from "lucide-react";
 import { requireUser } from "@/lib/session";
+import { hasLogin } from "@/lib/book/labels";
 import { businessDate } from "@/lib/trading/math";
 import { shift } from "@/lib/reporting/periods";
 import {
@@ -53,12 +54,19 @@ export default async function DriverPage({
         <div>
           <h1>{d.name}</h1>
           <p className="muted">
-            {d.email}
-            {!d.active && " · login off"}
+            {hasLogin(d.email)
+              ? d.email + (d.active ? "" : " · login off")
+              : "No login · you enter his records" +
+                (d.active ? "" : " · left")}
           </p>
         </div>
         {user.role === "OWNER" && d.role === "DRIVER" && (
-          <DriverActive id={d.id} active={d.active} name={d.name} />
+          <DriverActive
+            id={d.id}
+            active={d.active}
+            name={d.name}
+            hasLogin={hasLogin(d.email)}
+          />
         )}
       </header>
       <section className="bk-stats" aria-label="Driver summary">

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { requireUser } from "@/lib/session";
+import { hasLogin } from "@/lib/book/labels";
 import { businessDate } from "@/lib/trading/math";
 import { driverSummaries, listCash } from "@/lib/book/queries";
 import { count, inr, quantity, when } from "@/lib/format";
@@ -63,7 +64,8 @@ export default async function Drivers() {
               <div className="bk-driver-top">
                 <strong>
                   {d.name}
-                  {!d.active && " (login off)"}
+                  {!d.active &&
+                    (hasLogin(d.email) ? " (login off)" : " (left)")}
                 </strong>
                 <ChevronRight size={16} aria-hidden="true" />
               </div>
@@ -96,7 +98,7 @@ export default async function Drivers() {
       {user.role === "OWNER" && (
         <details className="bk-card bk-collapsible">
           <summary>
-            <h2>Add a driver login</h2>
+            <h2>Add a driver</h2>
           </summary>
           <DriverForm />
         </details>

@@ -237,7 +237,7 @@ export default async function Today() {
           </ul>
         ) : (
           <p className="muted">
-            No drivers yet. <Link href="/drivers">Add a driver login</Link>.
+            No drivers yet. <Link href="/drivers">Add a driver</Link>.
           </p>
         )}
       </section>

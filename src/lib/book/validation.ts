@@ -166,9 +166,15 @@ export const bookCommand = z.discriminatedUnion("type", [
   z
     .object({
       type: z.literal("addDriver"),
-      name: z.string().trim().min(2).max(100),
-      email: z.email().toLowerCase(),
-      password: z.string().min(12, "Password needs 12+ characters").max(128),
+      name: z.string().trim().min(2, "Enter the driver's name").max(100),
+      // Optional: most drivers have no login; the owner enters for them.
+      email: z.email().toLowerCase().optional().or(z.literal("")),
+      password: z
+        .string()
+        .min(12, "Password needs 12+ characters")
+        .max(128)
+        .optional()
+        .or(z.literal("")),
     })
     .strict(),
   z
@@ -222,6 +228,8 @@ export const bookCommand = z.discriminatedUnion("type", [
       absentCut: money.default("0"),
       joinedOn: businessDay,
       userId: id.optional().or(z.literal("")),
+      /** Also add this person as a driver (no login) for receipts. */
+      asDriver: z.boolean().default(false),
     })
     .strict(),
   z

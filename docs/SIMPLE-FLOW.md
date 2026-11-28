@@ -103,3 +103,7 @@ The owner keeps using his own WhatsApp Business app (chats, voice notes, profile
 - "Copy message" fallback on every share button.
 
 The automatic WhatsApp code (templates, webhook, inbox) stays in place and can be switched on later with the Meta settings.
+
+## Owner-only use: drivers without a login (28 Nov 2026)
+
+Only the owner uses the app. **Drivers → Add a driver** takes just a name; the owner picks that driver on receipts, expenses, advances and cash. Such drivers have no password and an `@no-login.invalid` address, so they can never sign in. A login stays optional (tick "Give him a login"). On their page the button is "Mark as left / Working again" instead of login on/off. In Staff & salary, adding someone with work "Driver" also adds him as a driver for receipts (tick on by default), so he is entered once.
