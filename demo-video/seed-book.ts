@@ -4,7 +4,6 @@
 // handovers. Today's receipts go through the real service (same rules as the
 // app); earlier days are written directly with their past dates.
 import { randomUUID } from "node:crypto";
-import { deflateSync, crc32 } from "node:zlib";
 import { db } from "@/lib/db";
 import { executeBook } from "@/lib/book/service";
 import { executeMessagingCommand } from "@/lib/integrations/whatsapp/service";
@@ -22,57 +21,7 @@ if (!password || password.length < 12)
 // Deterministic random numbers so every demo looks the same.
 let seed = 20261120;
 const rand = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
-const pick = <T>(xs: T[]) => xs[Math.floor(rand() * xs.length)];
 const between = (a: number, b: number) => a + rand() * (b - a);
-
-// A small PNG of a handwritten-looking squiggle (no canvas library needed).
-function signaturePng(variant: number) {
-  const w = 320,
-    h = 110;
-  const px = new Uint8Array(w * h).fill(255);
-  const dot = (x: number, y: number) => {
-    for (let dx = -1; dx <= 1; dx++)
-      for (let dy = -1; dy <= 1; dy++) {
-        const X = Math.round(x + dx),
-          Y = Math.round(y + dy);
-        if (X >= 0 && X < w && Y >= 0 && Y < h) px[Y * w + X] = 25;
-      }
-  };
-  const f1 = 0.035 + (variant % 5) * 0.006,
-    f2 = 0.11 + (variant % 3) * 0.02;
-  for (let t = 0; t < 1; t += 0.0008) {
-    const x = 20 + t * 270;
-    const y =
-      58 + Math.sin(x * f1 + variant) * 22 + Math.sin(x * f2) * 9 - t * 10;
-    dot(x, y);
-  }
-  for (let x = 40; x < 280; x += 0.5) dot(x, 92 + Math.sin(x * 0.02) * 2);
-  const raw = Buffer.alloc((w + 1) * h);
-  for (let y = 0; y < h; y++) {
-    raw[y * (w + 1)] = 0;
-    Buffer.from(px.subarray(y * w, (y + 1) * w)).copy(raw, y * (w + 1) + 1);
-  }
-  const chunk = (type: string, data: Buffer) => {
-    const len = Buffer.alloc(4);
-    len.writeUInt32BE(data.length);
-    const td = Buffer.concat([Buffer.from(type), data]);
-    const crc = Buffer.alloc(4);
-    crc.writeUInt32BE(crc32(td));
-    return Buffer.concat([len, td, crc]);
-  };
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(w, 0);
-  ihdr.writeUInt32BE(h, 4);
-  ihdr[8] = 8; // bit depth
-  ihdr[9] = 0; // grayscale
-  const png = Buffer.concat([
-    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-    chunk("IHDR", ihdr),
-    chunk("IDAT", deflateSync(raw)),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
-  return "data:image/png;base64," + png.toString("base64");
-}
 
 const book = (actor: string, c: Record<string, unknown>) =>
   executeBook(actor, c) as unknown as Promise<Record<string, string>>;
@@ -161,16 +110,6 @@ const at = (day: string, hour: number, minute: number) =>
   new Date(
     `${day}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00+05:30`,
   );
-const names = [
-  "Abdul",
-  "Rasheed",
-  "Shibu",
-  "Anil",
-  "Faisal",
-  "Joseph",
-  "Nazar",
-  "Vinod",
-];
 
 function payment(amount: number) {
   const r = rand();
@@ -230,8 +169,6 @@ for (let back = 6; back >= 1; back--) {
           cash: pay.cash.toFixed(2),
           upi: pay.upi.toFixed(2),
           upiRef: pay.upi ? String(Math.floor(between(1000, 9999))) : "",
-          signature: signaturePng(n),
-          signedBy: pick(names),
           createdAt: created,
           confirmedAt: confirmed
             ? new Date(created.getTime() + 20 * 60000)
@@ -305,7 +242,6 @@ for (let back = 6; back >= 1; back--) {
 }
 
 // Today: through the real service, as the drivers would in the app.
-const sigFor = (i: number) => signaturePng(900 + i);
 for (const [di, driverId] of drivers.entries()) {
   await book(owner, {
     type: "giveAdvance",
@@ -329,8 +265,6 @@ for (const [di, driverId] of drivers.entries()) {
       cash: pay.cash.toFixed(2),
       upi: pay.upi.toFixed(2),
       upiRef: pay.upi ? "7731" : "",
-      signature: sigFor(di * 10 + s),
-      signedBy: pick(names),
       note: "",
     });
     if (s === 0)

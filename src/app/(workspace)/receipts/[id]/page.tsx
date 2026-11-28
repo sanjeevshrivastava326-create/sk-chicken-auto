@@ -222,36 +222,7 @@ export default async function ReceiptPage({
         <p className="bk-shop-due">
           Shop&apos;s total due now: <strong>{inr(due)}</strong>
         </p>
-        {r.paperSigned ? (
-          <div className="bk-signature">
-            <p className="bk-paper">
-              Signed on the paper receipt by {r.signedBy}
-            </p>
-            {r.hasPaperPhoto && (
-              <a
-                href={`/api/book/image?kind=paper&id=${r.id}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={`/api/book/image?kind=paper&id=${r.id}`}
-                  alt="Photo of the paper receipt"
-                />
-              </a>
-            )}
-          </div>
-        ) : r.hasSignature ? (
-          // Older receipts signed on the phone keep their signature.
-          <figure className="bk-signature">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={`/api/book/image?kind=signature&id=${r.id}`}
-              alt={`Signature of ${r.signedBy || "the shop"}`}
-            />
-            <figcaption>Signed by {r.signedBy || "the shop"}</figcaption>
-          </figure>
-        ) : null}
+        {/* No signature section: the owner removed it. */}
         {r.enteredBy && (
           <p className="muted bk-entered">Entered by {r.enteredBy}</p>
         )}

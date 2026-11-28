@@ -101,17 +101,7 @@ export default async function PublicReceipt({
             <dd>{inr(due.toString())}</dd>
           </div>
         </dl>
-        {r.signature ? (
-          <figure className="bk-signature">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={r.signature} alt={`Signature of ${r.signedBy}`} />
-            <figcaption>Signed by {r.signedBy}</figcaption>
-          </figure>
-        ) : r.paperSigned ? (
-          <p className="bk-paper">
-            Signed on the paper receipt by {r.signedBy}
-          </p>
-        ) : null}
+        {/* No signature section: the owner removed it. */}
         {r.cancelledAt ? (
           <p className="form-error">
             This receipt was cancelled by {settings.businessName}.
