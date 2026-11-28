@@ -809,6 +809,7 @@ export type Profit = {
   sales: string;
   purchases: string;
   driverExpenses: string;
+  shopExpenses: string;
   salaries: string;
   profit: string;
   soldKg: string;
@@ -818,7 +819,7 @@ export type Profit = {
 };
 /**
  * Profit for one month (up to today for the current month):
- * sales − chicken bought − driver expenses − salary cost. Salary cost is each
+ * sales − chicken bought − driver expenses − shop & other expenses − salary cost. Salary cost is each
  * working person's monthly salary (for the current month, only the days so
  * far) less absent-day cuts and amounts cut, plus bonuses: what the work
  * costs, whether paid yet or not.
@@ -841,7 +842,8 @@ export async function profitForMonth(
         (SELECT COALESCE(sum(kg),0) FROM "DeliveryReceipt" WHERE "cancelledAt" IS NULL AND date BETWEEN ${from} AND ${to}) AS sold,
         (SELECT COALESCE(sum(amount),0) FROM "BookPurchase" WHERE "cancelledAt" IS NULL AND date BETWEEN ${from} AND ${to}) AS bought,
         (SELECT COALESCE(sum(kg),0) FROM "BookPurchase" WHERE "cancelledAt" IS NULL AND date BETWEEN ${from} AND ${to}) AS boughtkg,
-        (SELECT COALESCE(sum(amount),0) FROM "DriverExpense" WHERE "cancelledAt" IS NULL AND date BETWEEN ${from} AND ${to}) AS expenses`,
+        (SELECT COALESCE(sum(amount),0) FROM "DriverExpense" WHERE "cancelledAt" IS NULL AND date BETWEEN ${from} AND ${to}) AS expenses,
+        (SELECT COALESCE(sum(amount),0) FROM "BusinessExpense" WHERE "cancelledAt" IS NULL AND date BETWEEN ${from} AND ${to}) AS shop`,
     salaryCost(
       month,
       last,
@@ -851,7 +853,11 @@ export async function profitForMonth(
     ),
     stockByDay(from, to, c),
   ]);
-  const profit = D(t.sales).minus(t.bought).minus(t.expenses).minus(sheets);
+  const profit = D(t.sales)
+    .minus(t.bought)
+    .minus(t.expenses)
+    .minus(t.shop)
+    .minus(sheets);
   const s = shrinkage(t.sold, t.boughtkg);
   return {
     month,
@@ -860,6 +866,7 @@ export async function profitForMonth(
     sales: D(t.sales).toFixed(2),
     purchases: D(t.bought).toFixed(2),
     driverExpenses: D(t.expenses).toFixed(2),
+    shopExpenses: D(t.shop).toFixed(2),
     salaries: sheets.toFixed(2),
     profit: profit.toFixed(2),
     soldKg: D(t.sold).toString(),
@@ -893,4 +900,77 @@ async function salaryCost(
           .plus(m.bonus),
       D(0),
     );
+}
+
+// ---------- Shop & other business expenses ----------
+export type BusinessExpenseRow = {
+  id: string;
+  date: string;
+  category: string;
+  amount: string;
+  paidVia: string;
+  vehicle: string;
+  note: string;
+  hasPhoto: boolean;
+  cancelledAt: string | null;
+  cancelReason: string;
+  createdAt: string;
+};
+export async function listBusinessExpenses(
+  f: { from?: string; to?: string; limit?: number } = {},
+  c: Client = db,
+): Promise<BusinessExpenseRow[]> {
+  const rows = await c.businessExpense.findMany({
+    where: {
+      date: {
+        ...(f.from ? { gte: f.from } : {}),
+        ...(f.to ? { lte: f.to } : {}),
+      },
+    },
+    orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+    take: Math.min(f.limit ?? 300, 2000),
+    omit: { photo: true },
+  });
+  const photos = new Set(
+    (
+      await c.businessExpense.findMany({
+        where: { id: { in: rows.map((r) => r.id) }, photo: { not: null } },
+        select: { id: true },
+      })
+    ).map((r) => r.id),
+  );
+  return rows.map((e) => ({
+    id: e.id,
+    date: e.date,
+    category: e.category,
+    amount: D(e.amount).toFixed(2),
+    paidVia: e.paidVia,
+    vehicle: e.vehicle,
+    note: e.note,
+    hasPhoto: photos.has(e.id),
+    cancelledAt: e.cancelledAt?.toISOString() ?? null,
+    cancelReason: e.cancelReason,
+    createdAt: e.createdAt.toISOString(),
+  }));
+}
+/** Categories used before, most used first (for quick choices). */
+export async function usedExpenseCategories(c: Client = db) {
+  const rows = await c.$queryRaw<{ category: string }[]>`
+    SELECT category FROM "BusinessExpense" WHERE "cancelledAt" IS NULL
+    GROUP BY category ORDER BY count(*) DESC LIMIT 40`;
+  return rows.map((r) => r.category);
+}
+
+/** Absences between two dates (inclusive), as "staffId|date" keys. */
+export async function absencesBetween(
+  from: string,
+  to: string,
+  opts: { staffId?: string } = {},
+  c: Client = db,
+) {
+  const rows = await c.$queryRaw<{ staffId: string; date: string }[]>`
+    SELECT "staffId",date FROM "StaffAbsence"
+    WHERE "cancelledAt" IS NULL AND date BETWEEN ${from} AND ${to}
+      AND (${opts.staffId ?? null}::text IS NULL OR "staffId"=${opts.staffId ?? null})`;
+  return new Set(rows.map((r) => r.staffId + "|" + r.date));
 }

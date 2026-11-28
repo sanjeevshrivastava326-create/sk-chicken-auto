@@ -4,6 +4,7 @@ import { ChevronLeft } from "lucide-react";
 import { requireUser } from "@/lib/session";
 import { businessDate } from "@/lib/trading/math";
 import {
+  absencesBetween,
   absentDays,
   linkableLogins,
   listSalaryEntries,
@@ -12,7 +13,11 @@ import {
 } from "@/lib/book/queries";
 import { count, inr, when } from "@/lib/format";
 import { CancelControl } from "@/components/book/forms";
-import { SalaryEntryForm, StaffForm } from "@/components/book/payroll-forms";
+import {
+  AttendanceCell,
+  SalaryEntryForm,
+  StaffForm,
+} from "@/components/book/payroll-forms";
 import { ROLE_LABEL, SALARY_LABEL } from "@/lib/book/labels";
 export const metadata = { title: "Staff" };
 export const dynamic = "force-dynamic";
@@ -53,6 +58,24 @@ export default async function StaffDetail({
     linkableLogins(),
   ]);
   if (!s) notFound();
+  // Month calendar: blank cells before the 1st so weeks start on Monday.
+  const first = new Date(month + "-01T00:00:00Z");
+  const daysIn = new Date(
+    Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  const lead = (first.getUTCDay() + 6) % 7;
+  const calendar: (string | null)[] = [
+    ...Array.from({ length: lead }, () => null),
+    ...Array.from(
+      { length: daysIn },
+      (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`,
+    ),
+  ];
+  const monthAbsent = await absencesBetween(
+    `${month}-01`,
+    `${month}-${String(daysIn).padStart(2, "0")}`,
+    { staffId: s.id },
+  );
   const balance = Number(m?.balance ?? 0);
   return (
     <div className="bk-page narrow">
@@ -116,6 +139,35 @@ export default async function StaffDetail({
           : "No cut for absent days (set one in Edit details)."}{" "}
         Salary for {monthName(month)} is due on 10 {monthName(shift(month, 1))}.
       </p>
+
+      <section className="bk-section" aria-labelledby="calendar">
+        <h2 id="calendar">Attendance · {monthName(month)}</h2>
+        <div className="bk-cal" role="group" aria-label="Attendance calendar">
+          {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
+            <span key={d} className="bk-cal-head" aria-hidden="true">
+              {d}
+            </span>
+          ))}
+          {calendar.map((d, i) =>
+            !d ? (
+              <span key={"x" + i} aria-hidden="true" />
+            ) : d > today || d < s.joinedOn ? (
+              <span key={d} className="bk-day-off" aria-label={d}>
+                {Number(d.slice(8))}
+              </span>
+            ) : (
+              <AttendanceCell
+                key={d}
+                staffId={s.id}
+                name={s.name}
+                date={d}
+                label={String(Number(d.slice(8)))}
+                absent={monthAbsent.has(s.id + "|" + d)}
+              />
+            ),
+          )}
+        </div>
+      </section>
 
       <section className="bk-section" aria-labelledby="add-entry">
         <h2 id="add-entry">Add salary taken, cut, bonus or payment</h2>

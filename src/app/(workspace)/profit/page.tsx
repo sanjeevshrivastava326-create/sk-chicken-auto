@@ -72,8 +72,12 @@ export default async function Profit({
             <dd>− {inr(p.purchases)}</dd>
           </div>
           <div>
-            <dt>Driver expenses (petrol, food…)</dt>
+            <dt>Driver trip expenses</dt>
             <dd>− {inr(p.driverExpenses)}</dd>
+          </div>
+          <div>
+            <dt>Shop &amp; other expenses</dt>
+            <dd>− {inr(p.shopExpenses)}</dd>
           </div>
           <div>
             <dt>Staff salary for the month</dt>

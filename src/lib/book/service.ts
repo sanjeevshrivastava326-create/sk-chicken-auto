@@ -743,6 +743,44 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
       });
       return { id: c.id };
     }
+    case "addBusinessExpense": {
+      ownerOnly();
+      const old = await tx.businessExpense.findUnique({
+        where: { requestId: c.requestId },
+      });
+      if (old) return { id: old.id, repeated: true };
+      const { day } = await entryFor(tx, actor, admin, undefined, c.date);
+      return tx.businessExpense.create({
+        data: {
+          id: randomUUID(),
+          requestId: c.requestId,
+          date: day,
+          // "rent" and "Rent" are the same category.
+          category: c.category.charAt(0).toUpperCase() + c.category.slice(1),
+          amount: c.amount,
+          paidVia: c.paidVia,
+          vehicle: c.vehicle ?? "",
+          note: c.note,
+          photo: c.photo ?? null,
+          actorId: actor.id,
+        },
+        select: { id: true },
+      });
+    }
+    case "cancelBusinessExpense": {
+      ownerOnly();
+      const e = await tx.businessExpense.findUnique({ where: { id: c.id } });
+      check(e && !e.cancelledAt, "Expense not found or already cancelled", 409);
+      await tx.businessExpense.update({
+        where: { id: c.id },
+        data: {
+          cancelledAt: new Date(),
+          cancelledBy: actor.id,
+          cancelReason: c.reason,
+        },
+      });
+      return { id: c.id };
+    }
     case "cancelSalaryEntry": {
       ownerOnly();
       const e = await tx.salaryEntry.findUnique({ where: { id: c.id } });

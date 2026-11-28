@@ -625,3 +625,77 @@ it("BK-16 owner adds drivers without a login and enters their receipts; they can
   });
   expect(linked).toMatchObject({ role: "DRIVER", name: staff.name });
 });
+
+it("BK-17 shop & other expenses are saved, counted in profit and cancellable; drivers cannot add them", async () => {
+  const today = businessDate();
+  const month = today.slice(0, 7);
+  const before = await profitForMonth(month, today);
+  const cmd = {
+    type: "addBusinessExpense",
+    requestId: randomUUID(),
+    category: "miscellaneous",
+    amount: "750",
+    paidVia: "UPI",
+    note: "Generator repair",
+  };
+  const r = await book(owner, cmd);
+  expect((await book(owner, cmd)).id).toBe(r.id); // saved once
+  const row = await db.businessExpense.findUniqueOrThrow({
+    where: { id: r.id },
+  });
+  expect(row.category).toBe("Miscellaneous");
+  const after = await profitForMonth(month, today);
+  expect(Number(after.shopExpenses) - Number(before.shopExpenses)).toBeCloseTo(
+    750,
+    2,
+  );
+  expect(Number(after.profit) - Number(before.profit)).toBeCloseTo(-750, 2);
+  await expect(
+    book(driver, { ...cmd, requestId: randomUUID() }),
+  ).rejects.toMatchObject({ status: 403 });
+  await book(owner, {
+    type: "cancelBusinessExpense",
+    id: r.id,
+    reason: "Typed twice",
+  });
+  expect((await profitForMonth(month, today)).shopExpenses).toBe(
+    before.shopExpenses,
+  );
+});
+
+it("BK-18 downloads: receipts, attendance, salary and profit reports carry the real figures", async () => {
+  const { buildReport } = await import("../../src/lib/book/exports");
+  const today = businessDate();
+  const month = today.slice(0, 7);
+  const viewer = { id: owner, role: "OWNER" };
+  const range = { from: month + "-01", to: today };
+  const receipts = await buildReport("receipts", viewer, range, today);
+  expect(receipts.columns).toContain("Amount");
+  expect(receipts.rows.length).toBeGreaterThan(0);
+  const s = await book(owner, {
+    type: "addStaff",
+    name: "Report Person " + randomUUID().slice(0, 4),
+    role: "HELPER",
+    mobile: "",
+    monthlySalary: "9000",
+    absentCut: "300",
+    joinedOn: month + "-01",
+  });
+  await book(owner, {
+    type: "setAbsent",
+    staffId: s.id,
+    date: today,
+    absent: true,
+  });
+  const att = await buildReport("attendance", viewer, range, today);
+  const me = att.rows.find((r) => String(r[0]).startsWith("Report Person"))!;
+  expect(me[Number(today.slice(8))]).toBe("A");
+  expect(me.at(-1)).toBe(1); // absent days
+  const sal = await buildReport("salary", viewer, range, today);
+  const line = sal.rows.find((r) => String(r[0]).startsWith("Report Person"))!;
+  expect(line[3]).toBe(1);
+  expect(line[4]).toBe(300);
+  expect(line[9]).toBe(8700);
+  const profit = await buildReport("profit", viewer, range, today);
+  expect(profit.summary?.map((x) => x[0])).toContain("Shop & other expenses");
+});

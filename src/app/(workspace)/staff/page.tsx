@@ -2,13 +2,36 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { requireUser } from "@/lib/session";
 import { businessDate } from "@/lib/trading/math";
-import { linkableLogins, listStaff, salaryMonths } from "@/lib/book/queries";
+import {
+  absencesBetween,
+  linkableLogins,
+  listStaff,
+  salaryMonths,
+} from "@/lib/book/queries";
 import { count, inr, when } from "@/lib/format";
-import { AbsentToggle, StaffForm } from "@/components/book/payroll-forms";
+import {
+  AbsentToggle,
+  AttendanceCell,
+  StaffForm,
+} from "@/components/book/payroll-forms";
 import { ROLE_LABEL } from "@/lib/book/labels";
 export const metadata = { title: "Staff & salary" };
 export const dynamic = "force-dynamic";
 
+const addDays = (d: string, n: number) => {
+  const x = new Date(d + "T00:00:00Z");
+  x.setUTCDate(x.getUTCDate() + n);
+  return x.toISOString().slice(0, 10);
+};
+/** Monday of the week that contains this day. */
+const mondayOf = (d: string) =>
+  addDays(d, -((new Date(d + "T00:00:00Z").getUTCDay() + 6) % 7));
+const dayHead = (d: string) =>
+  new Intl.DateTimeFormat("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(d + "T00:00:00Z"));
 const monthName = (m: string) =>
   new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric" }).format(
     new Date(m + "-01T00:00:00Z"),
@@ -17,7 +40,7 @@ const monthName = (m: string) =>
 export default async function StaffPage({
   searchParams,
 }: {
-  searchParams: Promise<{ date?: string; new?: string }>;
+  searchParams: Promise<{ date?: string; new?: string; week?: string }>;
 }) {
   await requireUser("bookAdmin");
   const today = businessDate();
@@ -30,11 +53,19 @@ export default async function StaffPage({
   const prevD = new Date(month + "-01T00:00:00Z");
   prevD.setUTCMonth(prevD.getUTCMonth() - 1);
   const prev = prevD.toISOString().slice(0, 7);
-  const [staff, sheets, logins, prevSheets] = await Promise.all([
+  // Week grid: everyone × 7 days, this week by default.
+  const weekStart = mondayOf(
+    sp.week && /^\d{4}-\d{2}-\d{2}$/.test(sp.week) && sp.week <= today
+      ? sp.week
+      : today,
+  );
+  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  const [staff, sheets, logins, prevSheets, weekAbsent] = await Promise.all([
     listStaff(day),
     salaryMonths(month),
     linkableLogins(),
     salaryMonths(prev),
+    absencesBetween(weekDays[0], weekDays[6]),
   ]);
   const prevDue = prevSheets.reduce(
     (t, m) => t + Math.max(Number(m.balance), 0),
@@ -109,6 +140,73 @@ export default async function StaffPage({
           <p className="bk-empty-box">No staff yet. Add them below.</p>
         )}
       </section>
+
+      {working.length > 0 && (
+        <section className="bk-section" aria-labelledby="week">
+          <div className="bk-week-nav">
+            <Link href={`/staff?week=${addDays(weekStart, -7)}`}>
+              ‹ Earlier
+            </Link>
+            <h2 id="week">
+              Week of{" "}
+              {new Intl.DateTimeFormat("en-IN", {
+                day: "numeric",
+                month: "short",
+                timeZone: "UTC",
+              }).format(new Date(weekStart + "T00:00:00Z"))}
+            </h2>
+            {addDays(weekStart, 7) <= today ? (
+              <Link href={`/staff?week=${addDays(weekStart, 7)}`}>Later ›</Link>
+            ) : (
+              <span aria-hidden="true" />
+            )}
+          </div>
+          <p className="muted">
+            Tap a day to correct it. P = present, A = absent.
+          </p>
+          <div className="bk-week-wrap">
+            <table className="bk-week">
+              <caption className="sr-only">Attendance for the week</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  {weekDays.map((d) => (
+                    <th key={d} scope="col" aria-label={dayHead(d)}>
+                      {dayHead(d).split(" ")[0]}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {working.map((p) => (
+                  <tr key={p.id}>
+                    <th scope="row">
+                      <Link href={`/staff/${p.id}`}>{p.name}</Link>
+                    </th>
+                    {weekDays.map((d) => (
+                      <td key={d}>
+                        {d > today || d < p.joinedOn ? (
+                          <span className="bk-day-off" aria-label="Not counted">
+                            –
+                          </span>
+                        ) : (
+                          <AttendanceCell
+                            staffId={p.id}
+                            name={p.name}
+                            date={d}
+                            label={d.slice(8)}
+                            absent={weekAbsent.has(p.id + "|" + d)}
+                          />
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       {staff.length > 0 && (
         <section className="bk-section" aria-labelledby="salary">

@@ -18,6 +18,7 @@ import {
 import { inr, quantity, greeting, when, count } from "@/lib/format";
 import { ReceiptList } from "@/components/book/lists";
 import { ConfirmHandover } from "@/components/book/forms";
+import { InstallApp } from "@/components/shell/install-app";
 export const metadata = { title: "Today" };
 export const dynamic = "force-dynamic";
 
@@ -120,6 +121,7 @@ export default async function Today() {
           {greeting()}, {first}
         </h1>
       </header>
+      <InstallApp />
       <section className="bk-stats five" aria-label="Today">
         <Stat
           label="Chicken delivered"
@@ -160,9 +162,9 @@ export default async function Today() {
           <HandCoins aria-hidden="true" />
           <span>Collect due</span>
         </Link>
-        <Link href="/trip-expenses?new=1" className="bk-action">
+        <Link href="/costs" className="bk-action">
           <ReceiptIndianRupee aria-hidden="true" />
-          <span>Driver expense</span>
+          <span>Add expense</span>
         </Link>
         <Link href="/drivers" className="bk-action">
           <Wallet aria-hidden="true" />

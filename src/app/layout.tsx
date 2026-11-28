@@ -8,6 +8,13 @@ export const metadata: Metadata = {
   description: "SK Chicken business desk",
   robots: { index: false, follow: false },
   manifest: "/manifest.webmanifest",
+  // Installed on an iPhone home screen it opens full screen like an app.
+  appleWebApp: {
+    capable: true,
+    title: "SK Chicken",
+    statusBarStyle: "default",
+  },
+  formatDetection: { telephone: false },
   icons: {
     icon: [
       { url: "/brand/icons/icon-16.png", sizes: "16x16", type: "image/png" },
@@ -20,18 +27,18 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f6f2" },
-    { media: "(prefers-color-scheme: dark)", color: "#12100d" },
-  ],
+  // Content goes under the notch / home bar; the shell pads with safe areas.
+  viewportFit: "cover",
+  themeColor: "#f7f6f2",
 };
-// Applies saved theme and sidebar preferences before first paint (no flash or layout shift).
+// Applies saved theme (light by default) and sidebar preferences before first paint (no flash or layout shift).
 // Registers the offline/installable service worker (production builds only).
 const sw =
   process.env.NODE_ENV === "production"
     ? `if("serviceWorker" in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})`
     : "";
-const prefs = `try{var t=localStorage.getItem("skc-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);if(localStorage.getItem("skc-sidebar")==="collapsed")document.documentElement.setAttribute("data-sidebar","collapsed")}catch(e){}`;
+// Light is the default; dark or "system" only when the owner picks it.
+const prefs = `try{var t=localStorage.getItem("skc-theme")||"light";if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);if(localStorage.getItem("skc-sidebar")==="collapsed")document.documentElement.setAttribute("data-sidebar","collapsed")}catch(e){}`;
 export default function Layout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {

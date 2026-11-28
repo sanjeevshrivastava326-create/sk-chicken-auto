@@ -107,3 +107,10 @@ The automatic WhatsApp code (templates, webhook, inbox) stays in place and can b
 ## Owner-only use: drivers without a login (28 Nov 2026)
 
 Only the owner uses the app. **Drivers → Add a driver** takes just a name; the owner picks that driver on receipts, expenses, advances and cash. Such drivers have no password and an `@no-login.invalid` address, so they can never sign in. A login stays optional (tick "Give him a login"). On their page the button is "Mark as left / Working again" instead of login on/off. In Staff & salary, adding someone with work "Driver" also adds him as a driver for receipts (tick on by default), so he is entered once.
+
+## Owner's first-week needs (28 Nov 2026)
+
+- **Expenses** (`/costs`): shop and other costs (rent, electricity, water, ice, bags, tools, cleaning, staff tea, vehicle diesel/repair/EMI, phone, licence, bank, CA, donation, **Miscellaneous**, or any name typed), paid by cash/UPI/bank, optional vehicle and bill photo. Counted in Profit as "Shop & other expenses"; driver trip expenses stay on `/trip-expenses`.
+- **Attendance history**: everyone is present unless marked absent; Staff & salary shows a week grid (everyone × 7 days, earlier weeks) and each person has a month calendar. Any past day can be corrected by tapping it.
+- **Download** (`/export`): receipts, due payments, shop dues, expenses, purchases, salary, attendance, profit, as **PDF** (printable page; "Save as PDF" from the phone's print/share menu) or **Excel** (CSV with ₹ intact; formula-like text neutralised).
+- **App feel**: light theme by default; installable app (manifest, iPhone home-screen support, safe areas, 16px inputs so iPhones do not zoom, Android shortcuts, "Install" card on Today). One responsive app for phone and desktop, no separate store apps.

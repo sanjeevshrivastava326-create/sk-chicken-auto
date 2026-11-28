@@ -493,3 +493,39 @@ export function SalaryEntryForm({
     </form>
   );
 }
+
+// ---------- One day in the attendance grid / calendar ----------
+export function AttendanceCell({
+  staffId,
+  name,
+  date,
+  label,
+  absent,
+}: {
+  staffId: string;
+  name: string;
+  date: string;
+  /** Short text inside the cell, e.g. the day number. */
+  label: string;
+  absent: boolean;
+}) {
+  const { send, busy } = useBook();
+  return (
+    <button
+      type="button"
+      className={"bk-day " + (absent ? "absent" : "present")}
+      aria-pressed={absent}
+      aria-label={`${name}, ${date}: ${absent ? "absent" : "present"}. Tap to change.`}
+      disabled={busy}
+      onClick={() =>
+        send(
+          { type: "setAbsent", staffId, date, absent: !absent },
+          `${name}: ${date} marked ${absent ? "present" : "absent"}`,
+        )
+      }
+    >
+      <span>{label}</span>
+      <small aria-hidden="true">{absent ? "A" : "P"}</small>
+    </button>
+  );
+}

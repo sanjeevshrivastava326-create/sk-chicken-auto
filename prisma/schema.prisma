@@ -1387,3 +1387,21 @@ model WhatsAppReadMark {
  createdAt DateTime @default(now())
  @@index([phone, readUpTo])
 }
+
+model BusinessExpense {
+ id String @id
+ requestId String @unique
+ date String
+ category String
+ amount Decimal @db.Decimal(18,2)
+ paidVia String
+ vehicle String @default("")
+ note String @default("")
+ photo String?
+ actorId String
+ cancelledAt DateTime?
+ cancelledBy String?
+ cancelReason String @default("")
+ createdAt DateTime @default(now())
+ @@index([date])
+}

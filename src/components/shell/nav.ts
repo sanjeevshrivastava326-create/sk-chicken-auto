@@ -279,7 +279,16 @@ export function simpleNav(admin: boolean): {
               "/collect",
             ]),
             item("/drivers", "Drivers", "truck", "cash advance handover"),
-            item("/trip-expenses", "Expenses", "expense", "petrol food"),
+            {
+              ...item(
+                "/costs",
+                "Expenses",
+                "expense",
+                "rent electricity ice bags vehicle miscellaneous petrol food",
+                ["/trip-expenses"],
+              ),
+              permission: "bookAdmin",
+            },
             {
               ...item("/buy", "Purchases", "cart", "bought supplier farm kg"),
               permission: "bookAdmin",
@@ -318,6 +327,15 @@ export function simpleNav(admin: boolean): {
             },
             {
               ...item(
+                "/export",
+                "Download",
+                "book",
+                "pdf excel export report print ca",
+              ),
+              permission: "bookAdmin",
+            },
+            {
+              ...item(
                 "/settings",
                 "Settings",
                 "settings",
@@ -333,7 +351,7 @@ export function simpleNav(admin: boolean): {
         { href: "/receipts/new", label: "Receipt", permission: "book" },
         { href: "/collect", label: "Due payment", permission: "book" },
         { href: "/shops?new=1", label: "Shop", permission: "book" },
-        { href: "/trip-expenses?new=1", label: "Expense", permission: "book" },
+        { href: "/costs", label: "Expense", permission: "bookAdmin" },
         { href: "/buy", label: "Purchase", permission: "bookAdmin" },
       ],
     };

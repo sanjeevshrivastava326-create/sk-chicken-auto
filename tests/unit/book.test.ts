@@ -252,3 +252,38 @@ describe("share on WhatsApp", () => {
     ).toContain("Received: *₹500.00* (Cash ₹500.00)");
   });
 });
+
+describe("downloads", () => {
+  it("BK-U17 Excel file opens with ₹ intact and never runs formulas", async () => {
+    const { toCsv, periodFrom } = await import("../../src/lib/book/exports");
+    const csv = toCsv(
+      {
+        title: "Expenses",
+        period: "2026-11",
+        columns: ["For", "Amount"],
+        rows: [
+          ['=HYPERLINK("x")', 100],
+          ["Rent, shop", -50],
+          ['Ice "big"', 25.5],
+        ],
+        totals: ["Total", 75.5],
+      },
+      "SK Chicken",
+    );
+    expect(csv.startsWith("﻿")).toBe(true);
+    expect(csv).toContain("'=HYPERLINK");
+    expect(csv).toContain('"Rent, shop",-50');
+    expect(csv).toContain('"Ice ""big""",25.5');
+    expect(periodFrom({ month: "2026-02" }, "2026-11-28")).toEqual({
+      from: "2026-02-01",
+      to: "2026-02-28",
+    });
+    expect(periodFrom({ month: "2026-11" }, "2026-11-28").to).toBe(
+      "2026-11-28",
+    );
+    expect(periodFrom({}, "2026-11-28")).toEqual({
+      from: "2026-11-01",
+      to: "2026-11-28",
+    });
+  });
+});

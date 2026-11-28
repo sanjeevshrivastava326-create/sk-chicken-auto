@@ -4833,3 +4833,303 @@ button.bk-link-button.danger:hover {
   padding: 13px 0;
   margin: -13px 0;
 }
+
+/* ---------- App feel on phones ---------- */
+/* Phones: 16px inputs (iPhone zooms in on anything smaller) and
+   finger-sized fields. */
+@media (max-width: 767px), (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px;
+    min-height: 44px;
+  }
+}
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  overscroll-behavior-y: none;
+}
+/* Installed app: keep the top bar clear of the notch / status bar. */
+@media (display-mode: standalone) {
+  .topbar {
+    padding-top: env(safe-area-inset-top);
+    height: calc(var(--topbar-h) + env(safe-area-inset-top));
+  }
+}
+.install-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--accent-soft);
+}
+.install-card p {
+  margin: 0;
+  flex: 1 1 200px;
+}
+/* Expense category chips (buttons; wrap onto several lines) */
+.bk-chips:has(.bk-chip) {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.bk-chip {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.bk-chip.on {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--surface);
+}
+.bk-cat-totals {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bk-cat-totals li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.bk-cat-totals strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- Attendance grid and calendar ---------- */
+.bk-week-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.bk-week {
+  width: 100%;
+  border-collapse: collapse;
+}
+.bk-week th,
+.bk-week td {
+  padding: 6px 4px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+}
+.bk-week thead th {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.bk-week tbody th {
+  text-align: left;
+  padding-left: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 13.5px;
+  color: var(--text);
+  background: none;
+}
+@media (max-width: 480px) {
+  .bk-week th,
+  .bk-week td {
+    padding: 4px 1px;
+  }
+  .bk-week tbody th {
+    padding-left: 8px;
+    max-width: 64px;
+    font-size: 12.5px;
+  }
+  .bk-week thead th {
+    font-size: 10.5px;
+  }
+  .bk-week .bk-day {
+    width: 36px;
+  }
+}
+.bk-week tr:last-child > * {
+  border-bottom: 0;
+}
+.bk-day {
+  width: 40px;
+  min-height: 44px;
+  padding: 2px 0;
+  display: inline-grid;
+  place-items: center;
+  gap: 0;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  line-height: 1.1;
+}
+.bk-day small {
+  font-size: 11px;
+  font-weight: 700;
+}
+.bk-day.present {
+  background: var(--ok-soft);
+  border-color: color-mix(in srgb, var(--ok) 40%, transparent);
+  color: var(--ok);
+}
+.bk-day.absent {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.bk-day-off {
+  color: var(--text-3, var(--text-2));
+  font-size: 12px;
+}
+.bk-cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.bk-cal .bk-day {
+  width: 100%;
+}
+.bk-cal-head {
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.bk-week-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.bk-week-nav a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 6px;
+  font-weight: 600;
+  color: var(--accent-text);
+}
+
+/* ---------- Printable reports (PDF) ---------- */
+.print-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 16px;
+  background: #fff;
+  color: #1b1a16;
+  min-height: 100vh;
+}
+.print-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.print-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  border-bottom: 2px solid #1b1a16;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+}
+.print-head div {
+  display: grid;
+  gap: 2px;
+}
+.print-head h1 {
+  margin: 0;
+  font-size: 18px;
+}
+.print-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 6px 16px;
+  margin: 0 0 12px;
+}
+.print-summary div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px dotted #bbb;
+}
+.print-summary dd {
+  margin: 0;
+  font-weight: 700;
+}
+.print-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.print-table th,
+.print-table td {
+  border: 1px solid #ccc;
+  padding: 4px 6px;
+  text-align: left;
+}
+.print-table th {
+  background: #f1efe8;
+}
+.print-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.print-table tfoot td {
+  font-weight: 700;
+  background: #f7f6f2;
+}
+.print-foot {
+  font-size: 11px;
+  color: #666;
+}
+@media screen and (max-width: 700px) {
+  .print-page {
+    overflow-x: auto;
+  }
+}
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-page {
+    padding: 0;
+    max-width: none;
+  }
+  @page {
+    margin: 12mm;
+  }
+}
+.bk-week tbody th a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.print-table td,
+.print-table th {
+  white-space: nowrap;
+}

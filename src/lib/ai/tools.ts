@@ -12,6 +12,7 @@ import {
   listReceipts,
   listShops,
   listPurchases,
+  listBusinessExpenses,
 } from "@/lib/book/queries";
 import { shrinkage } from "@/lib/book/math";
 
@@ -64,7 +65,7 @@ async function deliveryBook(actorId: string, a: z.infer<typeof bookArgs>) {
             ? { from: today.slice(0, 8) + "01", to: today }
             : { from: today, to: today };
   const viewer = { id: actorId, role: "OWNER" };
-  const [receipts, payments, expenses, shops, drivers, bought] =
+  const [receipts, payments, expenses, shops, drivers, bought, shopCosts] =
     await Promise.all([
       listReceipts(viewer, { ...range, limit: 1000 }),
       listDuePayments(viewer, { ...range, limit: 1000 }),
@@ -72,6 +73,7 @@ async function deliveryBook(actorId: string, a: z.infer<typeof bookArgs>) {
       listShops({ q: a.shop }),
       driverSummaries(),
       listPurchases({ ...range, limit: 1000 }),
+      listBusinessExpenses({ ...range, limit: 1000 }),
     ]);
   const live = receipts.filter((r) => !r.cancelledAt);
   const liveBuy = bought.filter((p) => !p.cancelledAt);
@@ -102,6 +104,9 @@ async function deliveryBook(actorId: string, a: z.infer<typeof bookArgs>) {
         (r) => r.shopRate && r.shopRate !== r.rate,
       ).length,
       cancelledReceipts: receipts.length - live.length,
+      shopAndOtherExpenses: add(
+        shopCosts.filter((e) => !e.cancelledAt).map((e) => e.amount),
+      ),
       chickenBoughtKg: add(liveBuy.map((p) => p.kg)),
       chickenBoughtAmount: add(liveBuy.map((p) => p.amount)),
       stillToPaySuppliers: add(liveBuy.map((p) => p.due)),
@@ -160,7 +165,7 @@ export const toolDeclarations = [
   {
     name: "get_delivery_book",
     description:
-      "Main source for daily business: delivery receipts (kg, rate, sales), chicken bought from suppliers and shrinkage % ((kg sold − kg bought) ÷ kg bought × 100), how shops paid (cash, UPI, credit), dues collected, driver expenses (petrol, food, toll, repair), each shop's current due and each driver's cash in hand. Use this first for questions about deliveries, kg, sales, collections, dues, drivers or expenses.",
+      "Main source for daily business: delivery receipts (kg, rate, sales), shop & other expenses (rent, electricity, ice, vehicle, miscellaneous), chicken bought from suppliers and shrinkage % ((kg sold − kg bought) ÷ kg bought × 100), how shops paid (cash, UPI, credit), dues collected, driver expenses (petrol, food, toll, repair), each shop's current due and each driver's cash in hand. Use this first for questions about deliveries, kg, sales, collections, dues, drivers or expenses.",
     parameters: {
       type: "object",
       properties: {

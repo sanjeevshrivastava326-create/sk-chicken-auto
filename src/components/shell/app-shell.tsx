@@ -110,7 +110,8 @@ const getTheme = (): Theme => {
 const setTheme = (next: Theme) => {
   if (next === "system") document.documentElement.removeAttribute("data-theme");
   else document.documentElement.setAttribute("data-theme", next);
-  persist("skc-theme", next === "system" ? null : next);
+  // Light is the default, so "system" has to be remembered explicitly.
+  persist("skc-theme", next);
   notify();
 };
 const getCollapsed = () =>
@@ -161,7 +162,7 @@ export function AppShell({
   const theme = useSyncExternalStore(
     subscribe,
     getTheme,
-    () => "system" as Theme,
+    () => "light" as Theme,
   );
   const collapsed = useSyncExternalStore(subscribe, getCollapsed, () => false);
   const current = activeItem(groups, path);

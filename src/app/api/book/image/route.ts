@@ -30,6 +30,13 @@ export async function GET(request: Request) {
     });
     owner = e?.driverId;
     data = e?.photo;
+  } else if (q.get("kind") === "shop-expense") {
+    // Shop expenses belong to the business: owner / accountant only.
+    const e = await db.businessExpense.findUnique({
+      where: { id },
+      select: { photo: true },
+    });
+    data = e?.photo;
   }
   if (!data || (!isAdmin(user.role) && owner !== user.id))
     return new Response("Not found", { status: 404 });

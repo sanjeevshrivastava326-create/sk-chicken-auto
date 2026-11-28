@@ -55,6 +55,27 @@ const vehicle = z
 const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Pick a month");
 const optionalPhone = phone.or(z.literal("")).default("");
 
+/** Common shop expenses, offered as quick choices; any other name is allowed. */
+export const BUSINESS_EXPENSE_SUGGESTIONS = [
+  "Rent",
+  "Electricity",
+  "Water",
+  "Ice",
+  "Packaging / bags",
+  "Cutting tools",
+  "Cleaning",
+  "Staff tea & food",
+  "Vehicle diesel",
+  "Vehicle repair",
+  "Vehicle EMI / insurance",
+  "Phone recharge",
+  "Licence / fees",
+  "Bank charges",
+  "CA / accountant",
+  "Donation",
+  "Miscellaneous",
+] as const;
+
 export const SIGNATURE_PREFIX = "data:image/png;base64,";
 
 export const bookCommand = z.discriminatedUnion("type", [
@@ -282,5 +303,23 @@ export const bookCommand = z.discriminatedUnion("type", [
     })
     .strict(),
   z.object({ type: z.literal("cancelPurchase"), id, reason }).strict(),
+  z
+    .object({
+      type: z.literal("addBusinessExpense"),
+      requestId,
+      date: businessDay.optional(),
+      category: z
+        .string()
+        .trim()
+        .min(2, "Choose or type what it was for")
+        .max(40),
+      amount: positiveMoney,
+      paidVia: z.enum(["CASH", "UPI", "BANK"]),
+      vehicle,
+      note,
+      photo: photo.optional(),
+    })
+    .strict(),
+  z.object({ type: z.literal("cancelBusinessExpense"), id, reason }).strict(),
 ]);
 export type BookCommand = z.infer<typeof bookCommand>;

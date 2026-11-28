@@ -517,7 +517,8 @@ export function CancelControl({
     | "cancelExpense"
     | "cancelCash"
     | "cancelSalaryEntry"
-    | "cancelPurchase";
+    | "cancelPurchase"
+    | "cancelBusinessExpense";
   id: string;
   what: string;
 }) {
