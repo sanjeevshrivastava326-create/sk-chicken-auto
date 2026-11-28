@@ -5133,3 +5133,11 @@ body {
 .print-table th {
   white-space: nowrap;
 }
+.bk-bill-note {
+  flex-basis: 100%;
+  margin: 0;
+}
+.bk-rate-hint {
+  margin: -4px 0 0;
+  font-size: 13px;
+}

@@ -114,3 +114,9 @@ Only the owner uses the app. **Drivers → Add a driver** takes just a name; the
 - **Attendance history**: everyone is present unless marked absent; Staff & salary shows a week grid (everyone × 7 days, earlier weeks) and each person has a month calendar. Any past day can be corrected by tapping it.
 - **Download** (`/export`): receipts, due payments, shop dues, expenses, purchases, salary, attendance, profit, as **PDF** (printable page; "Save as PDF" from the phone's print/share menu) or **Excel** (CSV with ₹ intact; formula-like text neutralised).
 - **App feel**: light theme by default; installable app (manifest, iPhone home-screen support, safe areas, 16px inputs so iPhones do not zoom, Android shortcuts, "Install" card on Today). One responsive app for phone and desktop, no separate store apps.
+
+## Bill picture and changing rates (28 Nov 2026)
+
+- **Send bill on WhatsApp** (receipt page): draws the bill in the owner's paper format (business name and address, bill date, party name; Date / No. of birds / Kgs / Rate / Amount; previous balance, payments received (cash / UPI), total balance; UPI ID when set) as a PNG and opens the phone's share sheet (WhatsApp Business → shop → Send). On a computer it downloads the picture and opens the shop's chat. The text message stays as an option.
+- **Rates change by shop and day**: a new receipt starts at the newest of the owner's set rate and the rate on that shop's last receipt, with a hint "Last rate for … change it if today's rate is different". The "rate changed" warning is gone.
+- **No. of birds** is recorded on receipts (optional) and shown on the receipt, the shop's link, the bill and the receipts download.

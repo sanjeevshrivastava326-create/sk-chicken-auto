@@ -76,9 +76,7 @@ export function ReceiptList({
                 </small>
                 <small>
                   {quantity(r.kg)} kg × ₹{r.rate}
-                  {r.shopRate && Number(r.shopRate) !== Number(r.rate) && (
-                    <em className="bk-flag"> rate changed</em>
-                  )}
+                  {r.birds ? ` · ${r.birds} birds` : ""}
                 </small>
               </div>
               <div className="bk-row-side">

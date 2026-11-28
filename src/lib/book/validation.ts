@@ -130,6 +130,7 @@ export const bookCommand = z.discriminatedUnion("type", [
       paperPhoto: photo.optional(),
       signedBy: z.string().trim().min(1, "Enter who signed").max(80),
       vehicle: vehicle.optional(),
+      birds: z.number().int().positive().max(1000000).optional(),
       note,
     })
     .strict(),

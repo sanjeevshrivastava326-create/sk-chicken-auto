@@ -45,7 +45,13 @@ export async function listShops(
     })[]
   >`
     SELECT c.id,c.code,c.name,c.mobile,c.whatsapp,c."billingAddress" AS address,c.active,c."openingDue",
-      (SELECT rate FROM "ShopRate" s WHERE s."customerId"=c.id ORDER BY s."createdAt" DESC LIMIT 1) AS rate,
+      -- Rates change by shop and by day: suggest the newest of the owner's
+      -- set rate and the rate on this shop's last receipt.
+      (SELECT x.rate FROM (
+         SELECT s.rate,s."createdAt" FROM "ShopRate" s WHERE s."customerId"=c.id
+         UNION ALL
+         SELECT r.rate,r."createdAt" FROM "DeliveryReceipt" r WHERE r."customerId"=c.id AND r."cancelledAt" IS NULL
+       ) x ORDER BY x."createdAt" DESC LIMIT 1) AS rate,
       c."openingDue"
         + COALESCE((SELECT sum(amount-cash-upi) FROM "DeliveryReceipt" r WHERE r."customerId"=c.id AND r."cancelledAt" IS NULL),0)
         - COALESCE((SELECT sum(cash+upi) FROM "DuePayment" p WHERE p."customerId"=c.id AND p."cancelledAt" IS NULL),0) AS due,
@@ -83,6 +89,7 @@ export type Receipt = {
   due: string;
   signedBy: string;
   vehicle: string;
+  birds: number | null;
   paperSigned: boolean;
   hasPaperPhoto: boolean;
   enteredBy: string | null;
@@ -118,6 +125,7 @@ const receiptRow = (r: Record<string, unknown>): Receipt => {
       .toFixed(2),
     signedBy: String(r.signedBy),
     vehicle: String(r.vehicle ?? ""),
+    birds: r.birds == null ? null : Number(r.birds),
     paperSigned: Boolean(r.paperSigned),
     hasPaperPhoto: Boolean(r.hasPaperPhoto),
     enteredBy:
@@ -149,7 +157,7 @@ export async function listReceipts(
   const driver = isAdmin(viewer.role) ? (f.driverId ?? null) : viewer.id;
   const rows = await c.$queryRaw<Record<string, unknown>[]>`
     SELECT r.id,r.number,r.date,r."customerId",c.name AS shop,r."driverId",u.name AS driver,r.kg,r.rate,r."shopRate",
-      r.amount,r.cash,r.upi,r."upiRef",r."signedBy",r.vehicle,r."paperSigned",(r."paperPhoto" IS NOT NULL) AS "hasPaperPhoto",r."enteredBy" AS "enteredById",e.name AS "enteredByName",r.note,r."confirmedAt",r."confirmedVia",r."cancelledAt",r."cancelReason",r."createdAt",
+      r.amount,r.cash,r.upi,r."upiRef",r."signedBy",r.vehicle,r.birds,r."paperSigned",(r."paperPhoto" IS NOT NULL) AS "hasPaperPhoto",r."enteredBy" AS "enteredById",e.name AS "enteredByName",r.note,r."confirmedAt",r."confirmedVia",r."cancelledAt",r."cancelReason",r."createdAt",
       (SELECT COALESCE(upper(s.delivery),s.status) FROM "NotificationState" s WHERE s."sourceType"='DeliveryReceipt' AND s."sourceId"=r.id ORDER BY s."createdAt" DESC LIMIT 1) AS whatsapp
     FROM "DeliveryReceipt" r JOIN "Customer" c ON c.id=r."customerId" JOIN "User" u ON u.id=r."driverId" LEFT JOIN "User" e ON e.id=r."enteredBy"
     WHERE (${f.id ?? null}::text IS NULL OR r.id=${f.id ?? null})

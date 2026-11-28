@@ -7,7 +7,9 @@ import {
   isAdmin,
   listReceipts,
   shopDue,
+  shopStatement,
 } from "@/lib/book/queries";
+import { BillShare, type Bill } from "@/components/book/bill-share";
 import { ReceiptBrand, ReceiptFooter } from "@/components/book/receipt-brand";
 import { PAYMENT_LABEL, paymentMode } from "@/lib/book/math";
 import { inr, quantity, when } from "@/lib/format";
@@ -46,13 +48,14 @@ export default async function ReceiptPage({
   const [r] = await listReceipts(user, { id, limit: 1 });
   if (!r) notFound();
   const saved = !!(await searchParams).saved;
-  const [due, settings, shop] = await Promise.all([
+  const [due, settings, shop, statement] = await Promise.all([
     shopDue(r.customerId),
     getSettings(),
     db.customer.findUnique({
       where: { id: r.customerId },
       select: { mobile: true, whatsapp: true },
     }),
+    shopStatement(r.customerId),
   ]);
   const auto = messagingEnabled();
   const shareText = receiptMessage(
@@ -62,6 +65,47 @@ export default async function ReceiptPage({
     settings,
   );
   const shopPhone = waNumber(shop?.whatsapp || shop?.mobile);
+  // The bill, like the owner's paper bill: balance before this delivery,
+  // the delivery, what was paid on it, and the balance after it.
+  const line = statement?.lines.find(
+    (l) => l.kind === "RECEIPT" && l.id === r.id,
+  );
+  const after = Number(line?.balance ?? due.toFixed(2));
+  const bill: Bill = {
+    number: r.number,
+    business: settings.businessName,
+    address: settings.address,
+    phone: settings.phone,
+    billDate: r.date,
+    party: r.shop,
+    lines: [
+      {
+        date: r.date,
+        birds: r.birds,
+        kg: r.kg,
+        rate: r.rate,
+        amount: r.amount,
+      },
+    ],
+    previous: (
+      after -
+      Number(r.amount) +
+      Number(r.cash) +
+      Number(r.upi)
+    ).toFixed(2),
+    payments: [
+      ...(Number(r.cash) > 0
+        ? [{ date: r.date, label: "Cash", amount: r.cash }]
+        : []),
+      ...(Number(r.upi) > 0
+        ? [{ date: r.date, label: "UPI", amount: r.upi }]
+        : []),
+    ],
+    total: after.toFixed(2),
+    upiId: settings.showUpiQr ? settings.upiId : "",
+    link: documentUrl("rcpt", r.id),
+    phoneTo: shopPhone,
+  };
   const mode = paymentMode(r.amount, r.cash, r.upi);
   return (
     <div className="bk-page narrow">
@@ -87,7 +131,16 @@ export default async function ReceiptPage({
               Opens your WhatsApp with the message ready. Check it and tap Send.
             </small>
           </p>
-          <ShareWhatsApp phone={shopPhone} text={shareText} />
+          <BillShare bill={bill} />
+          <details className="bk-more">
+            <summary>Or send as a text message</summary>
+            <ShareWhatsApp
+              phone={shopPhone}
+              text={shareText}
+              primary={false}
+              label="Send text on WhatsApp"
+            />
+          </details>
         </section>
       )}
       <article
@@ -139,6 +192,7 @@ export default async function ReceiptPage({
           <thead>
             <tr>
               <th scope="col">Item</th>
+              <th scope="col">Birds</th>
               <th scope="col">Kg</th>
               <th scope="col">Rate</th>
               <th scope="col">Amount</th>
@@ -147,13 +201,9 @@ export default async function ReceiptPage({
           <tbody>
             <tr>
               <td>Chicken</td>
+              <td>{r.birds ?? "—"}</td>
               <td>{quantity(r.kg)}</td>
-              <td>
-                ₹{r.rate}
-                {r.shopRate && Number(r.shopRate) !== Number(r.rate) && (
-                  <small className="bk-flag"> (shop rate ₹{r.shopRate})</small>
-                )}
-              </td>
+              <td>₹{r.rate}</td>
               <td>{inr(r.amount)}</td>
             </tr>
           </tbody>

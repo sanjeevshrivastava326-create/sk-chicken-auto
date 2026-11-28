@@ -67,6 +67,7 @@ export default async function PublicReceipt({
           <thead>
             <tr>
               <th scope="col">Item</th>
+              <th scope="col">Birds</th>
               <th scope="col">Kg</th>
               <th scope="col">Rate</th>
               <th scope="col">Amount</th>
@@ -75,6 +76,7 @@ export default async function PublicReceipt({
           <tbody>
             <tr>
               <td>Chicken</td>
+              <td>{r.birds ?? "—"}</td>
               <td>{quantity(r.kg.toString())}</td>
               <td>₹{r.rate.toFixed(2)}</td>
               <td>{inr(r.amount.toString())}</td>

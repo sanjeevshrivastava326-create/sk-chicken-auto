@@ -9,6 +9,7 @@ import {
   getSettings,
   listReceipts,
   listPurchases,
+  listShops,
   listStaff,
   profitForMonth,
   salaryMonths,
@@ -698,4 +699,35 @@ it("BK-18 downloads: receipts, attendance, salary and profit reports carry the r
   expect(line[9]).toBe(8700);
   const profit = await buildReport("profit", viewer, range, today);
   expect(profit.summary?.map((x) => x[0])).toContain("Shop & other expenses");
+});
+
+it("BK-19 rates change by shop and day: the next receipt starts at this shop's last rate; birds are kept", async () => {
+  const name = "Rate Shop " + randomUUID().slice(0, 4);
+  const { id: sid } = await book(owner, {
+    type: "createShop",
+    name,
+    mobile: "9876500011",
+    rate: "180",
+    openingDue: "0",
+  });
+  const rateOf = async () => (await listShops({ id: sid }))[0].rate;
+  expect(await rateOf()).toBe("180.00");
+  const r = await book(owner, {
+    type: "createReceipt",
+    requestId: randomUUID(),
+    customerId: sid,
+    kg: "400.40",
+    rate: "113",
+    birds: 160,
+    cash: "0",
+    upi: "0",
+    paperSigned: true,
+    signedBy: "Owner",
+  });
+  expect(await rateOf()).toBe("113.00"); // today's rate is suggested next time
+  const [row] = await listReceipts({ id: owner, role: "OWNER" }, { id: r.id });
+  expect(row.birds).toBe(160);
+  expect(row.amount).toBe("45245.20");
+  await book(owner, { type: "setRate", customerId: sid, rate: "120" });
+  expect(await rateOf()).toBe("120.00"); // the owner's newer rate wins
 });

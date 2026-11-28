@@ -281,6 +281,7 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
             c.paperSigned && !c.signature ? (c.paperPhoto ?? null) : null,
           signedBy: c.signedBy,
           vehicle: c.vehicle ?? "",
+          birds: c.birds ?? null,
           note: c.note,
         },
       });

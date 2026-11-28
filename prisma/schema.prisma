@@ -1208,6 +1208,7 @@ model DeliveryReceipt {
  signature String?
  paperSigned Boolean @default(false)
  paperPhoto String?
+ birds Int?
  vehicle String @default("")
  enteredBy String?
  signedBy String

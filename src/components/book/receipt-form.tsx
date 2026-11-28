@@ -2,7 +2,7 @@
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, Store, CircleAlert } from "lucide-react";
+import { Search, Store } from "lucide-react";
 import { Camera, Trash2 } from "lucide-react";
 import { SignaturePad } from "./signature-pad";
 import { OwnerEntry, todayIst, type Person } from "./owner-entry";
@@ -96,8 +96,7 @@ export function ReceiptForm({
   const paid = Math.round((cashN + upiN) * 100) / 100;
   const due = Math.round((amount - paid) * 100) / 100;
   const dueAfter = Number(shop?.due ?? 0) + due;
-  const rateChanged =
-    !!shop?.rate && rate !== "" && Number(rate) !== Number(shop.rate);
+  const [birds, setBirds] = useState("");
 
   const matches = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -140,6 +139,7 @@ export function ReceiptForm({
         ...(admin ? { driverId, date } : {}),
         signedBy,
         vehicle,
+        ...(birds ? { birds: Number(birds) } : {}),
         note,
       },
       "Receipt saved",
@@ -258,21 +258,33 @@ export function ReceiptForm({
             />
           </label>
           <label>
-            Rate (₹ per kg)
+            Today&apos;s rate (₹ per kg)
             <input
               inputMode="decimal"
               value={rate}
               onChange={(e) => setRate(cleanNumber(e.target.value))}
+              onFocus={(e) => e.currentTarget.select()}
               placeholder="0.00"
               aria-invalid={touched && !(Number(rate) > 0)}
               className="bk-big-input"
             />
           </label>
+          <label>
+            No. of birds (optional)
+            <input
+              inputMode="numeric"
+              value={birds}
+              onChange={(e) =>
+                setBirds(e.target.value.replace(/[^0-9]/g, "").slice(0, 7))
+              }
+              placeholder="e.g. 160"
+            />
+          </label>
         </div>
-        {rateChanged && (
-          <p className="bk-warn">
-            <CircleAlert size={15} aria-hidden="true" /> Shop rate is ₹
-            {shop.rate}. The owner will see this change.
+        {shop.rate && (
+          <p className="muted bk-rate-hint">
+            Last rate for {shop.name}: ₹{shop.rate}. Change it if today&apos;s
+            rate is different.
           </p>
         )}
         <div className="bk-total" aria-live="polite">
