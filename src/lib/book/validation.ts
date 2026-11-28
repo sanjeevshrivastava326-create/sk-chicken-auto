@@ -119,8 +119,8 @@ export const bookCommand = z.discriminatedUnion("type", [
       upiRef,
       signature: z
         .string()
-        .startsWith(SIGNATURE_PREFIX, "Shop owner's signature is required")
-        .min(200, "Shop owner's signature is required")
+        .startsWith(SIGNATURE_PREFIX, "Signature image is not valid")
+        .min(200, "Signature image is not valid")
         .max(400000, "Signature image too large")
         .optional(),
       // Owner entry only: a driver, a past date, and a paper-signed receipt.
@@ -128,7 +128,7 @@ export const bookCommand = z.discriminatedUnion("type", [
       date: businessDay.optional(),
       paperSigned: z.boolean().default(false),
       paperPhoto: photo.optional(),
-      signedBy: z.string().trim().min(1, "Enter who signed").max(80),
+      signedBy: z.string().trim().max(80).default(""),
       vehicle: vehicle.optional(),
       birds: z.number().int().positive().max(1000000).optional(),
       note,

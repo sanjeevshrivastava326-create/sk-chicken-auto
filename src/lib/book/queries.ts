@@ -91,6 +91,7 @@ export type Receipt = {
   vehicle: string;
   birds: number | null;
   paperSigned: boolean;
+  hasSignature: boolean;
   hasPaperPhoto: boolean;
   enteredBy: string | null;
   note: string;
@@ -128,6 +129,7 @@ const receiptRow = (r: Record<string, unknown>): Receipt => {
     birds: r.birds == null ? null : Number(r.birds),
     paperSigned: Boolean(r.paperSigned),
     hasPaperPhoto: Boolean(r.hasPaperPhoto),
+    hasSignature: Boolean(r.hasSignature),
     enteredBy:
       r.enteredById && r.enteredById !== r.driverId
         ? String(r.enteredByName)
@@ -157,7 +159,7 @@ export async function listReceipts(
   const driver = isAdmin(viewer.role) ? (f.driverId ?? null) : viewer.id;
   const rows = await c.$queryRaw<Record<string, unknown>[]>`
     SELECT r.id,r.number,r.date,r."customerId",c.name AS shop,r."driverId",u.name AS driver,r.kg,r.rate,r."shopRate",
-      r.amount,r.cash,r.upi,r."upiRef",r."signedBy",r.vehicle,r.birds,r."paperSigned",(r."paperPhoto" IS NOT NULL) AS "hasPaperPhoto",r."enteredBy" AS "enteredById",e.name AS "enteredByName",r.note,r."confirmedAt",r."confirmedVia",r."cancelledAt",r."cancelReason",r."createdAt",
+      r.amount,r.cash,r.upi,r."upiRef",r."signedBy",r.vehicle,r.birds,r."paperSigned",(r."paperPhoto" IS NOT NULL) AS "hasPaperPhoto",(r.signature IS NOT NULL) AS "hasSignature",r."enteredBy" AS "enteredById",e.name AS "enteredByName",r.note,r."confirmedAt",r."confirmedVia",r."cancelledAt",r."cancelReason",r."createdAt",
       (SELECT COALESCE(upper(s.delivery),s.status) FROM "NotificationState" s WHERE s."sourceType"='DeliveryReceipt' AND s."sourceId"=r.id ORDER BY s."createdAt" DESC LIMIT 1) AS whatsapp
     FROM "DeliveryReceipt" r JOIN "Customer" c ON c.id=r."customerId" JOIN "User" u ON u.id=r."driverId" LEFT JOIN "User" e ON e.id=r."enteredBy"
     WHERE (${f.id ?? null}::text IS NULL OR r.id=${f.id ?? null})

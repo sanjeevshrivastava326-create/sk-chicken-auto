@@ -239,11 +239,8 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
         "Only the owner can enter paper receipts",
         403,
       );
-      check(
-        !!c.signature || c.paperSigned,
-        "Shop owner's signature is required",
-        422,
-      );
+      // No signature needed (the owner removed that step); older receipts
+      // and any driver who still signs keep it.
       const shop = await tx.customer.findUnique({
         where: { id: c.customerId },
       });

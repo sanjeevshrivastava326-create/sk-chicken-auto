@@ -107,11 +107,11 @@ export default async function PublicReceipt({
             <img src={r.signature} alt={`Signature of ${r.signedBy}`} />
             <figcaption>Signed by {r.signedBy}</figcaption>
           </figure>
-        ) : (
+        ) : r.paperSigned ? (
           <p className="bk-paper">
             Signed on the paper receipt by {r.signedBy}
           </p>
-        )}
+        ) : null}
         {r.cancelledAt ? (
           <p className="form-error">
             This receipt was cancelled by {settings.businessName}.

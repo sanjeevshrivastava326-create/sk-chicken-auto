@@ -20,8 +20,6 @@ export type Bill = {
   payments: { date: string; label: string; amount: string }[];
   total: string;
   upiId: string;
-  /** Link to the signed receipt, sent with the picture. */
-  link: string | null;
   /** Shop's WhatsApp number (digits) for the computer fallback. */
   phoneTo: string;
 };
@@ -154,13 +152,8 @@ async function drawBill(b: Bill): Promise<Blob> {
 export function BillShare({ bill }: { bill: Bill }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
-  const caption = [
-    `${bill.business} – Bill ${bill.number}`,
-    `Total balance: ₹${money(bill.total)}`,
-    bill.link ? `Signed receipt: ${bill.link}` : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
+  // Just the bill: the owner wants the picture itself, no link.
+  const caption = `${bill.business} – Bill ${bill.number}`;
   const fileName = `Bill-${bill.number}.png`;
   const download = (blob: Blob) => {
     const url = URL.createObjectURL(blob);

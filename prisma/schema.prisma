@@ -1211,7 +1211,7 @@ model DeliveryReceipt {
  birds Int?
  vehicle String @default("")
  enteredBy String?
- signedBy String
+ signedBy String @default("")
  note String @default("")
  confirmedAt DateTime?
  confirmedVia String?

@@ -5,7 +5,6 @@ import { requireUser } from "@/lib/session";
 import { getSettings, isAdmin, shopStatement } from "@/lib/book/queries";
 import { ShareWhatsApp } from "@/components/book/share-whatsapp";
 import { paymentMessage, reminderMessage, waNumber } from "@/lib/book/share";
-import { documentUrl } from "@/lib/integrations/documents";
 import { messagingEnabled } from "@/lib/integrations/whatsapp/config";
 import { inr, when } from "@/lib/format";
 import { CancelControl, RateForm } from "@/components/book/forms";
@@ -31,7 +30,6 @@ export default async function ShopPage({
   const wa = waNumber(shop.whatsapp || shop.mobile);
   const settings = await getSettings();
   const auto = messagingEnabled();
-  const statementLink = documentUrl("shop", shop.id);
   // The payment just saved (after Collect due), to share with the shop.
   const paidLine = paid
     ? st.lines.find((l) => l.kind === "PAYMENT" && l.number === paid)
@@ -97,15 +95,15 @@ export default async function ShopPage({
               <ShareWhatsApp
                 phone={wa}
                 label="Send due reminder"
-                text={reminderMessage(shop, shop.due, statementLink, settings)}
+                text={reminderMessage(shop, shop.due, null, settings)}
               />
             </>
           ) : (
             <ShareWhatsApp
               phone={wa}
-              label="Share statement on WhatsApp"
+              label="Open WhatsApp chat"
               primary={false}
-              text={`${shop.name} – your statement with ${settings.businessName}${statementLink ? `:\n${statementLink}` : "."}`}
+              text={`Namaste ${shop.name},`}
             />
           )}
         </section>

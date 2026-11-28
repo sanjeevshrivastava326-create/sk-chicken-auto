@@ -40,7 +40,7 @@ describe("delivery book money rules", () => {
       }).toFixed(2),
     ).toBe("1512.50");
   });
-  it("BK-U5 a receipt needs a signature, a signer, kg above 0 and valid money", () => {
+  it("BK-U5 a receipt needs kg above 0 and valid money; signature and signer are optional (owner's choice)", () => {
     const base = {
       type: "createReceipt",
       requestId: crypto.randomUUID(),
@@ -56,8 +56,13 @@ describe("delivery book money rules", () => {
     expect(bookCommand.safeParse({ ...base, signature: "" }).success).toBe(
       false,
     );
+    // The owner removed the signature step: no signature and no signer is fine.
+    const { signature: _s, signedBy: _b, ...unsigned } = base;
+    void _s;
+    void _b;
+    expect(bookCommand.safeParse(unsigned).success).toBe(true);
     expect(bookCommand.safeParse({ ...base, signedBy: " " }).success).toBe(
-      false,
+      true,
     );
     expect(bookCommand.safeParse({ ...base, kg: "0" }).success).toBe(false);
     expect(bookCommand.safeParse({ ...base, kg: "1.2345" }).success).toBe(

@@ -88,7 +88,7 @@ it("BK-02 driver receipt: mixed payment, rest becomes due, numbered, idempotent"
   );
 });
 
-it("BK-03 receipts are refused without signature or when overpaid", async () => {
+it("BK-03 receipts need no signature (owner's choice) but are refused when overpaid or with a broken signature", async () => {
   const base = {
     type: "createReceipt",
     customerId: shopId,
@@ -96,9 +96,16 @@ it("BK-03 receipts are refused without signature or when overpaid", async () => 
     rate: "100",
     cash: "0",
     upi: "0",
-    signature: sig,
-    signedBy: "x",
   };
+  // The owner removed the signature step: no signature, no "signed by".
+  const r = await book(driver, { ...base, requestId: randomUUID() });
+  expect(r.number).toMatch(/^R\d{5,}$/);
+  const [row] = await listReceipts({ id: owner, role: "OWNER" }, { id: r.id });
+  expect(row.hasSignature).toBe(false);
+  expect(row.signedBy).toBe("");
+  // Undo it so this shop's due stays as the later tests expect.
+  await book(owner, { type: "cancelReceipt", id: r.id, reason: "Test only" });
+  // A signature that is sent must still be a real image.
   await expect(
     book(driver, { ...base, requestId: randomUUID(), signature: "" }),
   ).rejects.toThrow();
@@ -291,9 +298,14 @@ it("BK-10 drivers cannot enter for others, earlier days or paper receipts; owner
   await expect(
     book(driver, { ...base, requestId: randomUUID(), paperSigned: true }),
   ).rejects.toMatchObject({ status: 403 });
-  await expect(
-    book(owner, { ...base, requestId: randomUUID() }),
-  ).rejects.toMatchObject({ status: 422 }); // no signature, not paper
+  // No signature is needed any more (the owner removed that step).
+  const unsigned = await book(owner, { ...base, requestId: randomUUID() });
+  expect(unsigned.number).toMatch(/^R\d{5,}$/);
+  await book(owner, {
+    type: "cancelReceipt",
+    id: unsigned.id,
+    reason: "Test only",
+  });
   const future = new Date(businessDate() + "T00:00:00Z");
   future.setUTCDate(future.getUTCDate() + 1);
   await expect(

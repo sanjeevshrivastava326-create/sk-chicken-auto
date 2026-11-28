@@ -3,18 +3,9 @@ import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search, Store } from "lucide-react";
-import { Camera, Trash2 } from "lucide-react";
-import { SignaturePad } from "./signature-pad";
 import { OwnerEntry, todayIst, type Person } from "./owner-entry";
 import { UpiQrButton, type Payee } from "./upi-qr";
-import {
-  cleanNumber,
-  compress,
-  newRequestId,
-  rupees,
-  total,
-  useBook,
-} from "./client";
+import { cleanNumber, newRequestId, rupees, total, useBook } from "./client";
 
 export type ShopOption = {
   id: string;
@@ -52,9 +43,6 @@ export function ReceiptForm({
     initialDriverId ?? people?.[0]?.id ?? "",
   );
   const [date, setDate] = useState(todayIst());
-  const [paper, setPaper] = useState(false);
-  const [paperPhoto, setPaperPhoto] = useState<string | null>(null);
-  const paperFile = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const { send, busy, error } = useBook();
   const requestId = useRef(newRequestId());
@@ -67,8 +55,6 @@ export function ReceiptForm({
   const [cash, setCash] = useState("");
   const [upi, setUpi] = useState("");
   const [upiRef, setUpiRef] = useState("");
-  const [signedBy, setSignedBy] = useState("");
-  const [signature, setSignature] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [vehicle, setVehicle] = useState("");
   const [touched, setTouched] = useState(false);
@@ -117,8 +103,6 @@ export function ReceiptForm({
     !(Number(kg) > 0) && "Enter kg",
     !(Number(rate) > 0) && "Enter the rate",
     due < 0 && "Paid is more than the total",
-    !signedBy.trim() && "Enter who signed",
-    !signature && !paper && "Shop owner must sign",
   ].filter(Boolean) as string[];
 
   async function save() {
@@ -134,10 +118,7 @@ export function ReceiptForm({
         cash: cashN.toFixed(2),
         upi: upiN.toFixed(2),
         upiRef: upiN > 0 ? upiRef : "",
-        ...(paper ? { paperSigned: true } : { signature }),
-        ...(paper && paperPhoto ? { paperPhoto } : {}),
         ...(admin ? { driverId, date } : {}),
-        signedBy,
         vehicle,
         ...(birds ? { birds: Number(birds) } : {}),
         note,
@@ -372,76 +353,6 @@ export function ReceiptForm({
       </section>
 
       <section className="bk-card">
-        <label>
-          Signed by
-          <input
-            value={signedBy}
-            maxLength={80}
-            onChange={(e) => setSignedBy(e.target.value)}
-            placeholder="Shop owner's name"
-            aria-invalid={touched && !signedBy.trim()}
-          />
-        </label>
-        {admin && (
-          <div
-            className="bk-modes two"
-            role="radiogroup"
-            aria-label="How was it signed?"
-          >
-            <button
-              type="button"
-              role="radio"
-              aria-checked={!paper}
-              onClick={() => setPaper(false)}
-            >
-              Sign on this phone
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={paper}
-              onClick={() => setPaper(true)}
-            >
-              Signed on paper
-            </button>
-          </div>
-        )}
-        {paper ? (
-          <div className="bk-photo">
-            <input
-              ref={paperFile}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              hidden
-              onChange={async (e) => {
-                const f = e.target.files?.[0];
-                e.target.value = "";
-                if (f) setPaperPhoto(await compress(f).catch(() => null));
-              }}
-            />
-            {paperPhoto ? (
-              <div className="bk-photo-preview">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={paperPhoto} alt="Paper receipt photo" />
-                <button
-                  type="button"
-                  className="bk-link-button"
-                  onClick={() => setPaperPhoto(null)}
-                >
-                  <Trash2 size={15} aria-hidden="true" /> Remove photo
-                </button>
-              </div>
-            ) : (
-              <button type="button" onClick={() => paperFile.current?.click()}>
-                <Camera size={17} aria-hidden="true" /> Add photo of the paper
-                receipt (optional)
-              </button>
-            )}
-          </div>
-        ) : (
-          <SignaturePad onChange={setSignature} />
-        )}
         <label className="bk-vehicle">
           Vehicle number (optional)
           <input

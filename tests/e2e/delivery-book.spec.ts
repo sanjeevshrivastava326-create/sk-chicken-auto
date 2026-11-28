@@ -43,23 +43,8 @@ test("BK-E1 signed receipt, due collection, expense and handover", async ({
   await page.getByRole("radio", { name: "Cash + UPI" }).click();
   await page.getByLabel("Cash received (₹)").fill("1000");
   await page.getByLabel("UPI received (₹)").fill("500");
-  await page.getByLabel("Signed by").fill("Shop owner");
-  // Saving without a signature is refused.
-  await page.getByRole("button", { name: /Save receipt/ }).click();
-  await expect(
-    page.getByRole("alert").filter({ hasText: "Shop owner must sign" }),
-  ).toBeVisible();
-  const pad = page.locator(".bk-sign-canvas");
-  await pad.scrollIntoViewIfNeeded();
-  const box = (await pad.boundingBox())!;
-  await page.mouse.move(box.x + 20, box.y + box.height / 2);
-  await page.mouse.down();
-  for (let i = 1; i <= 15; i++)
-    await page.mouse.move(
-      box.x + 20 + i * 12,
-      box.y + box.height / 2 + (i % 2 ? 20 : -20),
-    );
-  await page.mouse.up();
+  // No signature step: the owner removed it.
+  await expect(page.getByLabel("Signed by")).toHaveCount(0);
   await page.getByRole("button", { name: /Save receipt/ }).click();
   await expect(page).toHaveURL(/\/receipts\/.+saved=1/);
   await expect(page.getByText(/Receipt R\d+ saved/)).toBeVisible();

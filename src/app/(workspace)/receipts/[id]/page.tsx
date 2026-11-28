@@ -17,7 +17,6 @@ import { ReceiptStatus } from "@/components/book/lists";
 import { CancelControl, ConfirmByShop } from "@/components/book/forms";
 import { ShareWhatsApp } from "@/components/book/share-whatsapp";
 import { receiptMessage, waNumber } from "@/lib/book/share";
-import { documentUrl } from "@/lib/integrations/documents";
 import { messagingEnabled } from "@/lib/integrations/whatsapp/config";
 import { db } from "@/lib/db";
 export const metadata = { title: "Receipt" };
@@ -58,12 +57,7 @@ export default async function ReceiptPage({
     shopStatement(r.customerId),
   ]);
   const auto = messagingEnabled();
-  const shareText = receiptMessage(
-    r,
-    due.toFixed(2),
-    documentUrl("rcpt", r.id),
-    settings,
-  );
+  const shareText = receiptMessage(r, due.toFixed(2), null, settings);
   const shopPhone = waNumber(shop?.whatsapp || shop?.mobile);
   // The bill, like the owner's paper bill: balance before this delivery,
   // the delivery, what was paid on it, and the balance after it.
@@ -103,7 +97,6 @@ export default async function ReceiptPage({
     ],
     total: after.toFixed(2),
     upiId: settings.showUpiQr ? settings.upiId : "",
-    link: documentUrl("rcpt", r.id),
     phoneTo: shopPhone,
   };
   const mode = paymentMode(r.amount, r.cash, r.upi);
@@ -248,16 +241,17 @@ export default async function ReceiptPage({
               </a>
             )}
           </div>
-        ) : (
+        ) : r.hasSignature ? (
+          // Older receipts signed on the phone keep their signature.
           <figure className="bk-signature">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={`/api/book/image?kind=signature&id=${r.id}`}
-              alt={`Signature of ${r.signedBy}`}
+              alt={`Signature of ${r.signedBy || "the shop"}`}
             />
-            <figcaption>Signed by {r.signedBy}</figcaption>
+            <figcaption>Signed by {r.signedBy || "the shop"}</figcaption>
           </figure>
-        )}
+        ) : null}
         {r.enteredBy && (
           <p className="muted bk-entered">Entered by {r.enteredBy}</p>
         )}
