@@ -11,7 +11,9 @@ import {
   listExpenses,
   listReceipts,
   listShops,
+  listPurchases,
 } from "@/lib/book/queries";
+import { shrinkage } from "@/lib/book/math";
 
 // The only things Ask AI can do: read existing, permission-checked reports and
 // run the global search. No SQL, no writes, no commands.
@@ -62,14 +64,17 @@ async function deliveryBook(actorId: string, a: z.infer<typeof bookArgs>) {
             ? { from: today.slice(0, 8) + "01", to: today }
             : { from: today, to: today };
   const viewer = { id: actorId, role: "OWNER" };
-  const [receipts, payments, expenses, shops, drivers] = await Promise.all([
-    listReceipts(viewer, { ...range, limit: 1000 }),
-    listDuePayments(viewer, { ...range, limit: 1000 }),
-    listExpenses(viewer, { ...range, limit: 1000 }),
-    listShops({ q: a.shop }),
-    driverSummaries(),
-  ]);
+  const [receipts, payments, expenses, shops, drivers, bought] =
+    await Promise.all([
+      listReceipts(viewer, { ...range, limit: 1000 }),
+      listDuePayments(viewer, { ...range, limit: 1000 }),
+      listExpenses(viewer, { ...range, limit: 1000 }),
+      listShops({ q: a.shop }),
+      driverSummaries(),
+      listPurchases({ ...range, limit: 1000 }),
+    ]);
   const live = receipts.filter((r) => !r.cancelledAt);
+  const liveBuy = bought.filter((p) => !p.cancelledAt);
   const add = (xs: string[]) =>
     xs.reduce((s, x) => s + Number(x), 0).toFixed(2);
   const group = <T>(xs: T[], key: (x: T) => string) => {
@@ -97,6 +102,14 @@ async function deliveryBook(actorId: string, a: z.infer<typeof bookArgs>) {
         (r) => r.shopRate && r.shopRate !== r.rate,
       ).length,
       cancelledReceipts: receipts.length - live.length,
+      chickenBoughtKg: add(liveBuy.map((p) => p.kg)),
+      chickenBoughtAmount: add(liveBuy.map((p) => p.amount)),
+      stillToPaySuppliers: add(liveBuy.map((p) => p.due)),
+      shrinkagePercent:
+        shrinkage(
+          add(live.map((r) => r.kg)),
+          add(liveBuy.map((p) => p.kg)),
+        )?.toFixed(2) ?? null,
     },
     byDriver: group(live, (r) => r.driver).map(([driver, rs]) => ({
       driver,
@@ -147,7 +160,7 @@ export const toolDeclarations = [
   {
     name: "get_delivery_book",
     description:
-      "Main source for daily business: delivery receipts (kg, rate, sales), how shops paid (cash, UPI, credit), dues collected, driver expenses (petrol, food, toll, repair), each shop's current due and each driver's cash in hand. Use this first for questions about deliveries, kg, sales, collections, dues, drivers or expenses.",
+      "Main source for daily business: delivery receipts (kg, rate, sales), chicken bought from suppliers and shrinkage % ((kg sold − kg bought) ÷ kg bought × 100), how shops paid (cash, UPI, credit), dues collected, driver expenses (petrol, food, toll, repair), each shop's current due and each driver's cash in hand. Use this first for questions about deliveries, kg, sales, collections, dues, drivers or expenses.",
     parameters: {
       type: "object",
       properties: {
@@ -209,10 +222,23 @@ export function compact(data: unknown): unknown {
   for (const [k, v] of Object.entries(o))
     trimmed[k] = Array.isArray(v) ? v.slice(0, 40) : v;
   trimmed.note = "Row lists were truncated to the first 40 entries.";
-  const again = JSON.stringify(trimmed);
+  if (JSON.stringify(trimmed).length <= MAX_CHARS) return trimmed;
+  // Still too large: keep every summary figure and only a few rows, so the
+  // answer can always use the totals.
+  const small: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(o))
+    small[k] = Array.isArray(v) ? v.slice(0, 5) : v;
+  small.note =
+    "Large report: row lists cut to the first 5 entries; summary figures are complete.";
+  const again = JSON.stringify(small);
   return again.length <= MAX_CHARS
-    ? trimmed
-    : { note: "Report too large", preview: again.slice(0, MAX_CHARS) };
+    ? small
+    : {
+        note: "Report too large; summary only",
+        summary: o.summary,
+        range: o.range,
+        warnings: o.warnings,
+      };
 }
 
 export async function runTool(

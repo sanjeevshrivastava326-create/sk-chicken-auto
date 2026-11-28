@@ -51,3 +51,41 @@ export function cashInHand(x: {
 }) {
   return D(x.advances).plus(x.collected).minus(x.expenses).minus(x.handedOver);
 }
+
+/**
+ * Salary still to pay for a month: salary − (absent days × fixed cut per day)
+ * + bonus, less advances taken,
+ * deductions (theft, damage) and what was already paid. Negative means the
+ * person has taken more than the month's salary.
+ */
+export function salaryBalance(x: {
+  salary: Num;
+  absentDays?: number;
+  absentCut?: Num;
+  bonus: Num;
+  advances: Num;
+  deductions: Num;
+  paid: Num;
+}) {
+  return D(x.salary)
+    .minus(D(x.absentCut ?? 0).times(x.absentDays ?? 0))
+    .plus(x.bonus)
+    .minus(x.advances)
+    .minus(x.deductions)
+    .minus(x.paid);
+}
+
+/**
+ * Shrinkage as the owner calculates it:
+ * (kg sold − kg bought) ÷ kg bought × 100. Negative means weight was lost
+ * (birds dying, drying, cutting loss). Null when nothing was bought.
+ */
+export function shrinkage(soldKg: Num, boughtKg: Num) {
+  const bought = D(boughtKg);
+  if (bought.lte(0)) return null;
+  return D(soldKg)
+    .minus(bought)
+    .dividedBy(bought)
+    .times(100)
+    .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+}

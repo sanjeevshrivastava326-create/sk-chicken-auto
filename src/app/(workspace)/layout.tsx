@@ -15,6 +15,8 @@ import {
 } from "@/components/shell/nav";
 import { simpleMode } from "@/lib/mode";
 import { bookAttention, isAdmin } from "@/lib/book/queries";
+import { unreadWhatsApp } from "@/lib/integrations/whatsapp/inbox";
+import { messagingEnabled } from "@/lib/integrations/whatsapp/config";
 
 // Phone bottom tabs: the four most-used destinations for each role.
 const tabOrder: Record<string, string[]> = {
@@ -40,7 +42,12 @@ export default async function Workspace({
     const sGroups = nav.groups
       .map((g) => ({
         ...g,
-        items: g.items.filter((i) => can(user.role, i.permission)),
+        // The inbox only exists when automatic WhatsApp is connected.
+        items: g.items.filter(
+          (i) =>
+            can(user.role, i.permission) &&
+            (i.href !== "/inbox" || messagingEnabled()),
+        ),
       }))
       .filter((g) => g.items.length);
     const sAll = new Map<string, NavItem>(
@@ -49,15 +56,30 @@ export default async function Workspace({
     const b = isAdmin(user.role)
       ? await bookAttention().catch(() => null)
       : null;
+    const waUnread =
+      can(user.role, "inbox") && messagingEnabled()
+        ? await unreadWhatsApp().catch(() => 0)
+        : 0;
     return (
       <AppShell
         user={{ name: user.name, role: user.role }}
         groups={sGroups}
         tabs={nav.tabs.map((h) => sAll.get(h)).filter((i): i is NavItem => !!i)}
-        badges={{}}
+        badges={{ inbox: waUnread }}
         attention={
           b
             ? [
+                ...(waUnread
+                  ? [
+                      {
+                        label: "WhatsApp replies from shops",
+                        hint: "Unread messages",
+                        count: waUnread,
+                        href: "/inbox",
+                        tone: "warn" as const,
+                      },
+                    ]
+                  : []),
                 {
                   label: "Cash handovers to confirm",
                   hint: "Drivers handed you cash",

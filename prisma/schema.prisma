@@ -22,6 +22,7 @@ model User {
   image                 String?
   role                  Role                   @default(SALES)
   active                Boolean                @default(true)
+  vehicleNumber         String                 @default("")
   createdAt             DateTime               @default(now())
   updatedAt             DateTime               @updatedAt
   sessions              Session[]
@@ -1165,6 +1166,9 @@ model WhatsAppMessage {
  body String
  matchNote String @default("")
  sentAt DateTime
+ sentBy String?
+ mediaId String?
+ mimeType String?
  createdAt DateTime @default(now())
 }
 model WhatsAppMessageStatus {
@@ -1204,6 +1208,7 @@ model DeliveryReceipt {
  signature String?
  paperSigned Boolean @default(false)
  paperPhoto String?
+ vehicle String @default("")
  enteredBy String?
  signedBy String
  note String @default("")
@@ -1269,4 +1274,116 @@ model DriverCash {
  cancelReason String @default("")
  createdAt DateTime @default(now())
  @@index([driverId, date])
+}
+
+model BusinessSetting {
+ id String @id
+ businessName String
+ address String @default("")
+ phone String @default("")
+ upiId String @default("")
+ upiName String @default("")
+ bankName String @default("")
+ accountName String @default("")
+ accountNumber String @default("")
+ ifsc String @default("")
+ showBank Boolean @default(true)
+ showUpiQr Boolean @default(true)
+ footer String @default("")
+ theme String @default("red")
+ updatedBy String?
+ updatedAt DateTime @default(now())
+}
+
+model Staff {
+ id String @id
+ name String
+ role String
+ mobile String @default("")
+ monthlySalary Decimal @db.Decimal(18,2)
+ absentCut Decimal @default(0) @db.Decimal(18,2)
+ joinedOn String
+ userId String? @unique
+ active Boolean @default(true)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @default(now())
+}
+
+model StaffAbsence {
+ id String @id
+ staffId String
+ date String
+ actorId String
+ createdAt DateTime @default(now())
+ cancelledAt DateTime?
+ cancelledBy String?
+ @@index([date])
+}
+
+model SalaryEntry {
+ id String @id
+ requestId String @unique
+ staffId String
+ kind String
+ amount Decimal @db.Decimal(18,2)
+ date String
+ month String
+ note String @default("")
+ actorId String
+ cancelledAt DateTime?
+ cancelledBy String?
+ cancelReason String @default("")
+ createdAt DateTime @default(now())
+ @@index([staffId, month])
+}
+
+model BookPurchase {
+ id String @id
+ number String @unique
+ requestId String @unique
+ date String
+ supplier String
+ kg Decimal @db.Decimal(18,3)
+ birds Int?
+ rate Decimal @db.Decimal(18,2)
+ amount Decimal @db.Decimal(18,2)
+ cash Decimal @default(0) @db.Decimal(18,2)
+ upi Decimal @default(0) @db.Decimal(18,2)
+ note String @default("")
+ actorId String
+ cancelledAt DateTime?
+ cancelledBy String?
+ cancelReason String @default("")
+ createdAt DateTime @default(now())
+ @@index([date])
+}
+
+model AiConversation {
+ id String @id
+ userId String
+ title String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @default(now())
+ messages AiMessage[]
+ @@index([userId, updatedAt])
+}
+
+model AiMessage {
+ id String @id
+ conversationId String
+ conversation AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+ role String
+ text String
+ sources Json @default("[]")
+ createdAt DateTime @default(now())
+ @@index([conversationId, createdAt])
+}
+
+model WhatsAppReadMark {
+ id String @id
+ phone String
+ readUpTo DateTime
+ actorId String
+ createdAt DateTime @default(now())
+ @@index([phone, readUpTo])
 }

@@ -78,3 +78,28 @@ Shop dues = receipts − amounts paid on receipts − later payments.
 `APP_MODE` unset (or `simple`) shows only the delivery book. `APP_MODE=full`
 shows every older module as well, with the delivery book alongside. The browser
 test suite runs in full mode so the older screens stay covered.
+
+## Receipt settings, UPI QR and payroll (25 Nov 2026)
+
+- **Settings** (owner): business name, address and phone on top of every receipt; theme colour; extra lines at the bottom; bank details (account name, bank, account number, IFSC) with an on/off switch; the UPI ID of the owner's bank account.
+- **UPI QR**: built from the owner's UPI ID with the amount filled in (`upi://pay`). Shown in the receipt form and the Collect due form (button "Show UPI QR to the shop"), and on the receipt and the shop's WhatsApp receipt page for the shop's current due. Money goes straight to the bank account; there is no gateway, so the app does not detect the payment: the driver still marks UPI, and the owner checks the bank statement.
+- **Vehicle number**: the owner sets a driver's usual vehicle on the driver page; each receipt copies it and the form lets it be changed for one trip.
+- **Staff & salary** (owner): staff with work type, monthly salary and an optional driver login. Everyone is present unless marked absent for a day (absences are counted but do not cut salary, the owner's current rule). Per month: salary + bonus − salary taken − cuts (reason required) − paid = left to pay. Entries are cancelled with a reason, never deleted.
+
+### Client answers (25 Nov 2026)
+
+- Vehicles are shared between drivers: the per-driver vehicle was removed; a receipt has an optional vehicle box.
+- Absent days cut a fixed amount per day, set per person ("Cut per absent day"). Everyone works every day; salary is due on the 10th of the next month (the Staff page shows a reminder from the 1st to the 10th while last month is unpaid).
+- **Purchases** (`/buy`, owner): chicken bought from a supplier, kg × rate, birds (optional), paid in cash / UPI now or later (shows what is still owed to suppliers). Numbered B00001; cancelled with a reason.
+- **Profit & shrinkage** (`/profit`, owner, by month): sales − chicken bought − driver expenses − salary cost = profit. Salary cost is the monthly salary (current month: only the days so far) less absent-day cuts and amounts cut, plus bonuses. Shrinkage = (kg sold − kg bought) ÷ kg bought × 100, for the month and per day. Today shows kg bought and shrinkage for the day. Ask AI also reads purchases and shrinkage.
+
+## Share on WhatsApp (28 Nov 2026)
+
+The owner keeps using his own WhatsApp Business app (chats, voice notes, profile), so automatic sending is off (`WHATSAPP_PROVIDER` disabled; the inbox menu is hidden). Instead:
+
+- **Receipt page:** "Share on WhatsApp" opens his WhatsApp on the shop's chat (`wa.me/<number>?text=…`) with the receipt (kg × rate, paid, credit, total due) and a signed link `/r/<token>` where the shop can view and confirm it. He checks it and taps Send.
+- **Shop page:** "Send due reminder" (total due + statement link) and, after Collect due, "Share payment on WhatsApp".
+- **Shop statement link** `/s/<token>` (signed, 15 days): the shop's receipts, payments, current due, bank details and UPI QR.
+- "Copy message" fallback on every share button.
+
+The automatic WhatsApp code (templates, webhook, inbox) stays in place and can be switched on later with the Meta settings.

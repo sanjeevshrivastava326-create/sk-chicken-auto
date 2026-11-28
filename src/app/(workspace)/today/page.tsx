@@ -124,8 +124,12 @@ export default async function Today() {
         <Stat
           label="Chicken delivered"
           value={`${quantity(t.kg)} kg`}
-          foot={count(t.receipts, "receipt")}
-          href="/receipts"
+          foot={
+            Number(t.boughtKg) > 0
+              ? `Bought ${quantity(t.boughtKg)} kg · shrinkage ${Number(t.shrinkage) > 0 ? "+" : ""}${t.shrinkage}%`
+              : count(t.receipts, "receipt")
+          }
+          href={Number(t.boughtKg) > 0 ? "/profit" : "/receipts"}
         />
         <Stat label="Sales" value={inr(t.sales)} href="/receipts" />
         <Stat

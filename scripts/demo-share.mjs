@@ -160,7 +160,10 @@ const env = {
   SEED_PASSWORD: base.SEED_PASSWORD,
   ALLOW_DEMO_SEED: "true",
   ALLOW_MOCK_PROVIDER: "true",
-  WHATSAPP_PROVIDER: "mock",
+  // The owner sends WhatsApp himself ("Share on WhatsApp"); automatic
+  // sending stays off, as in his live version. Set explicitly: Next.js would
+  // otherwise read WHATSAPP_PROVIDER from the developer's .env.
+  WHATSAPP_PROVIDER: "disabled",
   WHATSAPP_MODE: "test",
   WHATSAPP_APP_SECRET: secret(),
   WHATSAPP_VERIFY_TOKEN: secret(),
@@ -251,8 +254,8 @@ console.log(`
                driver2@skchicken.local  (Suresh)
                driver3@skchicken.local  (Imran)
 
-  Demo mode: WhatsApp messages and online payments are simulated
-  (shown inside the app); nothing is sent to real customers.
+  WhatsApp: "Share on WhatsApp" opens your own WhatsApp with the
+  message ready; nothing is sent until you tap Send there.
   The link stops when you press Ctrl+C or close this window.
 ──────────────────────────────────────────────────────────────
 `);

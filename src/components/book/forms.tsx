@@ -6,6 +6,7 @@ import { useConfirm } from "@/ui/confirm";
 import { cleanNumber, compress, newRequestId, rupees, useBook } from "./client";
 import { OwnerEntry, todayIst, type Person } from "./owner-entry";
 import type { ShopOption } from "./receipt-form";
+import { UpiQrButton, type Payee } from "./upi-qr";
 
 const ErrorLine = ({ error }: { error: string | null }) =>
   error ? (
@@ -19,11 +20,13 @@ export function CollectForm({
   shops,
   initialShopId,
   people,
+  payee = null,
 }: {
   shops: ShopOption[];
   initialShopId?: string;
   /** Owner only: who collected the money. */
   people?: Person[];
+  payee?: Payee | null;
 }) {
   const [collectorId, setCollectorId] = useState(people?.[0]?.id ?? "");
   const [date, setDate] = useState(todayIst());
@@ -171,6 +174,11 @@ export function CollectForm({
             />
           </label>
         )}
+        <UpiQrButton
+          payee={payee}
+          amount={Number(upi || 0)}
+          note={`${shop.name} due payment`}
+        />
         <button
           type="button"
           className="bk-link-button"
@@ -503,7 +511,13 @@ export function CancelControl({
   id,
   what,
 }: {
-  type: "cancelReceipt" | "cancelDuePayment" | "cancelExpense" | "cancelCash";
+  type:
+    | "cancelReceipt"
+    | "cancelDuePayment"
+    | "cancelExpense"
+    | "cancelCash"
+    | "cancelSalaryEntry"
+    | "cancelPurchase";
   id: string;
   what: string;
 }) {

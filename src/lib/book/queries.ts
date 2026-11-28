@@ -1,7 +1,7 @@
 import { Prisma } from "@/generated/prisma/client";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
-import { cashInHand, type Num } from "./math";
+import { cashInHand, salaryBalance, shrinkage, type Num } from "./math";
 
 // Read side of the delivery book. Drivers only ever see their own receipts,
 // expenses and cash; shops (names, rates, dues) are visible to every role.
@@ -82,6 +82,7 @@ export type Receipt = {
   upiRef: string;
   due: string;
   signedBy: string;
+  vehicle: string;
   paperSigned: boolean;
   hasPaperPhoto: boolean;
   enteredBy: string | null;
@@ -116,6 +117,7 @@ const receiptRow = (r: Record<string, unknown>): Receipt => {
       .minus(r.upi as Prisma.Decimal)
       .toFixed(2),
     signedBy: String(r.signedBy),
+    vehicle: String(r.vehicle ?? ""),
     paperSigned: Boolean(r.paperSigned),
     hasPaperPhoto: Boolean(r.hasPaperPhoto),
     enteredBy:
@@ -147,7 +149,7 @@ export async function listReceipts(
   const driver = isAdmin(viewer.role) ? (f.driverId ?? null) : viewer.id;
   const rows = await c.$queryRaw<Record<string, unknown>[]>`
     SELECT r.id,r.number,r.date,r."customerId",c.name AS shop,r."driverId",u.name AS driver,r.kg,r.rate,r."shopRate",
-      r.amount,r.cash,r.upi,r."upiRef",r."signedBy",r."paperSigned",(r."paperPhoto" IS NOT NULL) AS "hasPaperPhoto",r."enteredBy" AS "enteredById",e.name AS "enteredByName",r.note,r."confirmedAt",r."confirmedVia",r."cancelledAt",r."cancelReason",r."createdAt",
+      r.amount,r.cash,r.upi,r."upiRef",r."signedBy",r.vehicle,r."paperSigned",(r."paperPhoto" IS NOT NULL) AS "hasPaperPhoto",r."enteredBy" AS "enteredById",e.name AS "enteredByName",r.note,r."confirmedAt",r."confirmedVia",r."cancelledAt",r."cancelReason",r."createdAt",
       (SELECT COALESCE(upper(s.delivery),s.status) FROM "NotificationState" s WHERE s."sourceType"='DeliveryReceipt' AND s."sourceId"=r.id ORDER BY s."createdAt" DESC LIMIT 1) AS whatsapp
     FROM "DeliveryReceipt" r JOIN "Customer" c ON c.id=r."customerId" JOIN "User" u ON u.id=r."driverId" LEFT JOIN "User" e ON e.id=r."enteredBy"
     WHERE (${f.id ?? null}::text IS NULL OR r.id=${f.id ?? null})
@@ -258,6 +260,8 @@ export type DayTotals = {
   expenses: string;
   totalDue: string;
   unconfirmed: number;
+  boughtKg: string;
+  shrinkage: string | null;
 };
 export async function dayTotals(
   date: string,
@@ -279,7 +283,8 @@ export async function dayTotals(
       (SELECT COALESCE(sum("openingDue"),0) FROM "Customer")
         + (SELECT COALESCE(sum(amount-cash-upi),0) FROM "DeliveryReceipt" WHERE "cancelledAt" IS NULL)
         - (SELECT COALESCE(sum(cash+upi),0) FROM "DuePayment" WHERE "cancelledAt" IS NULL) AS "totalDue",
-      (SELECT count(*)::int FROM "DeliveryReceipt" r WHERE r.date=${date} AND r."cancelledAt" IS NULL AND r."confirmedAt" IS NULL AND (${driverId}::text IS NULL OR r."driverId"=${driverId})) AS unconfirmed`;
+      (SELECT count(*)::int FROM "DeliveryReceipt" r WHERE r.date=${date} AND r."cancelledAt" IS NULL AND r."confirmedAt" IS NULL AND (${driverId}::text IS NULL OR r."driverId"=${driverId})) AS unconfirmed,
+      (SELECT COALESCE(sum(kg),0) FROM "BookPurchase" b WHERE b.date=${date} AND b."cancelledAt" IS NULL) AS "boughtKg"`;
   const m = (v: unknown) => D(v as Prisma.Decimal).toFixed(2);
   return {
     date,
@@ -293,6 +298,11 @@ export async function dayTotals(
     expenses: m(r.expenses),
     totalDue: m(r.totalDue),
     unconfirmed: Number(r.unconfirmed),
+    boughtKg: D(r.boughtKg as Prisma.Decimal).toString(),
+    shrinkage:
+      shrinkage(r.kg as Prisma.Decimal, r.boughtKg as Prisma.Decimal)?.toFixed(
+        2,
+      ) ?? null,
   };
 }
 
@@ -480,7 +490,7 @@ export async function shopStatement(customerId: string, c: Client = db) {
     if (!l.cancelled) balance = balance.plus(l.charge).minus(l.paid);
     l.balance = balance.toFixed(2);
   }
-  return { shop, lines: lines.reverse() };
+  return { shop, lines: lines.reverse(), payments };
 }
 
 export async function bookAttention(c: Client = db) {
@@ -498,4 +508,389 @@ export async function entryPeople(viewer: { id: string; name: string }) {
     orderBy: { name: "asc" },
   });
   return [...drivers, { id: viewer.id, name: `${viewer.name} (me)` }];
+}
+
+// ---------- Receipt settings ----------
+export type Settings = {
+  businessName: string;
+  address: string;
+  phone: string;
+  upiId: string;
+  upiName: string;
+  bankName: string;
+  accountName: string;
+  accountNumber: string;
+  ifsc: string;
+  showBank: boolean;
+  showUpiQr: boolean;
+  footer: string;
+  theme: string;
+};
+export const DEFAULT_SETTINGS: Settings = {
+  businessName: "SK Chicken",
+  address: "",
+  phone: "",
+  upiId: "",
+  upiName: "",
+  bankName: "",
+  accountName: "",
+  accountNumber: "",
+  ifsc: "",
+  showBank: true,
+  showUpiQr: true,
+  footer: "",
+  theme: "red",
+};
+export async function getSettings(c: Client = db): Promise<Settings> {
+  const s = await c.businessSetting.findUnique({ where: { id: "main" } });
+  if (!s) return DEFAULT_SETTINGS;
+  return {
+    businessName: s.businessName,
+    address: s.address,
+    phone: s.phone,
+    upiId: s.upiId,
+    upiName: s.upiName,
+    bankName: s.bankName,
+    accountName: s.accountName,
+    accountNumber: s.accountNumber,
+    ifsc: s.ifsc,
+    showBank: s.showBank,
+    showUpiQr: s.showUpiQr,
+    footer: s.footer,
+    theme: s.theme,
+  };
+}
+/** What a shop needs to pay by UPI, or null when not set up / turned off. */
+export const upiPayee = (s: Settings) =>
+  s.upiId && s.showUpiQr
+    ? { upiId: s.upiId, name: s.upiName || s.businessName }
+    : null;
+
+// ---------- Payroll ----------
+export type StaffRow = {
+  id: string;
+  name: string;
+  role: string;
+  mobile: string;
+  monthlySalary: string;
+  absentCut: string;
+  joinedOn: string;
+  userId: string | null;
+  login: string | null;
+  active: boolean;
+  absentToday: boolean;
+};
+export async function listStaff(
+  day: string,
+  opts: { id?: string } = {},
+  c: Client = db,
+): Promise<StaffRow[]> {
+  const rows = await c.$queryRaw<Record<string, unknown>[]>`
+    SELECT s.id,s.name,s.role,s.mobile,s."monthlySalary",s."absentCut",s."joinedOn",s."userId",u.name AS login,s.active,
+      EXISTS(SELECT 1 FROM "StaffAbsence" a WHERE a."staffId"=s.id AND a.date=${day} AND a."cancelledAt" IS NULL) AS "absentToday"
+    FROM "Staff" s LEFT JOIN "User" u ON u.id=s."userId"
+    WHERE (${opts.id ?? null}::text IS NULL OR s.id=${opts.id ?? null})
+    ORDER BY s.active DESC, s.name`;
+  return rows.map((r) => ({
+    id: String(r.id),
+    name: String(r.name),
+    role: String(r.role),
+    mobile: String(r.mobile ?? ""),
+    monthlySalary: D(r.monthlySalary as Prisma.Decimal).toFixed(2),
+    absentCut: D(r.absentCut as Prisma.Decimal).toFixed(2),
+    joinedOn: String(r.joinedOn),
+    userId: (r.userId as string | null) ?? null,
+    login: (r.login as string | null) ?? null,
+    active: Boolean(r.active),
+    absentToday: Boolean(r.absentToday),
+  }));
+}
+
+export type SalaryMonth = {
+  staffId: string;
+  month: string;
+  salary: string;
+  absentDays: number;
+  absentCut: string;
+  advances: string;
+  deductions: string;
+  bonus: string;
+  paid: string;
+  balance: string;
+};
+/**
+ * Month sheet: salary − absent days × the person's fixed cut per day + bonus
+ * − advances − deductions − paid.
+ */
+export async function salaryMonths(
+  month: string,
+  opts: { staffId?: string } = {},
+  c: Client = db,
+): Promise<SalaryMonth[]> {
+  const rows = await c.$queryRaw<Record<string, unknown>[]>`
+    SELECT s.id,s."monthlySalary",s."absentCut",s.active,s."joinedOn",
+      (SELECT count(*)::int FROM "StaffAbsence" a WHERE a."staffId"=s.id AND a."cancelledAt" IS NULL AND substr(a.date,1,7)=${month}) AS absent,
+      (SELECT COALESCE(sum(amount),0) FROM "SalaryEntry" e WHERE e."staffId"=s.id AND e.month=${month} AND e."cancelledAt" IS NULL AND e.kind='ADVANCE') AS adv,
+      (SELECT COALESCE(sum(amount),0) FROM "SalaryEntry" e WHERE e."staffId"=s.id AND e.month=${month} AND e."cancelledAt" IS NULL AND e.kind='DEDUCTION') AS ded,
+      (SELECT COALESCE(sum(amount),0) FROM "SalaryEntry" e WHERE e."staffId"=s.id AND e.month=${month} AND e."cancelledAt" IS NULL AND e.kind='BONUS') AS bonus,
+      (SELECT COALESCE(sum(amount),0) FROM "SalaryEntry" e WHERE e."staffId"=s.id AND e.month=${month} AND e."cancelledAt" IS NULL AND e.kind='PAYMENT') AS paid
+    FROM "Staff" s
+    WHERE (${opts.staffId ?? null}::text IS NULL OR s.id=${opts.staffId ?? null})`;
+  return rows.map((r) => {
+    const salary = D(r.monthlySalary as Prisma.Decimal);
+    const absent = Number(r.absent);
+    const cut = D(r.absentCut as Prisma.Decimal).times(absent);
+    const parts = salaryBalance({
+      salary,
+      absentDays: absent,
+      absentCut: r.absentCut as Prisma.Decimal,
+      bonus: r.bonus as Prisma.Decimal,
+      advances: r.adv as Prisma.Decimal,
+      deductions: r.ded as Prisma.Decimal,
+      paid: r.paid as Prisma.Decimal,
+    });
+    return {
+      staffId: String(r.id),
+      month,
+      salary: salary.toFixed(2),
+      absentDays: absent,
+      absentCut: cut.toFixed(2),
+      advances: D(r.adv as Prisma.Decimal).toFixed(2),
+      deductions: D(r.ded as Prisma.Decimal).toFixed(2),
+      bonus: D(r.bonus as Prisma.Decimal).toFixed(2),
+      paid: D(r.paid as Prisma.Decimal).toFixed(2),
+      balance: parts.toFixed(2),
+    };
+  });
+}
+
+export type SalaryEntryRow = {
+  id: string;
+  kind: string;
+  amount: string;
+  date: string;
+  month: string;
+  note: string;
+  cancelledAt: string | null;
+  cancelReason: string;
+  createdAt: string;
+};
+export async function listSalaryEntries(
+  staffId: string,
+  month: string,
+  c: Client = db,
+): Promise<SalaryEntryRow[]> {
+  const rows = await c.salaryEntry.findMany({
+    where: { staffId, month },
+    orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+  });
+  return rows.map((e) => ({
+    id: e.id,
+    kind: e.kind,
+    amount: D(e.amount).toFixed(2),
+    date: e.date,
+    month: e.month,
+    note: e.note,
+    cancelledAt: e.cancelledAt?.toISOString() ?? null,
+    cancelReason: e.cancelReason,
+    createdAt: e.createdAt.toISOString(),
+  }));
+}
+export async function absentDays(
+  staffId: string,
+  month: string,
+  c: Client = db,
+): Promise<string[]> {
+  const rows = await c.$queryRaw<{ date: string }[]>`
+    SELECT date FROM "StaffAbsence" WHERE "staffId"=${staffId} AND "cancelledAt" IS NULL AND substr(date,1,7)=${month} ORDER BY date`;
+  return rows.map((r) => r.date);
+}
+/** Logins that can be linked to a staff member (drivers without one). */
+export async function linkableLogins(c: Client = db) {
+  return c.$queryRaw<{ id: string; name: string }[]>`
+    SELECT u.id,u.name FROM "User" u WHERE u.active AND u.role='DRIVER'
+      AND NOT EXISTS(SELECT 1 FROM "Staff" s WHERE s."userId"=u.id) ORDER BY u.name`;
+}
+
+// ---------- Purchases, profit and shrinkage ----------
+export type PurchaseRow = {
+  id: string;
+  number: string;
+  date: string;
+  supplier: string;
+  kg: string;
+  birds: number | null;
+  rate: string;
+  amount: string;
+  paid: string;
+  due: string;
+  note: string;
+  cancelledAt: string | null;
+  cancelReason: string;
+  createdAt: string;
+};
+export async function listPurchases(
+  f: { from?: string; to?: string; limit?: number } = {},
+  c: Client = db,
+): Promise<PurchaseRow[]> {
+  const rows = await c.bookPurchase.findMany({
+    where: {
+      date: {
+        ...(f.from ? { gte: f.from } : {}),
+        ...(f.to ? { lte: f.to } : {}),
+      },
+    },
+    orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+    take: Math.min(f.limit ?? 200, 1000),
+  });
+  return rows.map((p) => ({
+    id: p.id,
+    number: p.number,
+    date: p.date,
+    supplier: p.supplier,
+    kg: D(p.kg).toString(),
+    birds: p.birds,
+    rate: D(p.rate).toFixed(2),
+    amount: D(p.amount).toFixed(2),
+    paid: D(p.cash).plus(p.upi).toFixed(2),
+    due: D(p.amount).minus(p.cash).minus(p.upi).toFixed(2),
+    note: p.note,
+    cancelledAt: p.cancelledAt?.toISOString() ?? null,
+    cancelReason: p.cancelReason,
+    createdAt: p.createdAt.toISOString(),
+  }));
+}
+export async function supplierNames(c: Client = db) {
+  const rows = await c.$queryRaw<{ supplier: string }[]>`
+    SELECT supplier FROM "BookPurchase" WHERE "cancelledAt" IS NULL
+    GROUP BY supplier ORDER BY max("createdAt") DESC LIMIT 50`;
+  return rows.map((r) => r.supplier);
+}
+
+export type DayStock = {
+  date: string;
+  boughtKg: string;
+  soldKg: string;
+  bought: string;
+  sales: string;
+  shrinkage: string | null;
+};
+/** Per day kg bought and sold with shrinkage, for a date range. */
+export async function stockByDay(
+  from: string,
+  to: string,
+  c: Client = db,
+): Promise<DayStock[]> {
+  const rows = await c.$queryRaw<Record<string, unknown>[]>`
+    WITH days AS (
+      SELECT date, kg AS bkg, amount AS bamt, 0::numeric AS skg, 0::numeric AS samt FROM "BookPurchase" WHERE "cancelledAt" IS NULL AND date BETWEEN ${from} AND ${to}
+      UNION ALL
+      SELECT date, 0, 0, kg, amount FROM "DeliveryReceipt" WHERE "cancelledAt" IS NULL AND date BETWEEN ${from} AND ${to}
+    )
+    SELECT date, sum(bkg) AS bkg, sum(bamt) AS bamt, sum(skg) AS skg, sum(samt) AS samt
+    FROM days GROUP BY date ORDER BY date DESC`;
+  return rows.map((r) => {
+    const s = shrinkage(r.skg as Prisma.Decimal, r.bkg as Prisma.Decimal);
+    return {
+      date: String(r.date),
+      boughtKg: D(r.bkg as Prisma.Decimal).toString(),
+      soldKg: D(r.skg as Prisma.Decimal).toString(),
+      bought: D(r.bamt as Prisma.Decimal).toFixed(2),
+      sales: D(r.samt as Prisma.Decimal).toFixed(2),
+      shrinkage: s ? s.toFixed(2) : null,
+    };
+  });
+}
+
+export type Profit = {
+  month: string;
+  from: string;
+  to: string;
+  sales: string;
+  purchases: string;
+  driverExpenses: string;
+  salaries: string;
+  profit: string;
+  soldKg: string;
+  boughtKg: string;
+  shrinkage: string | null;
+  days: DayStock[];
+};
+/**
+ * Profit for one month (up to today for the current month):
+ * sales − chicken bought − driver expenses − salary cost. Salary cost is each
+ * working person's monthly salary (for the current month, only the days so
+ * far) less absent-day cuts and amounts cut, plus bonuses: what the work
+ * costs, whether paid yet or not.
+ */
+export async function profitForMonth(
+  month: string,
+  today: string,
+  c: Client = db,
+): Promise<Profit> {
+  const from = month + "-01";
+  const end = new Date(from + "T00:00:00Z");
+  end.setUTCMonth(end.getUTCMonth() + 1);
+  end.setUTCDate(0);
+  const last = end.toISOString().slice(0, 10);
+  const to = last < today ? last : today;
+  const [[t], sheets, days] = await Promise.all([
+    c.$queryRaw<Record<string, Prisma.Decimal>[]>`
+      SELECT
+        (SELECT COALESCE(sum(amount),0) FROM "DeliveryReceipt" WHERE "cancelledAt" IS NULL AND date BETWEEN ${from} AND ${to}) AS sales,
+        (SELECT COALESCE(sum(kg),0) FROM "DeliveryReceipt" WHERE "cancelledAt" IS NULL AND date BETWEEN ${from} AND ${to}) AS sold,
+        (SELECT COALESCE(sum(amount),0) FROM "BookPurchase" WHERE "cancelledAt" IS NULL AND date BETWEEN ${from} AND ${to}) AS bought,
+        (SELECT COALESCE(sum(kg),0) FROM "BookPurchase" WHERE "cancelledAt" IS NULL AND date BETWEEN ${from} AND ${to}) AS boughtkg,
+        (SELECT COALESCE(sum(amount),0) FROM "DriverExpense" WHERE "cancelledAt" IS NULL AND date BETWEEN ${from} AND ${to}) AS expenses`,
+    salaryCost(
+      month,
+      last,
+      // Current month: salary up to today only, so profit so far is fair.
+      to < last ? Number(to.slice(8)) / Number(last.slice(8)) : 1,
+      c,
+    ),
+    stockByDay(from, to, c),
+  ]);
+  const profit = D(t.sales).minus(t.bought).minus(t.expenses).minus(sheets);
+  const s = shrinkage(t.sold, t.boughtkg);
+  return {
+    month,
+    from,
+    to,
+    sales: D(t.sales).toFixed(2),
+    purchases: D(t.bought).toFixed(2),
+    driverExpenses: D(t.expenses).toFixed(2),
+    salaries: sheets.toFixed(2),
+    profit: profit.toFixed(2),
+    soldKg: D(t.sold).toString(),
+    boughtKg: D(t.boughtkg).toString(),
+    shrinkage: s ? s.toFixed(2) : null,
+    days,
+  };
+}
+async function salaryCost(
+  month: string,
+  lastDay: string,
+  share: number,
+  c: Client,
+) {
+  const rows = await c.$queryRaw<Record<string, unknown>[]>`
+    SELECT s.id,s."joinedOn",s.active,
+      EXISTS(SELECT 1 FROM "SalaryEntry" e WHERE e."staffId"=s.id AND e.month=${month} AND e."cancelledAt" IS NULL) AS has
+    FROM "Staff" s`;
+  const ids = rows
+    .filter((r) => String(r.joinedOn) <= lastDay && (r.active || r.has))
+    .map((r) => String(r.id));
+  const sheets = await salaryMonths(month, {}, c);
+  return sheets
+    .filter((m) => ids.includes(m.staffId))
+    .reduce(
+      (t, m) =>
+        t
+          .plus(D(m.salary).times(share).toDecimalPlaces(2))
+          .minus(m.absentCut)
+          .minus(m.deductions)
+          .plus(m.bonus),
+      D(0),
+    );
 }

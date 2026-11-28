@@ -18,9 +18,11 @@ const D = (v: Num) => new Prisma.Decimal(v);
 
 // Next number in a series (R00001, P00001), serialised by an advisory lock so
 // two drivers saving at the same moment never get the same number.
-async function nextNumber(tx: Tx, prefix: "R" | "P") {
+async function nextNumber(tx: Tx, prefix: "R" | "P" | "B") {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"book-number:" + prefix}))`;
-  const table = prefix === "R" ? "DeliveryReceipt" : "DuePayment";
+  const table = { R: "DeliveryReceipt", P: "DuePayment", B: "BookPurchase" }[
+    prefix
+  ];
   const [r] = await tx.$queryRawUnsafe<{ n: number | null }[]>(
     `SELECT max(substr(number,2)::int) AS n FROM "${table}"`,
   );
@@ -259,6 +261,7 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
           paperPhoto:
             c.paperSigned && !c.signature ? (c.paperPhoto ?? null) : null,
           signedBy: c.signedBy,
+          vehicle: c.vehicle ?? "",
           note: c.note,
         },
       });
@@ -552,6 +555,179 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
       check(u?.role === "DRIVER", "Driver not found", 404);
       await tx.user.update({ where: { id: c.id }, data: { active: c.active } });
       if (!c.active) await tx.session.deleteMany({ where: { userId: c.id } });
+      return { id: c.id };
+    }
+    case "saveSettings": {
+      check(actor.role === "OWNER", "Only the owner can change settings", 403);
+      const { type: _type, ...data } = c;
+      void _type;
+      await tx.businessSetting.upsert({
+        where: { id: "main" },
+        create: { id: "main", ...data, updatedBy: actor.id },
+        update: { ...data, updatedBy: actor.id, updatedAt: new Date() },
+      });
+      return { id: "main" };
+    }
+    case "addStaff":
+    case "updateStaff": {
+      ownerOnly();
+      const userId = c.userId || null;
+      if (userId) {
+        const u = await tx.user.findUnique({ where: { id: userId } });
+        check(u?.role === "DRIVER", "Login not found", 404);
+        const other = await tx.staff.findUnique({ where: { userId } });
+        check(
+          !other || (c.type === "updateStaff" && other.id === c.id),
+          "This login is already linked to someone else",
+          409,
+        );
+      }
+      const data = {
+        name: c.name,
+        role: c.role,
+        mobile: c.mobile,
+        monthlySalary: c.monthlySalary,
+        absentCut: c.absentCut,
+        joinedOn: c.joinedOn,
+        userId,
+      };
+      if (c.type === "addStaff") {
+        const id = randomUUID();
+        await tx.staff.create({ data: { id, ...data } });
+        return { id };
+      }
+      check(
+        await tx.staff.findUnique({ where: { id: c.id } }),
+        "Staff not found",
+        404,
+      );
+      await tx.staff.update({
+        where: { id: c.id },
+        data: { ...data, active: c.active, updatedAt: new Date() },
+      });
+      return { id: c.id };
+    }
+    case "setAbsent": {
+      ownerOnly();
+      const s = await tx.staff.findUnique({ where: { id: c.staffId } });
+      check(s, "Staff not found", 404);
+      check(c.date <= businessDate(), "The date cannot be in the future", 422);
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"book-absent:" + c.staffId + c.date}))`;
+      const current = await tx.staffAbsence.findFirst({
+        where: { staffId: c.staffId, date: c.date, cancelledAt: null },
+      });
+      if (c.absent && !current) {
+        const id = randomUUID();
+        await tx.staffAbsence.create({
+          data: { id, staffId: c.staffId, date: c.date, actorId: actor.id },
+        });
+        return { id };
+      }
+      if (!c.absent && current) {
+        await tx.staffAbsence.update({
+          where: { id: current.id },
+          data: { cancelledAt: new Date(), cancelledBy: actor.id },
+        });
+      }
+      return { id: current?.id ?? "-" };
+    }
+    case "addSalaryEntry": {
+      ownerOnly();
+      const old = await tx.salaryEntry.findUnique({
+        where: { requestId: c.requestId },
+      });
+      if (old) return { id: old.id, repeated: true };
+      check(
+        await tx.staff.findUnique({ where: { id: c.staffId } }),
+        "Staff not found",
+        404,
+      );
+      check(
+        c.kind !== "DEDUCTION" || c.note.length >= 3,
+        "Write why the amount is cut",
+        422,
+      );
+      check(c.date <= businessDate(), "The date cannot be in the future", 422);
+      return tx.salaryEntry.create({
+        data: {
+          id: randomUUID(),
+          requestId: c.requestId,
+          staffId: c.staffId,
+          kind: c.kind,
+          amount: c.amount,
+          date: c.date,
+          month: c.month,
+          note: c.note,
+          actorId: actor.id,
+        },
+        select: { id: true },
+      });
+    }
+    case "createPurchase": {
+      ownerOnly();
+      const old = await tx.bookPurchase.findUnique({
+        where: { requestId: c.requestId },
+      });
+      if (old) return { id: old.id, number: old.number, repeated: true };
+      const { day } = await entryFor(tx, actor, admin, undefined, c.date);
+      const amount = receiptAmount(c.kg, c.rate);
+      check(amount.gt(0), "Total must be above 0", 422);
+      check(
+        receiptDue(amount, c.cash, c.upi).gte(0),
+        "Cash + UPI cannot be more than the total",
+        422,
+      );
+      const id = randomUUID();
+      const number = await nextNumber(tx, "B");
+      await tx.bookPurchase.create({
+        data: {
+          id,
+          number,
+          requestId: c.requestId,
+          date: day,
+          supplier: c.supplier,
+          kg: c.kg,
+          birds: c.birds ?? null,
+          rate: c.rate,
+          amount,
+          cash: c.cash,
+          upi: c.upi,
+          note: c.note,
+          actorId: actor.id,
+        },
+      });
+      return { id, number, amount: amount.toFixed(2) };
+    }
+    case "cancelPurchase": {
+      ownerOnly();
+      const p = await tx.bookPurchase.findUnique({ where: { id: c.id } });
+      check(
+        p && !p.cancelledAt,
+        "Purchase not found or already cancelled",
+        409,
+      );
+      await tx.bookPurchase.update({
+        where: { id: c.id },
+        data: {
+          cancelledAt: new Date(),
+          cancelledBy: actor.id,
+          cancelReason: c.reason,
+        },
+      });
+      return { id: c.id };
+    }
+    case "cancelSalaryEntry": {
+      ownerOnly();
+      const e = await tx.salaryEntry.findUnique({ where: { id: c.id } });
+      check(e && !e.cancelledAt, "Entry not found or already cancelled", 409);
+      await tx.salaryEntry.update({
+        where: { id: c.id },
+        data: {
+          cancelledAt: new Date(),
+          cancelledBy: actor.id,
+          cancelReason: c.reason,
+        },
+      });
       return { id: c.id };
     }
   }

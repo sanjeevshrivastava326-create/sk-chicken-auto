@@ -6,6 +6,7 @@ import { Search, Store, CircleAlert } from "lucide-react";
 import { Camera, Trash2 } from "lucide-react";
 import { SignaturePad } from "./signature-pad";
 import { OwnerEntry, todayIst, type Person } from "./owner-entry";
+import { UpiQrButton, type Payee } from "./upi-qr";
 import {
   cleanNumber,
   compress,
@@ -36,9 +37,12 @@ export function ReceiptForm({
   initialShopId,
   people,
   initialDriverId,
+  payee = null,
 }: {
   shops: ShopOption[];
   initialShopId?: string;
+  /** UPI ID from settings, for the QR the shop scans. */
+  payee?: Payee | null;
   /** Owner only: drivers (and the owner) a receipt can be entered for. */
   people?: Person[];
   initialDriverId?: string;
@@ -66,6 +70,7 @@ export function ReceiptForm({
   const [signedBy, setSignedBy] = useState("");
   const [signature, setSignature] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  const [vehicle, setVehicle] = useState("");
   const [touched, setTouched] = useState(false);
 
   const amount = total(kg, rate);
@@ -134,6 +139,7 @@ export function ReceiptForm({
         ...(paper && paperPhoto ? { paperPhoto } : {}),
         ...(admin ? { driverId, date } : {}),
         signedBy,
+        vehicle,
         note,
       },
       "Receipt saved",
@@ -329,6 +335,13 @@ export function ReceiptForm({
             </label>
           </div>
         )}
+        {(mode === "UPI" || mode === "SPLIT") && (
+          <UpiQrButton
+            payee={payee}
+            amount={upiN}
+            note={`${shop.name} chicken ${kg || 0} kg`}
+          />
+        )}
         <dl className="bk-sum">
           <div>
             <dt>Paid now</dt>
@@ -417,6 +430,16 @@ export function ReceiptForm({
         ) : (
           <SignaturePad onChange={setSignature} />
         )}
+        <label className="bk-vehicle">
+          Vehicle number (optional)
+          <input
+            value={vehicle}
+            maxLength={20}
+            autoCapitalize="characters"
+            onChange={(e) => setVehicle(e.target.value.toUpperCase())}
+            placeholder="e.g. MH02AB1234"
+          />
+        </label>
         <details className="bk-more">
           <summary>Add a note</summary>
           <textarea

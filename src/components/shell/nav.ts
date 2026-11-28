@@ -3,7 +3,8 @@ import type { Permission } from "@/lib/permissions";
 // Navigation model shared by the server layout (permission filtering, badge
 // counts) and the client shell. Icons are referenced by name because components
 // cannot cross the server/client boundary.
-export type BadgeKey = "payments" | "expenses" | "finance" | "integrations";
+export type BadgeKey =
+  "payments" | "expenses" | "finance" | "integrations" | "inbox";
 export type NavItem = {
   href: string;
   label: string;
@@ -37,7 +38,9 @@ export type IconName =
   | "sparkles"
   | "store"
   | "plus"
-  | "coins";
+  | "coins"
+  | "settings"
+  | "chat";
 
 export const navGroups: NavGroup[] = [
   {
@@ -278,8 +281,49 @@ export function simpleNav(admin: boolean): {
             item("/drivers", "Drivers", "truck", "cash advance handover"),
             item("/trip-expenses", "Expenses", "expense", "petrol food"),
             {
+              ...item("/buy", "Purchases", "cart", "bought supplier farm kg"),
+              permission: "bookAdmin",
+            },
+            {
+              ...item(
+                "/profit",
+                "Profit & shrinkage",
+                "chart",
+                "p&l loss shrinkage report",
+              ),
+              permission: "bookAdmin",
+            },
+            {
+              ...item(
+                "/staff",
+                "Staff & salary",
+                "users",
+                "payroll attendance absent salary advance",
+              ),
+              permission: "bookAdmin",
+            },
+            {
+              ...item(
+                "/inbox",
+                "WhatsApp",
+                "chat",
+                "messages replies shops inbox",
+              ),
+              permission: "inbox",
+              badge: "inbox",
+            },
+            {
               ...item("/ask", "Ask AI", "sparkles", "assistant hindi"),
               permission: "ai",
+            },
+            {
+              ...item(
+                "/settings",
+                "Settings",
+                "settings",
+                "receipt upi bank qr theme vehicle",
+              ),
+              permission: "bookAdmin",
             },
           ],
         },
@@ -290,6 +334,7 @@ export function simpleNav(admin: boolean): {
         { href: "/collect", label: "Due payment", permission: "book" },
         { href: "/shops?new=1", label: "Shop", permission: "book" },
         { href: "/trip-expenses?new=1", label: "Expense", permission: "book" },
+        { href: "/buy", label: "Purchase", permission: "bookAdmin" },
       ],
     };
   return {

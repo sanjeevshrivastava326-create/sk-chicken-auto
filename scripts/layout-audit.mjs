@@ -100,6 +100,10 @@ const bookOwner = [
   "/collect",
   "/trip-expenses",
   "/drivers",
+  "/staff",
+  "/buy",
+  "/profit",
+  "/settings",
   "/ask",
 ];
 const bookDriver = [

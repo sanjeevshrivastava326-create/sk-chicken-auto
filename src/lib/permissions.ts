@@ -10,6 +10,7 @@ export const permissions = {
   accounts: ["OWNER", "ACCOUNTANT"],
   audit: ["OWNER"],
   ai: ["OWNER"],
+  inbox: ["OWNER"],
   book: roles,
   bookAdmin: ["OWNER", "ACCOUNTANT"],
 } as const;

@@ -1,5 +1,11 @@
 import { requireUser } from "@/lib/session";
-import { entryPeople, isAdmin, listShops } from "@/lib/book/queries";
+import {
+  entryPeople,
+  getSettings,
+  isAdmin,
+  listShops,
+  upiPayee,
+} from "@/lib/book/queries";
 import { ReceiptForm } from "@/components/book/receipt-form";
 export const metadata = { title: "New receipt" };
 export const dynamic = "force-dynamic";
@@ -11,9 +17,10 @@ export default async function NewReceipt({
 }) {
   const user = await requireUser("book");
   const sp = await searchParams;
-  const [shops, people] = await Promise.all([
+  const [shops, people, settings] = await Promise.all([
     listShops({ activeOnly: true }),
     isAdmin(user.role) ? entryPeople(user) : Promise.resolve(undefined),
+    getSettings(),
   ]);
   return (
     <div className="bk-page narrow">
@@ -31,6 +38,7 @@ export default async function NewReceipt({
         }))}
         initialShopId={sp.shop}
         people={people}
+        payee={upiPayee(settings)}
         initialDriverId={
           people?.some((p) => p.id === sp.driver) ? sp.driver : undefined
         }

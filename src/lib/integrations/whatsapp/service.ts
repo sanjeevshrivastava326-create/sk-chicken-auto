@@ -530,6 +530,14 @@ async function customersForPhone(tx: Tx, phone: string) {
   >`SELECT c.id,cc.status consent,cc.phone "consentPhone" FROM "Customer" c LEFT JOIN "CurrentMessagingConsent" cc ON cc."customerId"=c.id
     WHERE cc.phone=${phone} OR regexp_replace(COALESCE(c.whatsapp,''),'\\D','','g') IN (${phone},substr(${phone},3)) OR regexp_replace(c.mobile,'\\D','','g') IN (${phone},substr(${phone},3))`;
 }
+const MEDIA_TYPES = new Set(["image", "audio", "video", "document", "sticker"]);
+const MEDIA_LABEL: Record<string, string> = {
+  image: "📷 Photo",
+  audio: "🎤 Voice note",
+  video: "🎥 Video",
+  document: "📄 Document",
+  sticker: "Sticker",
+};
 export function verifyWebhookChallenge(params: URLSearchParams, token: string) {
   return params.get("hub.mode") === "subscribe" &&
     token.length >= 16 &&
@@ -600,14 +608,38 @@ export async function receiveWhatsAppWebhook(raw: string, signature: string) {
           for (const m of (value.messages as Row[] | undefined) ?? []) {
             const from = normalizePhone(String(m.from ?? ""));
             if (!/^\d{6,15}$/.test(from) || typeof m.id !== "string") continue;
+            // Photos, voice notes, videos and documents keep only Meta's media
+            // id; the owner's inbox downloads them on demand.
+            const media = MEDIA_TYPES.has(String(m.type))
+              ? ((m[String(m.type)] as Row | undefined) ?? {})
+              : null;
+            const mediaId =
+              media && typeof media.id === "string"
+                ? media.id.slice(0, 200)
+                : null;
+            const mimeType =
+              media && typeof media.mime_type === "string"
+                ? media.mime_type.slice(0, 100)
+                : null;
             const text =
               m.type === "text"
                 ? String((m.text as Row | undefined)?.body ?? "")
                 : m.type === "button"
                   ? String((m.button as Row | undefined)?.text ?? "")
-                  : "[" +
-                    String(m.type ?? "unknown").slice(0, 30) +
-                    " message]";
+                  : m.type === "interactive"
+                    ? String(
+                        (
+                          ((m.interactive as Row | undefined)?.button_reply ??
+                            (m.interactive as Row | undefined)?.list_reply) as
+                            Row | undefined
+                        )?.title ?? "[reply]",
+                      )
+                    : media
+                      ? String(media.caption ?? "") ||
+                        MEDIA_LABEL[String(m.type)]
+                      : "[" +
+                        String(m.type ?? "unknown").slice(0, 30) +
+                        " message]";
             const matches = await customersForPhone(tx, from);
             const customerId = matches.length === 1 ? matches[0].id : null;
             const note =
@@ -617,7 +649,7 @@ export async function receiveWhatsAppWebhook(raw: string, signature: string) {
                   ? "Multiple customers share this number; not linked"
                   : "Unknown sender";
             const n =
-              await tx.$executeRaw`INSERT INTO "WhatsAppMessage"(id,direction,"customerId",phone,"providerMessageId",type,body,"matchNote","sentAt") VALUES (${randomUUID()},'IN',${customerId},${from},${m.id.slice(0, 200)},${String(m.type ?? "unknown").slice(0, 40)},${text.slice(0, 4096)},${note},${new Date(Number(m.timestamp) > 0 ? Number(m.timestamp) * 1000 : Date.now())}) ON CONFLICT ("providerMessageId") DO NOTHING`;
+              await tx.$executeRaw`INSERT INTO "WhatsAppMessage"(id,direction,"customerId",phone,"providerMessageId",type,body,"matchNote","sentAt","mediaId","mimeType") VALUES (${randomUUID()},'IN',${customerId},${from},${m.id.slice(0, 200)},${String(m.type ?? "unknown").slice(0, 40)},${(text || " ").slice(0, 4096)},${note},${new Date(Number(m.timestamp) > 0 ? Number(m.timestamp) * 1000 : Date.now())},${mediaId},${mimeType}) ON CONFLICT ("providerMessageId") DO NOTHING`;
             if (!n) continue;
             counts.messages++;
             const word = text.trim().toUpperCase();

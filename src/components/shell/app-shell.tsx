@@ -45,6 +45,8 @@ import {
   Store,
   CirclePlus,
   HandCoins,
+  Settings,
+  MessageCircle,
 } from "lucide-react";
 import { SignOut } from "@/components/sign-out";
 import { Logo } from "@/ui/logo";
@@ -74,6 +76,8 @@ const icons: Record<IconName, LucideIcon> = {
   store: Store,
   plus: CirclePlus,
   coins: HandCoins,
+  settings: Settings,
+  chat: MessageCircle,
 };
 export type Attention = {
   label: string;

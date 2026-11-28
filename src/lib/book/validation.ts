@@ -32,6 +32,29 @@ export const EXPENSE_CATEGORIES = [
   "REPAIR",
   "OTHER",
 ] as const;
+export const STAFF_ROLES = [
+  "DRIVER",
+  "CLEANER",
+  "HELPER",
+  "CUTTER",
+  "OTHER",
+] as const;
+export const SALARY_KINDS = [
+  "ADVANCE",
+  "DEDUCTION",
+  "BONUS",
+  "PAYMENT",
+] as const;
+export const THEMES = ["red", "green", "blue", "orange", "black"] as const;
+const vehicle = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .max(20, "Vehicle number is too long")
+  .default("");
+const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Pick a month");
+const optionalPhone = phone.or(z.literal("")).default("");
+
 export const SIGNATURE_PREFIX = "data:image/png;base64,";
 
 export const bookCommand = z.discriminatedUnion("type", [
@@ -85,6 +108,7 @@ export const bookCommand = z.discriminatedUnion("type", [
       paperSigned: z.boolean().default(false),
       paperPhoto: photo.optional(),
       signedBy: z.string().trim().min(1, "Enter who signed").max(80),
+      vehicle: vehicle.optional(),
       note,
     })
     .strict(),
@@ -150,5 +174,105 @@ export const bookCommand = z.discriminatedUnion("type", [
   z
     .object({ type: z.literal("setDriverActive"), id, active: z.boolean() })
     .strict(),
+  z
+    .object({
+      type: z.literal("saveSettings"),
+      businessName: z
+        .string()
+        .trim()
+        .min(1, "Enter the business name")
+        .max(100),
+      address: z.string().trim().max(300).default(""),
+      phone: z.string().trim().max(40).default(""),
+      upiId: z
+        .string()
+        .trim()
+        .regex(
+          /^([A-Za-z0-9._-]{2,255}@[A-Za-z0-9.-]{2,64})?$/,
+          "UPI ID looks like name@bank",
+        )
+        .default(""),
+      upiName: z.string().trim().max(100).default(""),
+      bankName: z.string().trim().max(100).default(""),
+      accountName: z.string().trim().max(100).default(""),
+      accountNumber: z
+        .string()
+        .trim()
+        .regex(/^([0-9]{6,20})?$/, "Account number: digits only")
+        .default(""),
+      ifsc: z
+        .string()
+        .trim()
+        .toUpperCase()
+        .regex(/^([A-Z]{4}0[A-Z0-9]{6})?$/, "IFSC looks like UTIB0001234")
+        .default(""),
+      showBank: z.boolean(),
+      showUpiQr: z.boolean(),
+      footer: z.string().trim().max(500).default(""),
+      theme: z.enum(THEMES),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("addStaff"),
+      name: z.string().trim().min(2, "Enter the name").max(100),
+      role: z.enum(STAFF_ROLES),
+      mobile: optionalPhone,
+      monthlySalary: money,
+      absentCut: money.default("0"),
+      joinedOn: businessDay,
+      userId: id.optional().or(z.literal("")),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("updateStaff"),
+      id,
+      name: z.string().trim().min(2, "Enter the name").max(100),
+      role: z.enum(STAFF_ROLES),
+      mobile: optionalPhone,
+      monthlySalary: money,
+      absentCut: money.default("0"),
+      joinedOn: businessDay,
+      userId: id.optional().or(z.literal("")),
+      active: z.boolean(),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("setAbsent"),
+      staffId: id,
+      date: businessDay,
+      absent: z.boolean(),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("addSalaryEntry"),
+      requestId,
+      staffId: id,
+      kind: z.enum(SALARY_KINDS),
+      amount: positiveMoney,
+      date: businessDay,
+      month,
+      note,
+    })
+    .strict(),
+  z.object({ type: z.literal("cancelSalaryEntry"), id, reason }).strict(),
+  z
+    .object({
+      type: z.literal("createPurchase"),
+      requestId,
+      date: businessDay.optional(),
+      supplier: z.string().trim().min(2, "Enter the supplier name").max(100),
+      kg,
+      birds: z.number().int().positive().max(1000000).optional(),
+      rate: positiveMoney,
+      cash: money.default("0"),
+      upi: money.default("0"),
+      note,
+    })
+    .strict(),
+  z.object({ type: z.literal("cancelPurchase"), id, reason }).strict(),
 ]);
 export type BookCommand = z.infer<typeof bookCommand>;

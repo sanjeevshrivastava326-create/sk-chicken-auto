@@ -2,11 +2,22 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CircleCheck, CirclePlus, MessageCircle } from "lucide-react";
 import { requireUser } from "@/lib/session";
-import { isAdmin, listReceipts, shopDue } from "@/lib/book/queries";
+import {
+  getSettings,
+  isAdmin,
+  listReceipts,
+  shopDue,
+} from "@/lib/book/queries";
+import { ReceiptBrand, ReceiptFooter } from "@/components/book/receipt-brand";
 import { PAYMENT_LABEL, paymentMode } from "@/lib/book/math";
 import { inr, quantity, when } from "@/lib/format";
 import { ReceiptStatus } from "@/components/book/lists";
 import { CancelControl, ConfirmByShop } from "@/components/book/forms";
+import { ShareWhatsApp } from "@/components/book/share-whatsapp";
+import { receiptMessage, waNumber } from "@/lib/book/share";
+import { documentUrl } from "@/lib/integrations/documents";
+import { messagingEnabled } from "@/lib/integrations/whatsapp/config";
+import { db } from "@/lib/db";
 export const metadata = { title: "Receipt" };
 export const dynamic = "force-dynamic";
 
@@ -35,7 +46,22 @@ export default async function ReceiptPage({
   const [r] = await listReceipts(user, { id, limit: 1 });
   if (!r) notFound();
   const saved = !!(await searchParams).saved;
-  const due = await shopDue(r.customerId);
+  const [due, settings, shop] = await Promise.all([
+    shopDue(r.customerId),
+    getSettings(),
+    db.customer.findUnique({
+      where: { id: r.customerId },
+      select: { mobile: true, whatsapp: true },
+    }),
+  ]);
+  const auto = messagingEnabled();
+  const shareText = receiptMessage(
+    r,
+    due.toFixed(2),
+    documentUrl("rcpt", r.id),
+    settings,
+  );
+  const shopPhone = waNumber(shop?.whatsapp || shop?.mobile);
   const mode = paymentMode(r.amount, r.cash, r.upi);
   return (
     <div className="bk-page narrow">
@@ -44,11 +70,32 @@ export default async function ReceiptPage({
           <CircleCheck aria-hidden="true" />
           <div>
             <strong>Receipt {r.number} saved</strong>
-            <span>The shop gets it on WhatsApp and can confirm it there.</span>
+            <span>
+              {auto
+                ? "The shop gets it on WhatsApp and can confirm it there."
+                : "Now send it to the shop on WhatsApp."}
+            </span>
           </div>
         </div>
       )}
-      <article className="bk-receipt" aria-labelledby="rc-title">
+      {!r.cancelledAt && (
+        <section className="bk-share-card" aria-label="Send to the shop">
+          <p>
+            <strong>Send this receipt to {r.shop}</strong>
+            <br />
+            <small className="muted">
+              Opens your WhatsApp with the message ready. Check it and tap Send.
+            </small>
+          </p>
+          <ShareWhatsApp phone={shopPhone} text={shareText} />
+        </section>
+      )}
+      <article
+        className="bk-receipt"
+        data-rc={settings.theme}
+        aria-labelledby="rc-title"
+      >
+        <ReceiptBrand s={settings} />
         <header>
           <div>
             <p className="eyebrow">Delivery receipt</p>
@@ -81,6 +128,12 @@ export default async function ReceiptPage({
             <dt>Driver</dt>
             <dd>{r.driver}</dd>
           </div>
+          {r.vehicle && (
+            <div>
+              <dt>Vehicle</dt>
+              <dd>{r.vehicle}</dd>
+            </div>
+          )}
         </dl>
         <table className="bk-receipt-lines">
           <thead>
@@ -159,18 +212,29 @@ export default async function ReceiptPage({
           <p className="muted bk-entered">Entered by {r.enteredBy}</p>
         )}
         {r.note && <p className="muted">Note: {r.note}</p>}
-        <p className="bk-wa">
-          <MessageCircle size={15} aria-hidden="true" /> WhatsApp:{" "}
-          {r.whatsapp
-            ? (WA[r.whatsapp] ?? r.whatsapp)
-            : "Not sent (shop has not agreed to WhatsApp, or WhatsApp is off)"}
-          {r.confirmedAt &&
-            ` · Shop confirmed ${when(r.confirmedAt)} (${r.confirmedVia === "WHATSAPP" ? "WhatsApp reply" : r.confirmedVia === "OWNER" ? "marked by owner" : "receipt link"})`}
-        </p>
-        {r.cancelledAt && (
+        {(auto || r.confirmedAt) && (
+          <p className="bk-wa">
+            <MessageCircle size={15} aria-hidden="true" />
+            {auto &&
+              ` WhatsApp: ${
+                r.whatsapp
+                  ? (WA[r.whatsapp] ?? r.whatsapp)
+                  : "Not sent (shop has not agreed to WhatsApp, or WhatsApp is off)"
+              }`}
+            {r.confirmedAt &&
+              `${auto ? " · " : " "}Shop confirmed ${when(r.confirmedAt)} (${r.confirmedVia === "WHATSAPP" ? "WhatsApp reply" : r.confirmedVia === "OWNER" ? "marked by owner" : "receipt link"})`}
+          </p>
+        )}
+        {r.cancelledAt ? (
           <p className="form-error">
             Cancelled {when(r.cancelledAt)}: {r.cancelReason}
           </p>
+        ) : (
+          <ReceiptFooter
+            s={settings}
+            due={Number(due)}
+            note={`${r.shop} due ${r.number}`}
+          />
         )}
       </article>
       <div className="action-row bk-after">

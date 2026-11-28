@@ -3757,8 +3757,15 @@ a.bk-badge {
 .bk-link-button:hover {
   background: var(--surface-2);
 }
-.bk-link-button.danger {
+button.bk-link-button.danger,
+button.bk-link-button.danger:hover {
+  background: transparent;
+  border-color: transparent;
   color: var(--danger);
+  filter: none;
+}
+button.bk-link-button.danger:hover {
+  background: var(--danger-soft, var(--surface-2));
 }
 .danger-button {
   background: var(--danger);
@@ -4194,4 +4201,635 @@ a.bk-badge {
 .bk-owner-entry {
   background: var(--surface-2);
   box-shadow: none;
+}
+
+/* ---------- Receipt settings: brand, theme colour, UPI QR, bank ---------- */
+.bk-receipt {
+  --rc: var(--accent);
+  border-top: 4px solid var(--rc);
+}
+[data-rc="red"] {
+  --rc: #b4482f;
+}
+[data-rc="green"] {
+  --rc: #1f7a4d;
+}
+[data-rc="blue"] {
+  --rc: #1d5fbf;
+}
+[data-rc="orange"] {
+  --rc: #c76a12;
+}
+[data-rc="black"] {
+  --rc: #2b2a25;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) [data-rc="black"] {
+    --rc: #d9d6cc;
+  }
+}
+:root[data-theme="dark"] [data-rc="black"] {
+  --rc: #d9d6cc;
+}
+.bk-brand {
+  display: grid;
+  gap: 2px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed var(--border-strong);
+  min-width: 0;
+}
+.bk-brand strong {
+  font-size: 18px;
+  color: var(--rc);
+  overflow-wrap: anywhere;
+}
+.bk-brand span {
+  font-size: 13px;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.bk-receipt .eyebrow {
+  color: var(--rc);
+}
+.bk-pay-info {
+  display: grid;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border-strong);
+}
+.bk-upi {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.bk-upi-code {
+  width: 168px;
+  height: 168px;
+  flex: none;
+  padding: 6px;
+  border-radius: var(--radius-sm);
+  /* QR codes must stay dark-on-white to scan, also in dark mode. */
+  background: #ffffff;
+}
+.bk-upi-code svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.bk-upi figcaption {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 140px;
+}
+.bk-upi figcaption strong {
+  font-size: 22px;
+}
+.bk-upi figcaption small {
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.bk-upi-open {
+  justify-self: start;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 600;
+  color: var(--accent-text);
+}
+.bk-upi-toggle {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.bk-upi-toggle > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.bk-bank {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 8px 12px;
+  margin: 0;
+}
+.bk-bank dt {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.bk-bank dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.bk-footer-note {
+  margin: 0;
+  white-space: pre-line;
+  color: var(--text-2);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.bk-vehicle input {
+  text-transform: uppercase;
+}
+.bk-vehicle-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.bk-vehicle-form label {
+  flex: 1 1 200px;
+}
+.bk-themes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bk-theme {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.bk-theme:has(input:checked) {
+  border-color: var(--rc);
+  box-shadow: 0 0 0 2px var(--rc) inset;
+}
+.bk-theme input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.bk-theme:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.bk-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--rc);
+}
+
+/* ---------- Staff & salary ---------- */
+.bk-attend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 112px;
+  justify-content: center;
+  font-weight: 600;
+}
+.bk-attend.present {
+  background: var(--ok-soft);
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.bk-attend.absent {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.bk-date-pick {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.bk-date-pick input {
+  min-height: 40px;
+}
+.bk-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  font-weight: 600;
+  color: var(--accent-text);
+  justify-self: start;
+}
+.bk-month-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.bk-month-nav a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 6px;
+  font-weight: 600;
+  color: var(--accent-text);
+}
+.bk-section-head:has(.bk-date-pick) {
+  flex-wrap: wrap;
+}
+.bk-notice {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--warn-soft);
+  color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
+}
+.bk-notice a {
+  font-weight: 600;
+  color: var(--accent-text);
+}
+.bk-pl {
+  display: grid;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+.bk-pl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.bk-pl > div:last-child {
+  border-bottom: 0;
+}
+.bk-pl dt {
+  color: var(--text-2);
+  min-width: 0;
+}
+.bk-pl dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.bk-pl-total {
+  font-size: 18px;
+}
+.bk-pl-total dt {
+  color: var(--text);
+  font-weight: 700;
+}
+.bk-pl-total.gain {
+  background: var(--ok-soft);
+}
+.bk-pl-total.gain dd {
+  color: var(--ok);
+}
+.bk-pl-total.loss {
+  background: var(--danger-soft);
+}
+.bk-pl-total.loss dd {
+  color: var(--danger);
+}
+.bk-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.bk-day-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.bk-day-table th,
+.bk-day-table td {
+  padding: 10px 12px;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.bk-day-table th:first-child {
+  text-align: left;
+}
+.bk-day-table thead th {
+  font-size: 12px;
+  color: var(--text-2);
+  font-weight: 600;
+}
+.bk-day-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.bk-day-table tbody th {
+  font-weight: 600;
+  color: var(--text);
+  background: none;
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 14px;
+}
+@media (max-width: 420px) {
+  .bk-day-table th,
+  .bk-day-table td {
+    padding: 9px 8px;
+    font-size: 13px;
+  }
+}
+
+/* ---------- Ask AI saved chats ---------- */
+.ask-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.ask-bar .button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ask-chats {
+  position: relative;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.ask-chats summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+.ask-chats summary::-webkit-details-marker {
+  display: none;
+}
+.ask-chats ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  max-height: 320px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.ask-chats li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.ask-chats li:last-child {
+  border-bottom: 0;
+}
+.ask-chats li a {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  color: var(--text);
+  text-decoration: none;
+}
+.ask-chats li a span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ask-chats li a small {
+  color: var(--text-2);
+}
+.ask-chats li a:hover {
+  background: var(--surface-2);
+}
+.ask-delete {
+  margin-left: auto;
+}
+.ask-when {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+/* ---------- WhatsApp inbox ---------- */
+.wa-threads {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+.wa-threads li + li {
+  border-top: 1px solid var(--border);
+}
+.wa-thread {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  min-height: 64px;
+  color: var(--text);
+  text-decoration: none;
+}
+.wa-thread:hover {
+  background: var(--surface-2);
+}
+.wa-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.wa-thread-main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.wa-thread-main strong,
+.wa-thread-main small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wa-thread-main small {
+  color: var(--text-2);
+}
+.wa-thread.unread .wa-thread-main small {
+  color: var(--text);
+  font-weight: 600;
+}
+.wa-thread-side {
+  flex: none;
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  color: var(--text-2);
+}
+.wa-unread {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--ok);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+.wa-messages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.wa-msg {
+  max-width: min(85%, 520px);
+  padding: 8px 12px;
+  border-radius: 12px;
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.wa-msg.in {
+  justify-self: start;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top-left-radius: 4px;
+}
+.wa-msg.out {
+  justify-self: end;
+  background: var(--ok-soft);
+  border-top-right-radius: 4px;
+}
+.wa-msg p {
+  margin: 0;
+  white-space: pre-line;
+}
+.wa-msg small {
+  color: var(--text-2);
+  font-size: 11.5px;
+  justify-self: end;
+}
+.wa-msg img,
+.wa-msg video {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  border-radius: 8px;
+}
+.wa-msg audio {
+  width: min(260px, 100%);
+}
+.wa-auto {
+  color: var(--text-2);
+  font-size: 13px;
+}
+.wa-auto svg {
+  vertical-align: -2px;
+}
+.wa-tick svg {
+  vertical-align: -3px;
+}
+.wa-tick.read {
+  color: var(--info);
+}
+.wa-tick.failed {
+  color: var(--danger);
+}
+.wa-reply {
+  position: sticky;
+  bottom: calc(var(--tabbar-h, 64px) + 8px);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: end;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+@media (min-width: 900px) {
+  .wa-reply {
+    bottom: 12px;
+  }
+}
+.wa-reply textarea {
+  min-height: 44px;
+  resize: vertical;
+}
+.wa-reply > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+.wa-reply .form-error,
+.wa-reply > small {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+/* ---------- Share on WhatsApp ---------- */
+.wa-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.wa-share-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  font-weight: 700;
+}
+.wa-share-button.primary {
+  background: #1f8f4e;
+  border-color: #1f8f4e;
+  color: #fff;
+}
+.wa-share-button.primary:hover {
+  background: #177340;
+  border-color: #177340;
+}
+.bk-share-card {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  border: 1px solid color-mix(in srgb, #1f8f4e 35%, var(--border));
+  background: color-mix(in srgb, #1f8f4e 7%, var(--surface));
+}
+.bk-share-card p {
+  margin: 0;
+}
+/* Bigger tap area for text links inside receipts and statement rows,
+   without changing how they look. */
+.bk-receipt-meta dd a,
+.bk-row-main strong a {
+  display: inline-block;
+  padding: 13px 0;
+  margin: -13px 0;
 }

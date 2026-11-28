@@ -45,6 +45,8 @@ export function systemPrompt(today: string) {
 
 // Simple per-user limiter to protect the free model quota.
 const recent = new Map<string, number[]>();
+/** Clears the limiter (tests ask many questions in a row). */
+export const resetRateLimit = () => recent.clear();
 export function rateLimit(userId: string, now = Date.now(), perMinute = 8) {
   const list = (recent.get(userId) ?? []).filter((t) => now - t < 60_000);
   check(list.length < perMinute, "Too many questions; wait a minute", 429);

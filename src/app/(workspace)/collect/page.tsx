@@ -1,5 +1,11 @@
 import { requireUser } from "@/lib/session";
-import { entryPeople, isAdmin, listShops } from "@/lib/book/queries";
+import {
+  entryPeople,
+  getSettings,
+  isAdmin,
+  listShops,
+  upiPayee,
+} from "@/lib/book/queries";
 import { CollectForm } from "@/components/book/forms";
 export const metadata = { title: "Collect due" };
 export const dynamic = "force-dynamic";
@@ -30,6 +36,7 @@ export default async function Collect({
         }))}
         initialShopId={(await searchParams).shop}
         people={people}
+        payee={upiPayee(await getSettings())}
       />
     </div>
   );

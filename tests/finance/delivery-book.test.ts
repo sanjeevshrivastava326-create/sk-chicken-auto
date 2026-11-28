@@ -6,7 +6,12 @@ import { executeBook } from "../../src/lib/book/service";
 import {
   dayTotals,
   driverSummaries,
+  getSettings,
   listReceipts,
+  listPurchases,
+  listStaff,
+  profitForMonth,
+  salaryMonths,
   shopDue,
   shopStatement,
 } from "../../src/lib/book/queries";
@@ -365,4 +370,210 @@ it("BK-11 owner dates advances and handovers, and marks a receipt confirmed for 
   await expect(
     book(owner, { type: "confirmReceipt", id: r.id }),
   ).rejects.toMatchObject({ status: 409 });
+});
+
+it("BK-12 owner saves receipt settings; a receipt carries the vehicle typed on it", async () => {
+  await book(owner, {
+    type: "saveSettings",
+    businessName: "SK Chicken",
+    address: "Kurla West, Mumbai",
+    phone: "9000000000",
+    upiId: "sk.test@axisbank",
+    upiName: "SK CHICKEN",
+    bankName: "Axis Bank",
+    accountName: "SK Chicken",
+    accountNumber: "123456789012",
+    ifsc: "UTIB0000001",
+    showBank: true,
+    showUpiQr: true,
+    footer: "Thank you",
+    theme: "green",
+  });
+  const s = await getSettings();
+  expect(s.upiId).toBe("sk.test@axisbank");
+  expect(s.theme).toBe("green");
+  await expect(
+    book(driver, {
+      type: "saveSettings",
+      businessName: "Hacked",
+      showBank: false,
+      showUpiQr: false,
+      theme: "red",
+    }),
+  ).rejects.toMatchObject({ status: 403 });
+
+  const r = await book(driver, {
+    type: "createReceipt",
+    requestId: randomUUID(),
+    customerId: shopId,
+    kg: "1",
+    rate: "180",
+    cash: "180",
+    upi: "0",
+    signature: sig,
+    signedBy: "Shop owner",
+  });
+  const [row] = await listReceipts({ id: owner, role: "OWNER" }, { id: r.id });
+  expect(row.vehicle).toBe(""); // vehicle is optional
+  const other = await book(driver, {
+    type: "createReceipt",
+    requestId: randomUUID(),
+    customerId: shopId,
+    kg: "1",
+    rate: "180",
+    cash: "180",
+    upi: "0",
+    vehicle: "mh05zz0001",
+    signature: sig,
+    signedBy: "Shop owner",
+  });
+  const [row2] = await listReceipts(
+    { id: owner, role: "OWNER" },
+    { id: other.id },
+  );
+  expect(row2.vehicle).toBe("MH05ZZ0001"); // typed on the receipt, any driver
+});
+
+it("BK-13 payroll: absent marking, salary taken, cut, bonus, payment and cancel", async () => {
+  const today = businessDate();
+  const month = today.slice(0, 7);
+  const { id } = await book(owner, {
+    type: "addStaff",
+    name: "Test Cleaner " + randomUUID().slice(0, 4),
+    role: "CLEANER",
+    mobile: "",
+    monthlySalary: "12000",
+    joinedOn: today,
+  });
+  // Absent is a toggle; marking twice keeps one absence, present removes it.
+  for (const absent of [true, true])
+    await book(owner, { type: "setAbsent", staffId: id, date: today, absent });
+  expect((await listStaff(today, { id }))[0].absentToday).toBe(true);
+  let [m] = await salaryMonths(month, { staffId: id });
+  expect(m.absentDays).toBe(1);
+  expect(m.balance).toBe("12000.00"); // no cut for absence
+  await book(owner, {
+    type: "setAbsent",
+    staffId: id,
+    date: today,
+    absent: false,
+  });
+  expect((await listStaff(today, { id }))[0].absentToday).toBe(false);
+
+  const entry = (kind: string, amount: string, note = "") =>
+    book(owner, {
+      type: "addSalaryEntry",
+      requestId: randomUUID(),
+      staffId: id,
+      kind,
+      amount,
+      date: today,
+      month,
+      note,
+    });
+  await entry("ADVANCE", "2000");
+  const cut = await entry("DEDUCTION", "300", "Crate broken");
+  await entry("BONUS", "500");
+  await entry("PAYMENT", "5000");
+  await expect(entry("DEDUCTION", "100", "")).rejects.toMatchObject({
+    status: 422,
+  });
+  [m] = await salaryMonths(month, { staffId: id });
+  expect(m.balance).toBe("5200.00"); // 12000 + 500 − 2000 − 300 − 5000
+  await book(owner, {
+    type: "cancelSalaryEntry",
+    id: cut.id,
+    reason: "Found the crate",
+  });
+  [m] = await salaryMonths(month, { staffId: id });
+  expect(m.deductions).toBe("0.00");
+  expect(m.balance).toBe("5500.00");
+
+  // Drivers cannot change payroll.
+  await expect(
+    book(driver, {
+      type: "addSalaryEntry",
+      requestId: randomUUID(),
+      staffId: id,
+      kind: "BONUS",
+      amount: "1",
+      date: today,
+      month,
+      note: "",
+    }),
+  ).rejects.toMatchObject({ status: 403 });
+  await expect(
+    book(driver, { type: "setAbsent", staffId: id, date: today, absent: true }),
+  ).rejects.toMatchObject({ status: 403 });
+});
+
+it("BK-14 absent days cut a fixed amount per day from the salary", async () => {
+  const today = businessDate();
+  const month = today.slice(0, 7);
+  const { id } = await book(owner, {
+    type: "addStaff",
+    name: "Cut Test " + randomUUID().slice(0, 4),
+    role: "HELPER",
+    mobile: "",
+    monthlySalary: "10000",
+    absentCut: "400",
+    joinedOn: month + "-01",
+  });
+  await book(owner, {
+    type: "setAbsent",
+    staffId: id,
+    date: today,
+    absent: true,
+  });
+  const [m] = await salaryMonths(month, { staffId: id });
+  expect(m.absentDays).toBe(1);
+  expect(m.absentCut).toBe("400.00");
+  expect(m.balance).toBe("9600.00");
+});
+
+it("BK-15 owner records chicken bought; profit and shrinkage use it", async () => {
+  const today = businessDate();
+  const month = today.slice(0, 7);
+  const before = await profitForMonth(month, today);
+  const cmd = {
+    type: "createPurchase",
+    requestId: randomUUID(),
+    supplier: "Test Farm",
+    kg: "100",
+    birds: 48,
+    rate: "150",
+    cash: "10000",
+    upi: "0",
+    note: "",
+  };
+  const r = await book(owner, cmd);
+  expect(r.number).toMatch(/^B\d{5,}$/);
+  expect(r.amount).toBe("15000.00");
+  expect((await book(owner, cmd)).id).toBe(r.id); // saved once
+  const [row] = (await listPurchases({ from: today, to: today })).filter(
+    (p) => p.id === r.id,
+  );
+  expect(row.due).toBe("5000.00");
+  const after = await profitForMonth(month, today);
+  expect(Number(after.purchases) - Number(before.purchases)).toBeCloseTo(
+    15000,
+    2,
+  );
+  expect(Number(after.boughtKg) - Number(before.boughtKg)).toBeCloseTo(100, 3);
+  expect(Number(after.profit) - Number(before.profit)).toBeCloseTo(-15000, 2);
+  const expected =
+    ((Number(after.soldKg) - Number(after.boughtKg)) / Number(after.boughtKg)) *
+    100;
+  expect(Number(after.shrinkage)).toBeCloseTo(expected, 1);
+
+  await expect(
+    book(driver, { ...cmd, requestId: randomUUID() }),
+  ).rejects.toMatchObject({ status: 403 });
+  await expect(
+    book(owner, { ...cmd, requestId: randomUUID(), cash: "20000" }),
+  ).rejects.toMatchObject({ status: 422 });
+
+  await book(owner, { type: "cancelPurchase", id: r.id, reason: "Wrong farm" });
+  const undone = await profitForMonth(month, today);
+  expect(undone.purchases).toBe(before.purchases);
 });

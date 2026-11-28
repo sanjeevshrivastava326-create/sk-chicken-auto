@@ -1,14 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  CirclePlus,
-  HandCoins,
-  Phone,
-  MessageCircle,
-  CircleCheck,
-} from "lucide-react";
+import { CirclePlus, HandCoins, Phone, CircleCheck } from "lucide-react";
 import { requireUser } from "@/lib/session";
-import { isAdmin, shopStatement } from "@/lib/book/queries";
+import { getSettings, isAdmin, shopStatement } from "@/lib/book/queries";
+import { ShareWhatsApp } from "@/components/book/share-whatsapp";
+import { paymentMessage, reminderMessage, waNumber } from "@/lib/book/share";
+import { documentUrl } from "@/lib/integrations/documents";
+import { messagingEnabled } from "@/lib/integrations/whatsapp/config";
 import { inr, when } from "@/lib/format";
 import { CancelControl, RateForm } from "@/components/book/forms";
 import { EditShop } from "@/components/book/new-shop";
@@ -30,7 +28,17 @@ export default async function ShopPage({
   const paid = (await searchParams).paid;
   // Drivers see the latest 10 lines; the owner sees the full statement.
   const lines = admin ? st.lines : st.lines.slice(0, 10);
-  const wa = (shop.whatsapp || shop.mobile).replace(/\D/g, "");
+  const wa = waNumber(shop.whatsapp || shop.mobile);
+  const settings = await getSettings();
+  const auto = messagingEnabled();
+  const statementLink = documentUrl("shop", shop.id);
+  // The payment just saved (after Collect due), to share with the shop.
+  const paidLine = paid
+    ? st.lines.find((l) => l.kind === "PAYMENT" && l.number === paid)
+    : undefined;
+  const paidRow = paidLine
+    ? st.payments.find((x) => x.id === paidLine.id)
+    : undefined;
   return (
     <div className="bk-page">
       {paid && (
@@ -38,18 +46,36 @@ export default async function ShopPage({
           <CircleCheck aria-hidden="true" />
           <div>
             <strong>Payment {paid} saved</strong>
-            <span>The shop gets a payment receipt on WhatsApp.</span>
+            <span>
+              {auto
+                ? "The shop gets a payment receipt on WhatsApp."
+                : "Send the shop a payment receipt on WhatsApp."}
+            </span>
           </div>
         </div>
+      )}
+      {paidRow && (
+        <section className="bk-share-card" aria-label="Send payment receipt">
+          <ShareWhatsApp
+            phone={wa}
+            label="Share payment on WhatsApp"
+            text={paymentMessage(
+              { ...paidRow, shop: shop.name },
+              shop.due,
+              settings,
+            )}
+          />
+        </section>
       )}
       <header className="bk-title-row">
         <div>
           <h1>{shop.name}</h1>
           <p className="muted">
-            {shop.code} ·{" "}
-            {shop.whatsappConsent
-              ? "WhatsApp receipts on"
-              : "WhatsApp receipts off"}
+            {shop.code}
+            {auto &&
+              (shop.whatsappConsent
+                ? " · WhatsApp receipts on"
+                : " · WhatsApp receipts off")}
             {!shop.active && " · inactive"}
           </p>
         </div>
@@ -57,16 +83,33 @@ export default async function ShopPage({
           <a className="button" href={`tel:${shop.mobile}`}>
             <Phone size={16} aria-hidden="true" /> Call
           </a>
-          <a
-            className="button"
-            href={`https://wa.me/${wa.length === 10 ? "91" + wa : wa}`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <MessageCircle size={16} aria-hidden="true" /> WhatsApp
-          </a>
         </div>
       </header>
+      {admin && (
+        <section className="bk-share-card" aria-label="WhatsApp this shop">
+          {Number(shop.due) > 0 ? (
+            <>
+              <p>
+                <strong>
+                  Remind {shop.name} to pay {inr(shop.due)}
+                </strong>
+              </p>
+              <ShareWhatsApp
+                phone={wa}
+                label="Send due reminder"
+                text={reminderMessage(shop, shop.due, statementLink, settings)}
+              />
+            </>
+          ) : (
+            <ShareWhatsApp
+              phone={wa}
+              label="Share statement on WhatsApp"
+              primary={false}
+              text={`${shop.name} – your statement with ${settings.businessName}${statementLink ? `:\n${statementLink}` : "."}`}
+            />
+          )}
+        </section>
+      )}
       <section className="bk-stats" aria-label="Shop summary">
         <div className={"bk-stat " + (Number(shop.due) > 0 ? "warn" : "")}>
           <span className="bk-stat-label">Due now</span>

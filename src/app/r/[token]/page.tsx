@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import { readDocumentToken } from "@/lib/integrations/documents";
 import { db } from "@/lib/db";
-import { shopDue } from "@/lib/book/queries";
+import { getSettings, shopDue } from "@/lib/book/queries";
+import { ReceiptBrand, ReceiptFooter } from "@/components/book/receipt-brand";
 import { inr, quantity, when } from "@/lib/format";
 import { ConfirmReceipt } from "@/components/book/confirm-receipt";
 export const metadata = { title: "Delivery receipt" };
@@ -19,7 +20,7 @@ export default async function PublicReceipt({
   if (!t || t.kind !== "rcpt") notFound();
   const r = await db.deliveryReceipt.findUnique({ where: { id: t.id } });
   if (!r) notFound();
-  const [shop, driver, due] = await Promise.all([
+  const [shop, driver, due, settings] = await Promise.all([
     db.customer.findUniqueOrThrow({
       where: { id: r.customerId },
       select: { name: true },
@@ -29,14 +30,16 @@ export default async function PublicReceipt({
       select: { name: true },
     }),
     shopDue(r.customerId),
+    getSettings(),
   ]);
   const owed = r.amount.minus(r.cash).minus(r.upi);
   return (
     <main className="bk-public">
-      <article className="bk-receipt">
+      <article className="bk-receipt" data-rc={settings.theme}>
+        <ReceiptBrand s={settings} />
         <header>
           <div>
-            <p className="eyebrow">SK Chicken · Delivery receipt</p>
+            <p className="eyebrow">Delivery receipt</p>
             <h1>{r.number}</h1>
           </div>
         </header>
@@ -53,6 +56,12 @@ export default async function PublicReceipt({
             <dt>Driver</dt>
             <dd>{driver.name}</dd>
           </div>
+          {r.vehicle && (
+            <div>
+              <dt>Vehicle</dt>
+              <dd>{r.vehicle}</dd>
+            </div>
+          )}
         </dl>
         <table className="bk-receipt-lines">
           <thead>
@@ -103,17 +112,26 @@ export default async function PublicReceipt({
         )}
         {r.cancelledAt ? (
           <p className="form-error">
-            This receipt was cancelled by SK Chicken.
+            This receipt was cancelled by {settings.businessName}.
           </p>
         ) : (
-          <ConfirmReceipt
-            token={decodeURIComponent(token)}
-            confirmed={!!r.confirmedAt}
-          />
+          <>
+            <ConfirmReceipt
+              token={decodeURIComponent(token)}
+              confirmed={!!r.confirmedAt}
+            />
+            <ReceiptFooter
+              s={settings}
+              due={Number(due)}
+              note={`${shop.name} due ${r.number}`}
+            />
+          </>
         )}
       </article>
       <p className="muted bk-public-foot">
-        Something wrong? Reply to the WhatsApp message or call SK Chicken.
+        Something wrong? Reply to the WhatsApp message or call{" "}
+        {settings.businessName}
+        {settings.phone && ` on ${settings.phone}`}.
       </p>
     </main>
   );

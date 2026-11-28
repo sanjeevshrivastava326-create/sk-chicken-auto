@@ -1,5 +1,9 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { MessageSquarePlus, Trash2, History } from "lucide-react";
+import { useConfirm } from "@/ui/confirm";
 
 type Source = {
   tool: string;
@@ -13,7 +17,18 @@ type Message = {
   text: string;
   sources?: Source[];
   error?: boolean;
+  createdAt?: string;
 };
+type ChatSummary = { id: string; title: string; updatedAt: string };
+
+const stamp = (iso: string) =>
+  new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(iso));
 
 const examples = [
   "How much did we sell today?",
@@ -77,33 +92,72 @@ const label = (s: Source) =>
     ? `${s.report.replaceAll("-", " ")} · ${s.from === s.to ? s.from : `${s.from} to ${s.to}`}`
     : "record search";
 
-export function AskAi() {
-  const [messages, setMessages] = useState<Message[]>([]);
+export function AskAi({
+  chats = [],
+  conversationId = null,
+  initial = [],
+}: {
+  chats?: ChatSummary[];
+  conversationId?: string | null;
+  initial?: Message[];
+}) {
+  const router = useRouter();
+  const confirm = useConfirm();
+  const [chatId, setChatId] = useState<string | null>(conversationId);
+  const [messages, setMessages] = useState<Message[]>(initial);
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (initial.length) end.current?.scrollIntoView({ block: "end" });
+  }, [initial.length]);
+
+  async function remove(id: string, title: string) {
+    const ok = await confirm({
+      title: "Delete this chat?",
+      body: `“${title}” will be removed. Your business data is not affected.`,
+      confirmLabel: "Delete chat",
+      tone: "danger",
+    });
+    if (!ok) return;
+    const res = await fetch(`/api/ai/chats/${id}`, { method: "DELETE" });
+    if (res.ok) router.push(id === chatId ? "/ask?new=1" : "/ask");
+    router.refresh();
+  }
 
   async function ask(q: string) {
     const text = q.trim();
     if (text.length < 2 || busy) return;
-    const history = messages
-      .filter((m) => !m.error)
-      .slice(-10)
-      .map((m) => ({ role: m.role, text: m.text.slice(0, 4000) }));
-    setMessages((m) => [...m, { role: "user", text }]);
+    const now = new Date().toISOString();
+    setMessages((m) => [...m, { role: "user", text, createdAt: now }]);
     setQuestion("");
     setBusy(true);
     try {
       const res = await fetch("/api/ai", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: text, history }),
+        body: JSON.stringify({ question: text, conversationId: chatId }),
       });
       const body = await res.json().catch(() => ({}));
+      if (res.ok && body.conversationId && body.conversationId !== chatId) {
+        setChatId(body.conversationId);
+        // Keep the URL on this chat so a reload reopens it.
+        window.history.replaceState(
+          null,
+          "",
+          `/ask?chat=${body.conversationId}`,
+        );
+        router.refresh();
+      }
       setMessages((m) => [
         ...m,
         res.ok
-          ? { role: "model", text: body.answer, sources: body.sources }
+          ? {
+              role: "model",
+              text: body.answer,
+              sources: body.sources,
+              createdAt: body.answeredAt,
+            }
           : {
               role: "model",
               text: body.error ?? "Ask AI is unavailable",
@@ -123,8 +177,51 @@ export function AskAi() {
     }
   }
 
+  const others = chats.filter((c) => c.id !== chatId);
   return (
     <section className="operation-card ask-ai" aria-label="Ask AI">
+      <div className="ask-bar">
+        <Link href="/ask?new=1" className="button" prefetch={false}>
+          <MessageSquarePlus size={17} aria-hidden="true" /> New chat
+        </Link>
+        {others.length > 0 && (
+          <details className="ask-chats">
+            <summary>
+              <History size={16} aria-hidden="true" /> Recent chats (
+              {others.length})
+            </summary>
+            <ul>
+              {others.map((c) => (
+                <li key={c.id}>
+                  <Link href={`/ask?chat=${c.id}`} prefetch={false}>
+                    <span>{c.title}</span>
+                    <small>{stamp(c.updatedAt)}</small>
+                  </Link>
+                  <button
+                    type="button"
+                    className="icon-button"
+                    aria-label={`Delete chat: ${c.title}`}
+                    onClick={() => remove(c.id, c.title)}
+                  >
+                    <Trash2 size={16} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        {chatId && (
+          <button
+            type="button"
+            className="bk-link-button danger ask-delete"
+            onClick={() =>
+              remove(chatId, chats.find((c) => c.id === chatId)?.title ?? "")
+            }
+          >
+            <Trash2 size={15} aria-hidden="true" /> Delete this chat
+          </button>
+        )}
+      </div>
       <div className="ask-thread" aria-live="polite">
         {messages.length === 0 && (
           <div className="ask-empty">
@@ -147,6 +244,9 @@ export function AskAi() {
             className={`ask-msg ask-${m.role}${m.error ? " ask-error" : ""}`}
           >
             <Answer text={m.text} />
+            {m.role === "model" && m.createdAt && !m.error && (
+              <p className="ask-when">Answered {stamp(m.createdAt)}</p>
+            )}
             {!!m.sources?.length && (
               <ul className="ask-sources" aria-label="Sources">
                 {m.sources.map((s, k) => (
@@ -202,7 +302,8 @@ export function AskAi() {
       </form>
       <p className="muted ask-note">
         Read-only. Ask AI cannot create or change orders, bills or payments.
-        Check important figures on the report screen.
+        Check important figures on the report screen. Chats are private to you
+        and deleted after 90 days.
       </p>
     </section>
   );

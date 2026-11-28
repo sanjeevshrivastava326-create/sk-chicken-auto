@@ -1,16 +1,17 @@
 import { z } from "zod";
 import { currentUser } from "@/lib/session";
-import { askAi } from "@/lib/ai/service";
+import { askInChat } from "@/lib/ai/chats";
 import { AiError } from "@/lib/ai/provider";
 import { TradingError } from "@/lib/trading/validation";
 export const runtime = "nodejs";
 
+// Ask a question in a saved chat (a new chat when no conversationId).
 export async function POST(request: Request) {
   const user = await currentUser();
   if (!user) return Response.json({ error: "Unauthorised" }, { status: 401 });
   try {
     const body = await request.json().catch(() => null);
-    return Response.json(await askAi(user.id, body), {
+    return Response.json(await askInChat(user.id, body), {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (e) {

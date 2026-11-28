@@ -125,3 +125,19 @@ describe("busy model memory", () => {
     expect(calls).toEqual(["spare"]);
   });
 });
+
+describe("large reports", () => {
+  it("AI-U9 a very large report keeps its summary figures for the answer", async () => {
+    const { compact } = await import("../../src/lib/ai/tools");
+    const big = {
+      summary: { invoicedSales: "1234504.04", verifiedCollections: "10.00" },
+      range: { from: "2026-11-28", to: "2026-11-28" },
+      rows: Array.from({ length: 5000 }, (_, i) => ({
+        id: "row-" + i,
+        text: "x".repeat(200),
+      })),
+    };
+    const out = compact(big) as { summary?: Record<string, string> };
+    expect(out.summary?.invoicedSales).toBe("1234504.04");
+  });
+});

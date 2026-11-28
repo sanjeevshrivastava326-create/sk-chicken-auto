@@ -357,5 +357,109 @@ await book(drivers[0], {
   amount: "1500.00",
   note: "After morning round",
 });
+// Chicken bought each day: a little more than was sold (2–5% shrinkage).
+const soldByDay = await db.$queryRaw<{ date: string; kg: number }[]>`
+  SELECT date, sum(kg)::float AS kg FROM "DeliveryReceipt"
+  WHERE "cancelledAt" IS NULL AND date >= ${shift(today, -59)}
+  GROUP BY date ORDER BY date`;
+const farms = ["Venky's Farm", "Al Ameen Poultry"];
+for (const [i, d] of soldByDay.entries()) {
+  const kg = (d.kg * (1.02 + (i % 4) * 0.01)).toFixed(3);
+  const rate = 150 + (i % 3) * 2;
+  const amount = Math.round(Number(kg) * rate * 100) / 100;
+  await book(owner, {
+    type: "createPurchase",
+    requestId: randomUUID(),
+    date: d.date,
+    supplier: farms[i % 2],
+    kg,
+    birds: Math.round(Number(kg) / 2.1),
+    rate: rate.toFixed(2),
+    cash: (i % 3 === 0 ? amount : Math.round(amount * 0.6)).toFixed(2),
+    upi: "0",
+    note: "",
+  });
+}
+
+// Receipt settings. The UPI ID stays empty: the owner types his own in
+// Settings, so a demo QR can never send money to a stranger.
+await book(owner, {
+  type: "saveSettings",
+  businessName: "SK Chicken",
+  address: "Kurla West, Mumbai",
+  phone: "",
+  upiId: "",
+  upiName: "",
+  bankName: "",
+  accountName: "",
+  accountNumber: "",
+  ifsc: "",
+  showBank: true,
+  showUpiQr: true,
+  footer: "Thank you for your business",
+  theme: "red",
+});
+
+// Staff and salary: the three drivers plus two cleaners. One is absent
+// today; one took salary mid-month; one had an amount cut.
+const month = businessDate().slice(0, 7);
+const joined = month + "-01";
+const staffIds: string[] = [];
+for (const [i, name] of ["Ramesh", "Suresh", "Imran"].entries())
+  staffIds.push(
+    (
+      await book(owner, {
+        type: "addStaff",
+        name,
+        role: "DRIVER",
+        mobile: "",
+        monthlySalary: (15000 + i * 1000).toFixed(2),
+        absentCut: "500.00",
+        joinedOn: joined,
+        userId: drivers[i],
+      })
+    ).id,
+  );
+for (const name of ["Raju", "Salim"])
+  staffIds.push(
+    (
+      await book(owner, {
+        type: "addStaff",
+        name,
+        role: "CLEANER",
+        mobile: "",
+        monthlySalary: "12000.00",
+        absentCut: "400.00",
+        joinedOn: joined,
+      })
+    ).id,
+  );
+await book(owner, {
+  type: "setAbsent",
+  staffId: staffIds[3],
+  date: businessDate(),
+  absent: true,
+});
+await book(owner, {
+  type: "addSalaryEntry",
+  requestId: randomUUID(),
+  staffId: staffIds[1],
+  kind: "ADVANCE",
+  amount: "2000.00",
+  date: businessDate(),
+  month,
+  note: "Family function",
+});
+await book(owner, {
+  type: "addSalaryEntry",
+  requestId: randomUUID(),
+  staffId: staffIds[4],
+  kind: "DEDUCTION",
+  amount: "500.00",
+  date: businessDate(),
+  month,
+  note: "Crate broken",
+});
+
 console.log("Delivery book demo ready");
 await db.$disconnect();
