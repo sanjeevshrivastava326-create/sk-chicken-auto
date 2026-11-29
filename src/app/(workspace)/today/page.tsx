@@ -20,6 +20,8 @@ import { ReceiptList } from "@/components/book/lists";
 import { ConfirmHandover } from "@/components/book/forms";
 import { InstallApp } from "@/components/shell/install-app";
 import { Odometer } from "@/ui/odometer";
+import { Tilt } from "@/ui/tilt";
+import { PullRefresh } from "@/ui/pull-refresh";
 export const metadata = { title: "Today" };
 export const dynamic = "force-dynamic";
 
@@ -116,6 +118,8 @@ export default async function Today() {
   ]);
   return (
     <div className="bk-page skc-enter">
+      <PullRefresh />
+      <Tilt className="skc-hero-tilt">
       <section className="skc-hero" aria-label="Today">
         <div className="skc-hero-top">
           <p className="skc-hero-hello">
@@ -140,6 +144,7 @@ export default async function Today() {
           </span>
         </div>
       </section>
+      </Tilt>
       <InstallApp />
       <section className="bk-stats" aria-label="Today in figures">
         <Stat

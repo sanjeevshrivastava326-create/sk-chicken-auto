@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Haptic } from "@/ui/haptic";
 import { notFound } from "next/navigation";
 import { CircleCheck, CirclePlus, MessageCircle } from "lucide-react";
 import { requireUser } from "@/lib/session";
@@ -107,6 +108,7 @@ export default async function ReceiptPage({
     <div className="bk-page narrow">
       {saved && (
         <div className="bk-saved" role="status">
+          <Haptic />
           <CircleCheck aria-hidden="true" />
           <div>
             <strong>Receipt {r.number} saved</strong>

@@ -1,0 +1,75 @@
+/* ================================================================
+   SK Chicken design tokens: "Mandi Ledger" (Emerald & Yolk).
+   Colours live in globals.css (light + dark blocks, read through
+   --accent, --surface, ...). Everything else a screen needs comes
+   from here; screens never hard-code sizes, radii, shadows or timings.
+   ================================================================ */
+:root {
+  /* 4-pt spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  /* radius by importance: tag < input < sheet < hero */
+  --r-tag: 999px;
+  --r-xs: 8px;
+  --r-input: 12px;
+  --r-control: 14px;
+  --r-sheet: 20px;
+  --r-hero: 26px;
+
+  /* type scale (px) */
+  --t-xs: 12px;
+  --t-sm: 13.5px;
+  --t-md: 15px;
+  --t-lg: 17px;
+  --t-xl: 20px;
+  --t-2xl: 26px;
+  --t-3xl: 34px;
+  --t-hero: clamp(42px, 13vw, 64px);
+  --display-stretch: 86%;
+
+  /* elevation, tinted with the brand ink */
+  --e-0: none;
+  --e-1: 0 1px 2px rgb(20 33 27 / 0.05), 0 10px 26px -18px rgb(20 33 27 / 0.3);
+  --e-2: 0 2px 6px rgb(20 33 27 / 0.06), 0 18px 40px -20px rgb(20 33 27 / 0.42);
+  --e-3: 0 30px 70px -24px rgb(10 46 36 / 0.55);
+  --e-accent: 0 10px 22px -12px rgb(14 90 67 / 0.85);
+
+  /* motion */
+  --d-press: 120ms;
+  --d-state: 200ms;
+  --d-sheet: 320ms;
+  --d-hero: 560ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-settle: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* touch */
+  --tap: 44px;
+  --tap-lg: 52px;
+
+  /* layers */
+  --z-nav: 35;
+  --z-sheet: 80;
+  --z-toast: 90;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --e-1: 0 1px 2px rgb(0 0 0 / 0.4);
+    --e-2: 0 12px 30px -12px rgb(0 0 0 / 0.6);
+    --e-3: 0 30px 70px rgb(0 0 0 / 0.6);
+    --e-accent: 0 10px 22px -12px rgb(0 0 0 / 0.7);
+  }
+}
+:root[data-theme="dark"] {
+  --e-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --e-2: 0 12px 30px -12px rgb(0 0 0 / 0.6);
+  --e-3: 0 30px 70px rgb(0 0 0 / 0.6);
+  --e-accent: 0 10px 22px -12px rgb(0 0 0 / 0.7);
+}

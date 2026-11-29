@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PullRefresh } from "@/ui/pull-refresh";
 import { CirclePlus } from "lucide-react";
 import { requireUser } from "@/lib/session";
 import { businessDate } from "@/lib/trading/math";
@@ -55,6 +56,7 @@ export default async function Receipts({
   };
   return (
     <div className="bk-page">
+      <PullRefresh />
       <header className="bk-title-row">
         <h1>{admin ? "Receipts" : "My receipts"}</h1>
         <Link href="/receipts/new" className="button primary">

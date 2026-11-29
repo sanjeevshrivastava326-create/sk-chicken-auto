@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Odometer } from "@/ui/odometer";
 import { requireUser } from "@/lib/session";
 import { businessDate } from "@/lib/trading/math";
 import { profitForMonth } from "@/lib/book/queries";
@@ -59,6 +60,45 @@ export default async function Profit({
       {month === thisMonth && (
         <p className="muted">Up to today, {when(today)}.</p>
       )}
+
+      {(() => {
+        const parts = [
+          ["Chicken bought", Number(p.purchases), "bought"],
+          ["Driver trips", Number(p.driverExpenses), "trips"],
+          ["Shop & other", Number(p.shopExpenses), "shop"],
+          ["Salary", Number(p.salaries), "salary"],
+        ] as const;
+        const costs = parts.reduce((t, x) => t + x[1], 0);
+        const base = Math.max(Number(p.sales), costs, 1);
+        const pctOf = (v: number) => `${((v / base) * 100).toFixed(2)}%`;
+        return (
+          <section className={"pl-hero" + (profit < 0 ? " is-loss" : "")} aria-label="Result">
+            <p className="pl-hero-label">
+              {profit < 0 ? "Loss" : "Profit"} this month{" "}
+              {p.to === today ? "so far" : ""}
+            </p>
+            <Odometer className="pl-hero-value" value={inr(Math.abs(profit))} />
+            <div className="pl-bar" role="img" aria-label="Where the sales money went">
+              {parts.map(([label, v, k]) =>
+                v > 0 ? <span key={k} className={"pl-seg " + k} style={{ width: pctOf(v) }} title={label} /> : null,
+              )}
+              {profit > 0 && <span className="pl-seg profit" style={{ width: pctOf(profit) }} title="Profit" />}
+            </div>
+            <ul className="pl-legend">
+              {parts.map(([label, v, k]) => (
+                <li key={k}>
+                  <i className={"pl-dot " + k} aria-hidden="true" />
+                  {label} <strong>{inr(v)}</strong>
+                </li>
+              ))}
+              <li>
+                <i className="pl-dot profit" aria-hidden="true" />
+                Sales <strong>{inr(p.sales)}</strong>
+              </li>
+            </ul>
+          </section>
+        );
+      })()}
 
       <section className="bk-section" aria-labelledby="pl">
         <h2 id="pl">Profit and loss</h2>

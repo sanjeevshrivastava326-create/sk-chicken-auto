@@ -365,7 +365,7 @@ export function AppShell({
               </Menu>
             )}
             <button
-              className="icon-button"
+              className="icon-button theme-toggle"
               onClick={() =>
                 setTheme(
                   theme === "system"
@@ -395,6 +395,23 @@ export function AppShell({
                     <strong>{user.name}</strong>
                     <small>{role}</small>
                   </div>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="menu-theme"
+                    onClick={() =>
+                      setTheme(
+                        theme === "system"
+                          ? "light"
+                          : theme === "light"
+                            ? "dark"
+                            : "system",
+                      )
+                    }
+                  >
+                    <ThemeIcon size={16} aria-hidden="true" />
+                    Theme: {theme === "system" ? "auto" : theme}
+                  </button>
                   <SignOut role="menuitem" />
                 </>
               )}

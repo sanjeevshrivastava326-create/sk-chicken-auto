@@ -270,7 +270,7 @@ export function ReceiptForm({
         )}
         <div className="bk-total" aria-live="polite">
           <span>Total</span>
-          <strong>{rupees(amount)}</strong>
+          <strong key={amount}>{rupees(amount)}</strong>
         </div>
       </section>
 

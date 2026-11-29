@@ -6083,3 +6083,477 @@ a.bk-row:active {
   font-weight: 650;
   box-shadow: 0 1px 2px rgb(20 33 27 / 0.08), 0 0 0 1px var(--border);
 }
+
+/* ================================================================
+   Mandi Ledger: core components (Phase 1). Reads src/styles/tokens.css.
+   ================================================================ */
+
+/* Buttons: rest, hover, pressed, focus, disabled, loading */
+button,
+.button,
+.action-row a {
+  min-height: var(--tap);
+  border-radius: var(--r-control);
+  font-weight: 600;
+  font-size: var(--t-sm);
+  padding: 0 var(--space-4);
+  box-shadow: var(--e-0);
+  transition:
+    transform var(--d-press) var(--ease-out),
+    background-color var(--d-state) var(--ease-out),
+    border-color var(--d-state) var(--ease-out),
+    box-shadow var(--d-state) var(--ease-out),
+    color var(--d-state) var(--ease-out);
+}
+button:not(.primary):not(.icon-button):not(.bk-link-button):not(.danger),
+.button:not(.primary) {
+  background: var(--surface);
+  border-color: var(--border-strong);
+}
+button.primary,
+.button.primary {
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.2) inset, var(--e-accent);
+}
+button:disabled,
+.button[aria-disabled="true"] {
+  opacity: 0.5;
+  box-shadow: none;
+  transform: none;
+}
+button[aria-busy="true"] {
+  position: relative;
+  color: transparent !important;
+  pointer-events: none;
+}
+button[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2.5px solid currentColor;
+  border-color: var(--on-accent) transparent var(--on-accent) var(--on-accent);
+  animation: skc-spin 700ms linear infinite;
+}
+@keyframes skc-spin {
+  to { transform: rotate(360deg); }
+}
+.icon-button {
+  width: var(--tap);
+  min-width: var(--tap);
+  border-radius: var(--r-control);
+}
+.bk-save {
+  min-height: var(--tap-lg);
+  font-size: var(--t-md);
+  border-radius: var(--r-sheet);
+}
+
+/* Inputs: filled, generous, emerald focus */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+select,
+textarea {
+  min-height: 48px;
+  padding: var(--space-3) 14px;
+  border-radius: var(--r-input);
+  border-color: var(--border);
+  background: var(--surface-2);
+  transition:
+    border-color var(--d-state) var(--ease-out),
+    box-shadow var(--d-state) var(--ease-out),
+    background-color var(--d-state) var(--ease-out);
+}
+input:not([type="checkbox"]):not([type="radio"]):hover,
+select:hover,
+textarea:hover {
+  border-color: var(--border-strong);
+}
+input:focus,
+select:focus,
+textarea:focus {
+  background: var(--surface);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+input[aria-invalid="true"] {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger) 14%, transparent);
+}
+label {
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--text-2);
+  gap: 6px;
+}
+input[type="checkbox"],
+input[type="radio"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+.bk-big-input {
+  font-family: var(--display);
+  font-size: var(--t-2xl) !important;
+  font-weight: 700;
+  font-stretch: var(--display-stretch);
+  font-variant-numeric: tabular-nums;
+  min-height: 60px !important;
+}
+
+/* Chips */
+.bk-chips a,
+.bk-chips button,
+.bk-chips label {
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border-radius: var(--r-tag);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-weight: 600;
+  transition:
+    transform var(--d-press) var(--ease-out),
+    background-color var(--d-state) var(--ease-out);
+}
+.bk-chips a[aria-current="true"],
+.bk-chips button[aria-pressed="true"],
+.bk-chips [aria-checked="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.bk-modes button {
+  border-radius: var(--r-control);
+  min-height: var(--tap-lg);
+}
+.bk-modes button[aria-checked="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  box-shadow: 0 0 0 1px var(--accent) inset;
+}
+
+/* Weighing-scale total: forest panel, yolk figure that settles on change */
+.bk-total {
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--r-sheet);
+  background:
+    radial-gradient(260px 120px at 100% 0%, rgb(38 150 112 / 0.5), transparent 70%),
+    var(--brand-forest);
+  color: #eaf3ee;
+  box-shadow: var(--e-2);
+}
+.bk-total span {
+  color: rgb(234 243 238 / 0.75);
+}
+.bk-total strong {
+  font-family: var(--display);
+  font-stretch: 82%;
+  font-weight: 760;
+  font-size: clamp(30px, 9vw, 40px);
+  color: var(--brand-yolk);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bk-total strong {
+    display: inline-block;
+    animation: skc-settle var(--d-sheet) var(--ease-spring);
+  }
+}
+@keyframes skc-settle {
+  from { transform: translateY(-6px) scale(1.04); opacity: 0.6; }
+  to { transform: none; opacity: 1; }
+}
+
+/* Confirmation: a bottom sheet on phones, a dialog on computers */
+.overlay {
+  background: rgb(6 20 15 / 0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.confirm-dialog {
+  border-radius: var(--r-sheet);
+  border: 1px solid var(--border);
+  box-shadow: var(--e-3);
+}
+@media (max-width: 640px) {
+  .overlay {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+  .confirm-dialog {
+    width: 100% !important;
+    max-width: none !important;
+    border-radius: var(--r-hero) var(--r-hero) 0 0;
+    padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom)) !important;
+  }
+  .confirm-dialog::before {
+    content: "";
+    display: block;
+    width: 40px;
+    height: 5px;
+    margin: -6px auto var(--space-3);
+    border-radius: 3px;
+    background: var(--border-strong);
+  }
+  .confirm-actions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+  }
+  .confirm-actions button {
+    min-height: var(--tap-lg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 640px) {
+  .confirm-dialog {
+    animation: skc-sheet var(--d-sheet) var(--ease-settle) both;
+  }
+}
+@keyframes skc-sheet {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+
+/* Toasts: a forest pill above the tab bar */
+.toast {
+  border-radius: var(--r-sheet);
+  border: 0;
+  background: var(--brand-forest);
+  color: #eaf3ee;
+  box-shadow: var(--e-3);
+  font-weight: 600;
+}
+.toast.ok svg:first-child {
+  color: var(--brand-yolk);
+}
+.toast.error {
+  background: #4a1810;
+}
+.toast .icon-button {
+  color: rgb(234 243 238 / 0.7);
+}
+@media (max-width: 1024px) {
+  .toasts {
+    bottom: calc(96px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+/* Empty states: an invitation, with the mark */
+.bk-empty-box {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-8) var(--space-5);
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--r-sheet);
+  background: var(--surface);
+  color: var(--text-2);
+  text-align: center;
+}
+.bk-empty-box::before {
+  content: "";
+  width: 44px;
+  height: 44px;
+  background: url("/brand/sk-mark.svg") center / contain no-repeat;
+  opacity: 0.85;
+  filter: saturate(0.6);
+}
+
+/* Skeleton loaders while a screen loads */
+.skel {
+  display: grid;
+  gap: var(--space-3);
+}
+.skel-block {
+  border-radius: var(--r-sheet);
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
+  background-size: 300% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skel-block {
+    animation: skc-shimmer 1.3s linear infinite;
+  }
+}
+@keyframes skc-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -50% 0; }
+}
+
+/* Phone top bar: fewer controls; theme moves to the account menu */
+@media (max-width: 1024px) {
+  .theme-toggle {
+    display: none !important;
+  }
+}
+.menu-theme {
+  width: 100%;
+  justify-content: flex-start;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none;
+}
+
+/* Section titles in the ledger voice */
+.bk-page h2,
+.bk-section > h2 {
+  font-family: var(--display);
+  font-size: var(--t-xl);
+  font-weight: 720;
+  font-stretch: 90%;
+  color: var(--text);
+}
+.bk-step {
+  font-family: var(--display);
+  font-size: var(--t-lg) !important;
+  font-stretch: 92%;
+}
+
+/* ---------- Mandi Ledger: motion (Phase 2) ---------- */
+.tilt {
+  transform-style: preserve-3d;
+  transition: transform var(--d-sheet) var(--ease-out);
+  will-change: transform;
+}
+.skc-hero-tilt {
+  border-radius: var(--r-hero);
+}
+.skl-tilt {
+  display: grid;
+  place-items: center;
+}
+/* Pull to refresh */
+.ptr {
+  position: fixed;
+  top: calc(var(--topbar-h) + env(safe-area-inset-top));
+  left: 50%;
+  z-index: 29;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--e-2);
+  pointer-events: none;
+}
+.ptr.is-ready {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent), var(--e-2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ptr.is-busy img {
+    animation: skc-spin 800ms linear infinite;
+  }
+  /* Ledger rows arrive one after another when a screen opens */
+  .page-in .bk-rows > li {
+    animation: skc-row var(--d-sheet) var(--ease-settle) both;
+  }
+  .page-in .bk-rows > li:nth-child(2) { animation-delay: 30ms; }
+  .page-in .bk-rows > li:nth-child(3) { animation-delay: 60ms; }
+  .page-in .bk-rows > li:nth-child(4) { animation-delay: 90ms; }
+  .page-in .bk-rows > li:nth-child(5) { animation-delay: 120ms; }
+  .page-in .bk-rows > li:nth-child(6) { animation-delay: 150ms; }
+  .page-in .bk-rows > li:nth-child(n + 7) { animation-delay: 180ms; }
+}
+@keyframes skc-row {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Profit: the month's result, and where each rupee of sales went */
+.pl-hero {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border-radius: var(--r-hero);
+  color: #eaf3ee;
+  background:
+    radial-gradient(380px 220px at 105% -10%, rgb(38 150 112 / 0.5), transparent 70%),
+    var(--brand-forest);
+  box-shadow: var(--e-3);
+}
+.pl-hero.is-loss {
+  background:
+    radial-gradient(380px 220px at 105% -10%, rgb(200 64 43 / 0.45), transparent 70%),
+    #2a1410;
+}
+.pl-hero p {
+  margin: 0;
+}
+.pl-hero-label {
+  font-size: var(--t-sm);
+  font-weight: 650;
+  color: var(--brand-yolk);
+}
+.pl-hero.is-loss .pl-hero-label {
+  color: #ff9d8a;
+}
+.pl-hero-value {
+  font-family: var(--display);
+  font-size: var(--t-hero);
+  font-weight: 760;
+  font-stretch: 80%;
+  line-height: 1;
+  color: #ffffff;
+  white-space: nowrap;
+}
+.pl-bar {
+  display: flex;
+  height: 12px;
+  margin-top: var(--space-3);
+  border-radius: var(--r-tag);
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.08);
+}
+.pl-seg {
+  height: 100%;
+}
+.pl-seg + .pl-seg {
+  box-shadow: -2px 0 0 rgb(10 46 36 / 0.6);
+}
+.pl-seg.bought, .pl-dot.bought { background: #9fd3bd; }
+.pl-seg.trips, .pl-dot.trips { background: #5fb595; }
+.pl-seg.shop, .pl-dot.shop { background: #e9c98a; }
+.pl-seg.salary, .pl-dot.salary { background: #f08c74; }
+.pl-seg.profit, .pl-dot.profit { background: var(--brand-yolk); }
+.pl-legend {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-3);
+  font-size: var(--t-xs);
+  color: rgb(234 243 238 / 0.75);
+}
+.pl-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pl-legend strong {
+  color: #ffffff;
+  font-weight: 650;
+}
+.pl-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  flex: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pl-seg {
+    transform-origin: left;
+    animation: skc-grow var(--d-hero) var(--ease-settle) both;
+  }
+}
+@keyframes skc-grow {
+  from { transform: scaleX(0); }
+}
+.bk-pl {
+  border-radius: var(--r-sheet);
+}
+.bk-pl dd {
+  font-family: var(--display);
+  font-stretch: 88%;
+  font-size: var(--t-lg);
+}

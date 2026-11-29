@@ -3,6 +3,7 @@ import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { Anek_Latin } from "next/font/google";
 import { UiProviders } from "@/ui/providers";
+import "../styles/tokens.css";
 import "./globals.css";
 // Headings and every rupee figure: Anek (Ek Type, an Indian foundry),
 // heavy and narrow, like the figures in a ledger.
