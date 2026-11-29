@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { Download, Share2 } from "lucide-react";
+import { Download, FileText, Image as ImageIcon } from "lucide-react";
+import { jpegToPdf } from "@/lib/book/pdf-image";
 
 export type Bill = {
   number: string;
@@ -69,7 +70,7 @@ const loadLogo = () =>
  * old balance, payments, total), dressed in the SK Chicken brand: logo,
  * tagline, address band, phone numbers, a faint logo watermark and terms.
  */
-async function drawBill(b: Bill): Promise<Blob> {
+async function drawBill(b: Bill): Promise<HTMLCanvasElement> {
   const logo = await loadLogo();
   const withShop = !!b.shopColumn || b.lines.some((l) => l.shop);
   const W = withShop ? 1240 : 1000;
@@ -314,54 +315,65 @@ async function drawBill(b: Bill): Promise<Blob> {
   g.strokeStyle = C.ink;
   g.lineWidth = 2.5;
   g.stroke();
-  return new Promise((resolve, reject) =>
-    c.toBlob((blob) => (blob ? resolve(blob) : reject()), "image/png"),
-  );
+  return c;
 }
 
-// Sends the bill picture: the phone's share sheet → WhatsApp Business →
-// the shop's chat. On a computer it downloads the bill and opens the chat.
+const blobOf = (c: HTMLCanvasElement, type: string, q?: number) =>
+  new Promise<Blob>((resolve, reject) =>
+    c.toBlob((b) => (b ? resolve(b) : reject()), type, q),
+  );
+/** The bill as a one-page PDF (what the owner sends by default). */
+async function billPdf(b: Bill) {
+  const c = await drawBill(b);
+  const jpeg = new Uint8Array(await (await blobOf(c, "image/jpeg", 0.92)).arrayBuffer());
+  return new Blob([jpegToPdf(jpeg, c.width, c.height)], { type: "application/pdf" });
+}
+const billPng = async (b: Bill) => blobOf(await drawBill(b), "image/png");
+
+// Sends the bill: the phone's share sheet → WhatsApp Business → the shop's
+// chat. As a PDF by default (the owner's choice); a picture is one tap away.
+// On a computer it downloads the file and opens the chat.
 export function BillShare({ bill }: { bill: Bill }) {
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"pdf" | "png" | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  // Just the bill: the owner wants the picture itself, no link.
   const caption = bill.period
     ? `${bill.business} – Bill ${d(bill.period.from)} to ${d(bill.period.to)}`
     : `${bill.business} – Bill ${bill.number}`;
-  const fileName = `Bill-${bill.number.replace(/[^A-Za-z0-9-]+/g, "-")}.png`;
-  const download = (blob: Blob) => {
+  const base = `Bill-${bill.number.replace(/[^A-Za-z0-9-]+/g, "-")}`;
+  const download = (blob: Blob, name: string) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = fileName;
+    a.download = name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   };
-  async function share() {
-    setBusy(true);
+  async function send(kind: "pdf" | "png") {
+    setBusy(kind);
     setNote(null);
     try {
-      const blob = await drawBill(bill);
-      const file = new File([blob], fileName, { type: "image/png" });
+      const blob = kind === "pdf" ? await billPdf(bill) : await billPng(bill);
+      const name = `${base}.${kind}`;
+      const file = new File([blob], name, { type: blob.type });
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], text: caption });
       } else {
-        download(blob);
+        download(blob, name);
         window.open(
           `https://wa.me/${bill.phoneTo}?text=${encodeURIComponent(caption)}`,
           "_blank",
           "noopener",
         );
         setNote(
-          "Bill downloaded. In WhatsApp, attach the downloaded picture and send.",
+          `Bill ${kind === "pdf" ? "PDF" : "picture"} downloaded. In WhatsApp, attach it and send.`,
         );
       }
     } catch (e) {
       // Closing the share sheet is not an error.
       if (!(e instanceof DOMException && e.name === "AbortError"))
-        setNote("Could not make the bill picture. Try again.");
+        setNote("Could not make the bill. Try again.");
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
   return (
@@ -369,19 +381,31 @@ export function BillShare({ bill }: { bill: Bill }) {
       <button
         type="button"
         className="button primary wa-share-button"
-        disabled={busy}
-        onClick={share}
+        disabled={!!busy}
+        aria-busy={busy === "pdf"}
+        onClick={() => send("pdf")}
       >
-        <Share2 size={18} aria-hidden="true" />
-        {busy ? "Making bill…" : "Send bill on WhatsApp"}
+        <FileText size={18} aria-hidden="true" />
+        Send bill PDF on WhatsApp
       </button>
-      <button
-        type="button"
-        className="bk-link-button"
-        onClick={async () => download(await drawBill(bill))}
-      >
-        <Download size={15} aria-hidden="true" /> Download bill
-      </button>
+      <div className="wa-share-more">
+        <button
+          type="button"
+          className="bk-link-button"
+          disabled={!!busy}
+          onClick={() => send("png")}
+        >
+          <ImageIcon size={15} aria-hidden="true" /> Send as picture
+        </button>
+        <button
+          type="button"
+          className="bk-link-button"
+          disabled={!!busy}
+          onClick={async () => download(await billPdf(bill), `${base}.pdf`)}
+        >
+          <Download size={15} aria-hidden="true" /> Download PDF
+        </button>
+      </div>
       {note && <p className="muted bk-bill-note">{note}</p>}
     </div>
   );

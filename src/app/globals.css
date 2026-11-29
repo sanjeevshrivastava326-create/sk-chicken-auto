@@ -6616,3 +6616,8 @@ input[type="radio"] {
   font-size: clamp(16px, 14.5cqi, 28px);
   text-overflow: clip;
 }
+.wa-share-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
