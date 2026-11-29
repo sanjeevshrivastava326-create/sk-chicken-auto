@@ -71,8 +71,15 @@ export function SettingsForm({ initial }: { initial: Settings }) {
       <fieldset className="bk-fieldset">
         <legend>On top of every receipt</legend>
         {text("businessName", "Business name")}
+        {text("tagline", "Line under the name (on bills)", {
+          placeholder: "Wholesale and retail chicken supplier",
+        })}
         {text("address", "Address", { max: 300 })}
-        {text("phone", "Phone", { max: 40, inputMode: "tel" })}
+        {text("phone", "Phone numbers", {
+          max: 40,
+          inputMode: "tel",
+          placeholder: "8369701055, 8879537644",
+        })}
       </fieldset>
 
       <fieldset className="bk-fieldset">
@@ -144,13 +151,13 @@ export function SettingsForm({ initial }: { initial: Settings }) {
           ))}
         </div>
         <label>
-          Extra lines at the bottom
+          Terms at the bottom of bills (one per line)
           <textarea
             rows={3}
             maxLength={500}
             value={v.footer}
             onChange={(e) => set("footer", e.target.value)}
-            placeholder="e.g. FSSAI No. … · Thank you for your business"
+            placeholder="Please check weight and quantity at delivery."
           />
         </label>
       </fieldset>

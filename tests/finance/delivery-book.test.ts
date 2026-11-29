@@ -861,3 +861,20 @@ it("BK-21 weekly bill: old balance, the week's receipts and payments, and the ba
   );
   expect(listed).toMatchObject({ kind: "shop", week: "1000.00", due: "500.00" });
 });
+
+it("BK-22 Ask AI gets the same profit as the Profit page (after purchases, expenses and salary)", async () => {
+  const today = businessDate();
+  const page = await profitForMonth(today.slice(0, 7), today);
+  const r = await runTool(owner, "get_delivery_book", { preset: "today" });
+  const p = (
+    r.data as {
+      profit: {
+        monthSoFar: { profit: string; salary: string };
+        periodProfitBeforeSalary: string;
+      };
+    }
+  ).profit;
+  expect(p.monthSoFar.profit).toBe(page.profit);
+  expect(p.monthSoFar.salary).toBe(page.salaries);
+  expect(Number.isFinite(Number(p.periodProfitBeforeSalary))).toBe(true);
+});

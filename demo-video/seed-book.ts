@@ -334,8 +334,10 @@ for (const [i, d] of soldByDay.entries()) {
 await book(owner, {
   type: "saveSettings",
   businessName: "SK Chicken",
-  address: "Kurla West, Mumbai",
-  phone: "",
+  tagline: "Wholesale and retail chicken supplier",
+  address:
+    "Shop No. 5A, Amar Singh Salunke Marg, Near Al Barkaat School, V.B Nagar, Kurla (W), Mumbai - 400070",
+  phone: "8369701055, 8879537644",
   upiId: "",
   upiName: "",
   bankName: "",
@@ -344,7 +346,8 @@ await book(owner, {
   ifsc: "",
   showBank: true,
   showUpiQr: true,
-  footer: "Thank you for your business",
+  footer:
+    "Please inspect and verify both the weight and quantity at the time of delivery.\nNo complaints will be entertained after the departure of the vehicle.",
   theme: "red",
 });
 

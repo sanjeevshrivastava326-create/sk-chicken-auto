@@ -67,7 +67,10 @@ export default async function ReceiptPage({
   const after = Number(line?.balance ?? due.toFixed(2));
   const bill: Bill = {
     number: r.number,
+    title: "Delivery bill",
     business: settings.businessName,
+    tagline: settings.tagline,
+    terms: settings.footer,
     address: settings.address,
     phone: settings.phone,
     billDate: r.date,

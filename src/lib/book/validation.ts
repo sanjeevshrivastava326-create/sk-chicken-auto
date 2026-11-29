@@ -254,6 +254,7 @@ export const bookCommand = z.discriminatedUnion("type", [
         .trim()
         .min(1, "Enter the business name")
         .max(100),
+      tagline: z.string().trim().max(100).default(""),
       address: z.string().trim().max(300).default(""),
       phone: z.string().trim().max(40).default(""),
       upiId: z

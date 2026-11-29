@@ -56,7 +56,10 @@ export async function PartyBillView({
   const isLast = from === lastWeek.from && to === lastWeek.to;
   const bill: Bill = {
     number: `${from}-to-${to}`,
+    title: "Bill",
     business: settings.businessName,
+    tagline: settings.tagline,
+    terms: settings.footer,
     address: settings.address,
     phone: settings.phone,
     billDate: to < today ? to : today,

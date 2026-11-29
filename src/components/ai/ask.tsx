@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MessageSquarePlus, Trash2, History } from "lucide-react";
 import { useConfirm } from "@/ui/confirm";
+import { VoiceInput } from "./voice-input";
 
 type Source = {
   tool: string;
@@ -300,6 +301,7 @@ export function AskAi({
           Ask
         </button>
       </form>
+      <VoiceInput base={question} onText={setQuestion} disabled={busy} />
       <p className="muted ask-note">
         Read-only. Ask AI cannot create or change orders, bills or payments.
         Check important figures on the report screen. Chats are private to you

@@ -114,15 +114,26 @@ export default async function Today() {
     listCash(user, { pendingOnly: true }),
   ]);
   return (
-    <div className="bk-page">
-      <header className="bk-hello">
-        <p className="muted">{when(today)}</p>
-        <h1>
-          {greeting()}, {first}
-        </h1>
-      </header>
+    <div className="bk-page skc-enter">
+      <section className="skc-hero" aria-label="Today">
+        <span className="skc-hero-badge">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/sk-chicken-logo.jpg" alt="" width={512} height={382} />
+        </span>
+        <div className="skc-hero-text">
+          <p className="skc-hero-hello">
+            {greeting()}, {first} · {when(today)}
+          </p>
+          <h1 className="sr-only">Today</h1>
+          <p className="skc-hero-label">Sales today</p>
+          <p className="skc-hero-value">{inr(t.sales)}</p>
+          <p className="skc-hero-foot">
+            {quantity(t.kg)} kg delivered · {count(t.receipts, "receipt")}
+          </p>
+        </div>
+      </section>
       <InstallApp />
-      <section className="bk-stats five" aria-label="Today">
+      <section className="bk-stats" aria-label="Today in figures">
         <Stat
           label="Chicken delivered"
           value={`${quantity(t.kg)} kg`}
@@ -133,7 +144,6 @@ export default async function Today() {
           }
           href={Number(t.boughtKg) > 0 ? "/profit" : "/receipts"}
         />
-        <Stat label="Sales" value={inr(t.sales)} href="/receipts" />
         <Stat
           label="Cash received"
           value={inr(t.cash)}

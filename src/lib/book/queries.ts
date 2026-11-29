@@ -528,6 +528,7 @@ export async function entryPeople(viewer: { id: string; name: string }) {
 // ---------- Receipt settings ----------
 export type Settings = {
   businessName: string;
+  tagline: string;
   address: string;
   phone: string;
   upiId: string;
@@ -543,6 +544,7 @@ export type Settings = {
 };
 export const DEFAULT_SETTINGS: Settings = {
   businessName: "SK Chicken",
+  tagline: "",
   address: "",
   phone: "",
   upiId: "",
@@ -561,6 +563,7 @@ export async function getSettings(c: Client = db): Promise<Settings> {
   if (!s) return DEFAULT_SETTINGS;
   return {
     businessName: s.businessName,
+    tagline: s.tagline,
     address: s.address,
     phone: s.phone,
     upiId: s.upiId,

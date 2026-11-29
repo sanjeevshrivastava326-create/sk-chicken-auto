@@ -1,8 +1,17 @@
 import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
+import { Archivo } from "next/font/google";
 import { UiProviders } from "@/ui/providers";
 import "./globals.css";
+// Headings and money: a heavy, slightly narrow face that echoes the
+// CHICKEN wordmark in the logo.
+const display = Archivo({
+  subsets: ["latin"],
+  axes: ["wdth"],
+  variable: "--font-display",
+  display: "swap",
+});
 export const metadata: Metadata = {
   title: { default: "SK Chicken", template: "%s · SK Chicken" },
   description: "SK Chicken business desk",
@@ -45,7 +54,7 @@ export default function Layout({
   return (
     <html
       lang="en-IN"
-      className={`${GeistSans.variable} ${GeistMono.variable}`}
+      className={`${GeistSans.variable} ${GeistMono.variable} ${display.variable}`}
       suppressHydrationWarning
     >
       <head>

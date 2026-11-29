@@ -4,7 +4,13 @@ import { Download, Share2 } from "lucide-react";
 
 export type Bill = {
   number: string;
+  /** Shown in the dark pill: "Delivery bill", "Bill". */
+  title?: string;
   business: string;
+  /** Line under the name, e.g. "Wholesale and retail chicken supplier". */
+  tagline?: string;
+  /** Terms printed at the bottom, one per line. */
+  terms?: string;
   address: string;
   phone: string;
   billDate: string;
@@ -38,69 +44,163 @@ const money = (v: string | number) =>
     maximumFractionDigits: 2,
   }).format(Number(v) || 0);
 
-/** Draws the bill like the owner's paper bill and returns a PNG. */
+const C = {
+  red: "#b4482f",
+  redDeep: "#9c3a24",
+  ochre: "#8a5a1f",
+  ink: "#303024",
+  cream: "#fcfcf0",
+  zebra: "#faf6ec",
+  rule: "#ddd6c5",
+  grey: "#6b675c",
+};
+const LOGO = "/brand/sk-chicken-logo.jpg";
+let logoP: Promise<HTMLImageElement | null> | null = null;
+const loadLogo = () =>
+  (logoP ??= new Promise((resolve) => {
+    const i = new Image();
+    i.onload = () => resolve(i);
+    i.onerror = () => resolve(null);
+    i.src = LOGO;
+  }));
+
+/**
+ * Draws the bill in the owner's paper format (date, birds, kg, rate, amount;
+ * old balance, payments, total), dressed in the SK Chicken brand: logo,
+ * tagline, address band, phone numbers, a faint logo watermark and terms.
+ */
 async function drawBill(b: Bill): Promise<Blob> {
+  const logo = await loadLogo();
   const withShop = !!b.shopColumn || b.lines.some((l) => l.shop);
   const W = withShop ? 1240 : 1000;
   const pad = 30;
-  const rowH = 54;
-  const minRows = 5;
-  const bodyRows = Math.max(b.lines.length, minRows);
-  const footRows = 2 + b.payments.length;
-  // Room at the bottom only for the UPI line, when there is one.
-  const H =
-    300 + rowH * (bodyRows + 1) + rowH * footRows + 64 + (b.upiId ? 90 : 30);
+  const inner = W - 2 * pad;
+  const rowH = 50;
+  const bodyRows = Math.max(b.lines.length, 4);
+  const payRows = Math.max(b.payments.length, 1);
+  const terms = (b.terms ?? "")
+    .split(/\r?\n/)
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .slice(0, 6);
   const c = document.createElement("canvas");
+  const g = c.getContext("2d")!;
+  const font = (px: number, weight = 400) =>
+    (g.font = `${weight} ${px}px Arial, Helvetica, sans-serif`);
+  // Wrap the address into lines that fit the band.
+  font(21, 700);
+  const words = (b.address || "").toUpperCase().split(/\s+/).filter(Boolean);
+  const addr: string[] = [];
+  for (const w of words) {
+    const last = addr[addr.length - 1];
+    if (last && g.measureText(last + " " + w).width < inner - 60)
+      addr[addr.length - 1] = last + " " + w;
+    else addr.push(w);
+  }
+  const headH = 210;
+  const bandH = addr.length ? 22 + addr.length * 28 : 0;
+  const infoH = 130;
+  const tableH = rowH * (1 + bodyRows) + rowH * (1 + payRows) + 70;
+  const upiH = b.upiId ? 56 : 16;
+  const termsH = terms.length ? 40 + terms.length * 24 : 0;
+  const H = pad + headH + bandH + infoH + tableH + upiH + termsH + 80 + pad;
   const scale = 2;
   c.width = W * scale;
   c.height = H * scale;
-  const g = c.getContext("2d")!;
   g.scale(scale, scale);
-  g.fillStyle = "#ffffff";
-  g.fillRect(0, 0, W, H);
-  g.strokeStyle = "#111";
-  g.fillStyle = "#111";
-  g.lineWidth = 2;
-  const font = (px: number, bold = false) =>
-    (g.font = `${bold ? "700" : "400"} ${px}px Arial, Helvetica, sans-serif`);
+  g.textBaseline = "alphabetic";
   const text = (
     s: string,
     x: number,
     y: number,
     align: CanvasTextAlign = "left",
+    color = C.ink,
   ) => {
+    g.fillStyle = color;
     g.textAlign = align;
     g.fillText(s, x, y);
   };
-  const line = (x1: number, y1: number, x2: number, y2: number) => {
+  const rule = (x1: number, y1: number, x2: number, y2: number, color = C.rule, w = 1.5) => {
+    g.strokeStyle = color;
+    g.lineWidth = w;
     g.beginPath();
     g.moveTo(x1, y1);
     g.lineTo(x2, y2);
     g.stroke();
   };
-  // Outer box and header
-  g.strokeRect(pad, pad, W - 2 * pad, H - 2 * pad);
-  font(34, true);
-  text(b.business.toUpperCase(), W / 2, pad + 52, "center");
-  line(pad, pad + 78, W - pad, pad + 78);
-  font(24);
-  text(b.address.toUpperCase(), W / 2, pad + 118, "center");
-  if (b.phone) {
-    font(20);
-    text("Ph: " + b.phone, W / 2, pad + 148, "center");
+  const round = (x: number, y: number, w: number, h: number, r: number) => {
+    g.beginPath();
+    g.roundRect(x, y, w, h, r);
+  };
+  const fit = (s: string, w: number) => {
+    let t = s;
+    while (t.length > 1 && g.measureText(t).width > w) t = t.slice(0, -1);
+    return t === s ? s : t.slice(0, -1) + "…";
+  };
+
+  // Paper
+  g.fillStyle = "#ffffff";
+  g.fillRect(0, 0, W, H);
+  round(pad, pad, inner, H - 2 * pad, 22);
+  g.save();
+  g.clip();
+  // Header on the logo's cream, logo on the left, name block centred.
+  g.fillStyle = C.cream;
+  g.fillRect(pad, pad, inner, headH);
+  let y = pad;
+  const logoH = 176;
+  const logoW = logo ? (logo.width / logo.height) * logoH : 0;
+  if (logo) {
+    // multiply drops the photo's own off-white background into the header
+    g.save();
+    g.globalCompositeOperation = "multiply";
+    g.drawImage(logo, pad + 18, y + (headH - logoH) / 2, logoW, logoH);
+    g.restore();
   }
-  font(24);
-  text("BILL DATE", pad + 12, pad + 190);
-  text(d(b.billDate), pad + 230, pad + 190);
-  font(24, true);
-  text("PARTY NAME", pad + 12, pad + 232);
-  text(b.party.toUpperCase(), pad + 230, pad + 232);
-  font(18);
+  const mid = (pad + 18 + logoW + W - pad) / 2;
+  font(60, 900);
+  text(fit(b.business.toUpperCase(), W - pad - logoW - 80), mid, y + 92, "center");
+  if (b.tagline) {
+    font(20, 700);
+    text(b.tagline.toUpperCase(), mid, y + 128, "center", C.red);
+  }
+  if (b.phone) {
+    font(21, 700);
+    const ph = "☎  " + b.phone;
+    text(ph, mid, y + 170, "center", C.ink);
+  }
+  y += headH;
+  // Address band in brand red
+  if (addr.length) {
+    g.fillStyle = C.red;
+    g.fillRect(pad, y, inner, bandH);
+    font(21, 700);
+    addr.forEach((l, i) => text(l, W / 2, y + 36 + i * 28, "center", "#ffffff"));
+    y += bandH;
+  }
+  // Party, bill title, number and dates
+  font(15, 700);
+  text("PARTY NAME", pad + 24, y + 40, "left", C.grey);
+  font(34, 900);
+  text(fit(b.party.toUpperCase(), inner * 0.55), pad + 24, y + 82, "left");
+  const title = (b.title ?? "Bill").toUpperCase();
+  font(16, 900);
+  const tw = g.measureText(title).width + 36;
+  round(W - pad - 24 - tw, y + 22, tw, 34, 17);
+  g.fillStyle = C.ink;
+  g.fill();
+  text(title, W - pad - 24 - tw / 2, y + 45, "center", C.cream);
+  font(19, 400);
   if (b.period) {
-    text("FROM " + d(b.period.from), W - pad - 12, pad + 182, "right");
-    text("TO " + d(b.period.to), W - pad - 12, pad + 208, "right");
-  } else text("Bill " + b.number, W - pad - 12, pad + 190, "right");
-  // Table: DATE [SHOP] BIRDS KGS RATE AMOUNT. `cols` are the column edges.
+    text(`${d(b.period.from)}  to  ${d(b.period.to)}`, W - pad - 24, y + 88, "right");
+    text(`Bill date ${d(b.billDate)}`, W - pad - 24, y + 114, "right", C.grey);
+  } else {
+    text(`No. ${b.number}`, W - pad - 24, y + 88, "right");
+    text(`Date ${d(b.billDate)}`, W - pad - 24, y + 114, "right", C.grey);
+  }
+  y += infoH;
+
+  // Table
   const cols = withShop
     ? [pad, 230, 530, 640, 800, 960, W - pad]
     : [pad, 250, 420, 590, 750, W - pad];
@@ -108,21 +208,36 @@ async function drawBill(b: Bill): Promise<Blob> {
     ? ["DATE", "SHOP", "BIRDS", "KGS.", "RATE", "AMOUNT"]
     : ["DATE", "NO. OF BIRDS", "KGS.", "RATE", "AMOUNT"];
   const n = cols.length - 1;
-  const fit = (s: string, w: number) => {
-    let t = s;
-    while (t.length > 1 && g.measureText(t).width > w) t = t.slice(0, -1);
-    return t === s ? s : t.slice(0, -1) + "…";
-  };
-  let y = pad + 262;
-  line(pad, y, W - pad, y);
-  font(22, true);
-  heads.forEach((h, i) => text(h, cols[i] + 10, y + 34));
+  const tableTop = y;
+  g.fillStyle = C.ink;
+  g.fillRect(pad, y, inner, rowH);
+  font(17, 700);
+  heads.forEach((h, i) =>
+    text(h, i === 0 || (withShop && i === 1) ? cols[i] + 18 : cols[i + 1] - 14, y + 32, i === 0 || (withShop && i === 1) ? "left" : "right", C.cream),
+  );
   y += rowH;
-  line(pad, y, W - pad, y);
-  const tableTop = y - rowH;
-  font(24);
+  const bodyTop = y;
+  for (let i = 0; i < bodyRows; i++)
+    if (i % 2) {
+      g.fillStyle = C.zebra;
+      g.fillRect(pad, bodyTop + i * rowH, inner, rowH);
+    }
+  // Watermark: the logo, very faint, behind the figures.
+  if (logo) {
+    // Kept inside the delivery rows so the balance figures stay clear.
+    const room = bodyRows * rowH - 16;
+    const wmW = Math.min(inner * 0.62, 620, (logo.width / logo.height) * room);
+    const wmH = (logo.height / logo.width) * wmW;
+    g.save();
+    g.globalAlpha = 0.1;
+    g.globalCompositeOperation = "multiply";
+    g.drawImage(logo, (W - wmW) / 2, bodyTop + (bodyRows * rowH - wmH) / 2, wmW, wmH);
+    g.restore();
+  }
+  font(22);
   for (let i = 0; i < bodyRows; i++) {
     const l = b.lines[i];
+    const ty = y + 33;
     if (l) {
       const cells = [
         d(l.date),
@@ -132,44 +247,73 @@ async function drawBill(b: Bill): Promise<Blob> {
         money(l.rate),
         money(l.amount),
       ];
-      cells.forEach((v, i) => {
-        if (withShop && i === 1)
-          text(fit(v.toUpperCase(), cols[2] - cols[1] - 20), cols[1] + 10, y + 36);
-        else text(v, cols[i + 1] - 10, y + 36, "right");
+      cells.forEach((v, k) => {
+        if (k === 0) text(v, cols[0] + 18, ty);
+        else if (withShop && k === 1)
+          text(fit(v.toUpperCase(), cols[2] - cols[1] - 28), cols[1] + 14, ty);
+        else {
+          font(22, k === cells.length - 1 ? 700 : 400);
+          text(v, cols[k + 1] - 14, ty, "right");
+          font(22);
+        }
       });
     }
     y += rowH;
   }
-  const tableBottom = y;
-  cols.slice(1, -1).forEach((x) => line(x, tableTop, x, tableBottom));
-  line(pad, y, W - pad, y);
-  // Previous balance and payments
+  cols.slice(1, -1).forEach((x) => rule(x, bodyTop, x, y));
+  rule(pad, y, W - pad, y, C.ink, 2);
+  // Old balance and payments
   const footRow = (label: string, date: string, amount: string) => {
-    font(22, true);
-    text(label, (cols[1] + cols[n - 1]) / 2, y + 36, "center");
-    font(24);
-    if (date) text(d(date), cols[1] - 10, y + 36, "right");
-    text(amount, cols[n] - 10, y + 36, "right");
-    line(cols[1], y, cols[1], y + rowH);
-    line(cols[n - 1], y, cols[n - 1], y + rowH);
-    y += rowH;
-    line(pad, y, W - pad, y);
-  };
-  footRow("PREVIOUS BAL:", "", money(b.previous));
-  for (const p of b.payments)
-    footRow(`PAYMENT RCVD. (${p.label}): (-)`, p.date, money(p.amount));
-  if (!b.payments.length) footRow("PAYMENT RCVD.: (-)", "", "");
-  // Total
-  font(28, true);
-  text("TOTAL BALANCE:", (pad + cols[n - 1]) / 2, y + 44, "center");
-  text("₹ " + money(b.total), cols[n] - 10, y + 44, "right");
-  line(cols[n - 1], y, cols[n - 1], y + 64);
-  y += 64;
-  line(pad, y, W - pad, y);
-  if (b.upiId) {
+    font(17, 700);
+    text(label, cols[n - 1] - 18, y + 32, "right", C.ink);
     font(20);
-    text("Pay by UPI: " + b.upiId, W / 2, y + 40, "center");
+    if (date) text(d(date), cols[0] + 18, y + 32, "left", C.grey);
+    text(amount, cols[n] - 14, y + 32, "right");
+    rule(cols[n - 1], y, cols[n - 1], y + rowH);
+    y += rowH;
+    rule(pad, y, W - pad, y);
+  };
+  footRow("PREVIOUS BALANCE", "", money(b.previous));
+  for (const p of b.payments)
+    footRow(`PAYMENT RECEIVED (${p.label.toUpperCase()})  −`, p.date, money(p.amount));
+  if (!b.payments.length) footRow("PAYMENT RECEIVED  −", "", "—");
+  // Total in brand red
+  g.fillStyle = C.red;
+  g.fillRect(pad, y, inner, 70);
+  font(26, 900);
+  text("TOTAL BALANCE", pad + 24, y + 45, "left", "#ffffff");
+  font(32, 900);
+  text("₹ " + money(b.total), W - pad - 18, y + 47, "right", "#ffffff");
+  y += 70;
+  rule(pad, tableTop, W - pad, tableTop, C.ink, 2);
+  // UPI
+  if (b.upiId) {
+    font(20, 700);
+    text("Pay by UPI:  " + b.upiId, W / 2, y + 38, "center", C.ochre);
   }
+  y += upiH;
+  // Terms
+  if (terms.length) {
+    rule(pad + 24, y, W - pad - 24, y);
+    font(15, 700);
+    text("TERMS & CONDITIONS", pad + 24, y + 28, "left", C.grey);
+    font(16);
+    terms.forEach((t, i) =>
+      text(fit(`${i + 1}. ${t}`, inner - 48), pad + 24, y + 54 + i * 24, "left", C.grey),
+    );
+    y += termsH;
+  }
+  // Sign-off (no signature line, as the owner asked)
+  font(17);
+  text("Thank you for your business", pad + 24, H - pad - 30, "left", C.grey);
+  font(22, 900);
+  text("For " + b.business.toUpperCase(), W - pad - 24, H - pad - 30, "right", C.red);
+  g.restore();
+  // Border on top
+  round(pad, pad, inner, H - 2 * pad, 22);
+  g.strokeStyle = C.ink;
+  g.lineWidth = 2.5;
+  g.stroke();
   return new Promise((resolve, reject) =>
     c.toBlob((blob) => (blob ? resolve(blob) : reject()), "image/png"),
   );

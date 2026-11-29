@@ -15,6 +15,7 @@ import {
   listBusinessExpenses,
 } from "@/lib/book/queries";
 import { shrinkage } from "@/lib/book/math";
+import { profitForMonth } from "@/lib/book/queries";
 
 // The only things Ask AI can do: read existing, permission-checked reports and
 // run the global search. No SQL, no writes, no commands.
@@ -86,8 +87,31 @@ async function deliveryBook(actorId: string, a: z.infer<typeof bookArgs>) {
   };
   const livePay = payments.filter((p) => !p.cancelledAt);
   const liveExp = expenses.filter((e) => !e.cancelledAt);
+  // The same profit as the Profit page: this month so far, after purchases,
+  // driver and shop expenses and salary.
+  const month = await profitForMonth(today.slice(0, 7), today);
+  const periodBeforeSalary = (
+    Number(add(live.map((r) => r.amount))) -
+    Number(add(liveBuy.map((p) => p.amount))) -
+    Number(add(liveExp.map((e) => e.amount))) -
+    Number(add(shopCosts.filter((e) => !e.cancelledAt).map((e) => e.amount)))
+  ).toFixed(2);
   return {
     range,
+    profit: {
+      periodProfitBeforeSalary: periodBeforeSalary,
+      note: "periodProfitBeforeSalary = sales − chicken bought − driver expenses − shop & other expenses for this range. Salary is counted per month, in monthSoFar.",
+      monthSoFar: {
+        from: month.from,
+        to: month.to,
+        sales: month.sales,
+        chickenBought: month.purchases,
+        driverExpenses: month.driverExpenses,
+        shopAndOtherExpenses: month.shopExpenses,
+        salary: month.salaries,
+        profit: month.profit,
+      },
+    },
     totals: {
       receipts: live.length,
       kg: add(live.map((r) => r.kg)),

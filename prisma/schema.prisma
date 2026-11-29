@@ -1282,6 +1282,7 @@ model DriverCash {
 model BusinessSetting {
  id String @id
  businessName String
+ tagline String @default("")
  address String @default("")
  phone String @default("")
  upiId String @default("")
