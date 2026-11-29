@@ -88,6 +88,16 @@ async function drawBill(b: Bill): Promise<HTMLCanvasElement> {
   const g = c.getContext("2d")!;
   const font = (px: number, weight = 400) =>
     (g.font = `${weight} ${px}px Arial, Helvetica, sans-serif`);
+  // The business name in the owner's chosen face (Ultra), once it has loaded.
+  const brandFamily = getComputedStyle(document.documentElement)
+    .getPropertyValue("--font-brand")
+    .trim();
+  if (brandFamily)
+    await document.fonts.load(`400 60px ${brandFamily}`).catch(() => null);
+  const brandFont = (px: number) =>
+    (g.font = brandFamily
+      ? `400 ${px}px ${brandFamily}, Georgia, serif`
+      : `900 ${px}px Arial, Helvetica, sans-serif`);
   // Wrap the address into lines that fit the band.
   font(21, 700);
   const words = (b.address || "").toUpperCase().split(/\s+/).filter(Boolean);
@@ -159,7 +169,7 @@ async function drawBill(b: Bill): Promise<HTMLCanvasElement> {
     g.restore();
   }
   const mid = (pad + 18 + logoW + W - pad) / 2;
-  font(60, 900);
+  brandFont(56);
   text(fit(b.business.toUpperCase(), W - pad - logoW - 80), mid, y + 92, "center");
   if (b.tagline) {
     font(20, 700);
@@ -307,7 +317,7 @@ async function drawBill(b: Bill): Promise<HTMLCanvasElement> {
   // Sign-off (no signature line, as the owner asked)
   font(17);
   text("Thank you for your business", pad + 24, H - pad - 30, "left", C.grey);
-  font(22, 900);
+  brandFont(20);
   text("For " + b.business.toUpperCase(), W - pad - 24, H - pad - 30, "right", C.red);
   g.restore();
   // Border on top

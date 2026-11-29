@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
-import { Anek_Latin } from "next/font/google";
+import { Anek_Latin, Ultra } from "next/font/google";
 import { UiProviders } from "@/ui/providers";
 import "../styles/tokens.css";
 import "./globals.css";
@@ -11,6 +11,13 @@ const display = Anek_Latin({
   subsets: ["latin"],
   axes: ["wdth"],
   variable: "--font-anek",
+  display: "swap",
+});
+// The business name, in the heavy slab serif the owner chose for "SK CHICKEN".
+const brand = Ultra({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-brand",
   display: "swap",
 });
 export const metadata: Metadata = {
@@ -55,7 +62,7 @@ export default function Layout({
   return (
     <html
       lang="en-IN"
-      className={`${GeistSans.variable} ${GeistMono.variable} ${display.variable}`}
+      className={`${GeistSans.variable} ${GeistMono.variable} ${display.variable} ${brand.variable}`}
       suppressHydrationWarning
     >
       <head>

@@ -6631,3 +6631,31 @@ input[type="radio"] {
     letter-spacing: 0;
   }
 }
+
+/* The business name in the owner's chosen slab serif (Ultra) */
+.skl-name,
+.logo-text,
+.bk-brand > strong {
+  font-family: var(--font-brand), Georgia, serif;
+  font-weight: 400;
+  font-stretch: normal;
+  letter-spacing: 0.01em;
+}
+.skl-name {
+  text-transform: uppercase;
+  font-size: 36px;
+}
+.logo-text {
+  text-transform: uppercase;
+  font-size: 15px;
+}
+.logo-text small {
+  font-family: var(--font);
+  text-transform: none;
+  letter-spacing: 0;
+}
+@media (min-width: 900px) {
+  .skl-name {
+    font-size: 52px;
+  }
+}
