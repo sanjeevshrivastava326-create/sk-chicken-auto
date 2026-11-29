@@ -31,9 +31,12 @@ export type Shop = {
   due: string;
   lastDelivery: string | null;
   whatsappConsent: boolean;
+  traderId: string | null;
+  trader: string | null;
+  weeklyBill: boolean;
 };
 export async function listShops(
-  opts: { q?: string; activeOnly?: boolean; id?: string } = {},
+  opts: { q?: string; activeOnly?: boolean; id?: string; traderId?: string } = {},
   c: Client = db,
 ): Promise<Shop[]> {
   const q = opts.q?.trim() ? `%${opts.q.trim()}%` : null;
@@ -45,6 +48,7 @@ export async function listShops(
     })[]
   >`
     SELECT c.id,c.code,c.name,c.mobile,c.whatsapp,c."billingAddress" AS address,c.active,c."openingDue",
+      c."traderId",c."weeklyBill",(SELECT t.name FROM "Trader" t WHERE t.id=c."traderId") AS trader,
       -- Rates change by shop and by day: suggest the newest of the owner's
       -- set rate and the rate on this shop's last receipt.
       (SELECT x.rate FROM (
@@ -59,6 +63,7 @@ export async function listShops(
       COALESCE((SELECT status='OPTED_IN' FROM "CurrentMessagingConsent" m WHERE m."customerId"=c.id),false) AS "whatsappConsent"
     FROM "Customer" c
     WHERE (${opts.id ?? null}::text IS NULL OR c.id=${opts.id ?? null})
+      AND (${opts.traderId ?? null}::text IS NULL OR c."traderId"=${opts.traderId ?? null})
       AND (${!!opts.activeOnly}::boolean = false OR c.active)
       AND (${q}::text IS NULL OR c.name ILIKE ${q} OR c.mobile ILIKE ${q} OR c.code ILIKE ${q})
     ORDER BY c.active DESC, c.name
@@ -983,4 +988,175 @@ export async function absencesBetween(
     WHERE "cancelledAt" IS NULL AND date BETWEEN ${from} AND ${to}
       AND (${opts.staffId ?? null}::text IS NULL OR "staffId"=${opts.staffId ?? null})`;
   return new Set(rows.map((r) => r.staffId + "|" + r.date));
+}
+
+// ---------- Traders and weekly bills ----------
+export type Trader = {
+  id: string;
+  name: string;
+  mobile: string;
+  whatsapp: string | null;
+  weeklyBill: boolean;
+  active: boolean;
+  shops: number;
+  due: string;
+};
+export async function listTraders(
+  opts: { id?: string } = {},
+  c: Client = db,
+): Promise<Trader[]> {
+  const rows = await c.$queryRaw<(Omit<Trader, "due"> & { due: Prisma.Decimal })[]>`
+    SELECT t.id,t.name,t.mobile,t.whatsapp,t."weeklyBill",t.active,
+      (SELECT count(*)::int FROM "Customer" c WHERE c."traderId"=t.id) AS shops,
+      COALESCE((SELECT sum(c."openingDue") FROM "Customer" c WHERE c."traderId"=t.id),0)
+        + COALESCE((SELECT sum(r.amount-r.cash-r.upi) FROM "DeliveryReceipt" r JOIN "Customer" c ON c.id=r."customerId" WHERE c."traderId"=t.id AND r."cancelledAt" IS NULL),0)
+        - COALESCE((SELECT sum(p.cash+p.upi) FROM "DuePayment" p JOIN "Customer" c ON c.id=p."customerId" WHERE c."traderId"=t.id AND p."cancelledAt" IS NULL),0) AS due
+    FROM "Trader" t
+    WHERE (${opts.id ?? null}::text IS NULL OR t.id=${opts.id ?? null})
+    ORDER BY t.active DESC, t.name`;
+  return rows.map((r) => ({ ...r, due: D(r.due).toFixed(2) }));
+}
+
+/** Monday..Sunday of the week holding `day` (YYYY-MM-DD), moved by `shift` weeks. */
+export function weekOf(day: string, shift = 0) {
+  const d = new Date(day + "T00:00:00Z");
+  const back = (d.getUTCDay() + 6) % 7;
+  d.setUTCDate(d.getUTCDate() - back + shift * 7);
+  const from = d.toISOString().slice(0, 10);
+  d.setUTCDate(d.getUTCDate() + 6);
+  return { from, to: d.toISOString().slice(0, 10) };
+}
+
+export type PartyBill = {
+  from: string;
+  to: string;
+  previous: string;
+  lines: {
+    id: string;
+    number: string;
+    date: string;
+    shop: string;
+    birds: number | null;
+    kg: string;
+    rate: string;
+    amount: string;
+  }[];
+  payments: { date: string; label: string; amount: string }[];
+  charged: string;
+  received: string;
+  total: string;
+};
+/**
+ * One bill for one shop or all of a trader's shops over a date range:
+ * balance before the range, every receipt in it, every payment in it
+ * (on the receipt and later), and the balance at the end.
+ */
+export async function partyBill(
+  customerIds: string[],
+  from: string,
+  to: string,
+  c: Client = db,
+): Promise<PartyBill> {
+  const ids = customerIds.length ? customerIds : ["-"];
+  const [prev] = await c.$queryRaw<{ v: Prisma.Decimal }[]>`
+    SELECT COALESCE((SELECT sum("openingDue") FROM "Customer" WHERE id = ANY(${ids}::text[])),0)
+      + COALESCE((SELECT sum(amount-cash-upi) FROM "DeliveryReceipt" WHERE "customerId" = ANY(${ids}::text[]) AND "cancelledAt" IS NULL AND date < ${from}),0)
+      - COALESCE((SELECT sum(cash+upi) FROM "DuePayment" WHERE "customerId" = ANY(${ids}::text[]) AND "cancelledAt" IS NULL AND date < ${from}),0) AS v`;
+  const receipts = await c.$queryRaw<
+    {
+      id: string;
+      number: string;
+      date: string;
+      shop: string;
+      birds: number | null;
+      kg: Prisma.Decimal;
+      rate: Prisma.Decimal;
+      amount: Prisma.Decimal;
+      cash: Prisma.Decimal;
+      upi: Prisma.Decimal;
+    }[]
+  >`
+    SELECT r.id,r.number,r.date,c.name AS shop,r.birds,r.kg,r.rate,r.amount,r.cash,r.upi
+    FROM "DeliveryReceipt" r JOIN "Customer" c ON c.id=r."customerId"
+    WHERE r."customerId" = ANY(${ids}::text[]) AND r."cancelledAt" IS NULL
+      AND r.date BETWEEN ${from} AND ${to}
+    ORDER BY r.date, c.name, r.number`;
+  const later = await c.$queryRaw<
+    { date: string; cash: Prisma.Decimal; upi: Prisma.Decimal }[]
+  >`
+    SELECT date,cash,upi FROM "DuePayment"
+    WHERE "customerId" = ANY(${ids}::text[]) AND "cancelledAt" IS NULL
+      AND date BETWEEN ${from} AND ${to}`;
+  // Payments on the bill: one line per day and method.
+  const byDay = new Map<string, Prisma.Decimal>();
+  const add = (date: string, label: string, v: Prisma.Decimal) => {
+    if (!D(v).gt(0)) return;
+    const k = date + "|" + label;
+    byDay.set(k, (byDay.get(k) ?? D(0)).plus(v));
+  };
+  for (const r of receipts) {
+    add(r.date, "CASH", r.cash);
+    add(r.date, "UPI", r.upi);
+  }
+  for (const p of later) {
+    add(p.date, "CASH", p.cash);
+    add(p.date, "UPI", p.upi);
+  }
+  const payments = [...byDay.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => {
+      const [date, label] = k.split("|");
+      return { date, label, amount: v.toFixed(2) };
+    });
+  const charged = receipts.reduce((a, r) => a.plus(r.amount), D(0));
+  const received = payments.reduce((a, p) => a.plus(p.amount), D(0));
+  const previous = D(prev?.v);
+  return {
+    from,
+    to,
+    previous: previous.toFixed(2),
+    lines: receipts.map((r) => ({
+      id: r.id,
+      number: r.number,
+      date: r.date,
+      shop: r.shop,
+      birds: r.birds,
+      kg: D(r.kg).toFixed(3),
+      rate: D(r.rate).toFixed(2),
+      amount: D(r.amount).toFixed(2),
+    })),
+    payments,
+    charged: charged.toFixed(2),
+    received: received.toFixed(2),
+    total: previous.plus(charged).minus(received).toFixed(2),
+  };
+}
+
+/** Parties the owner bills weekly: traders, and shops not under a trader. */
+export async function weeklyParties(from: string, to: string, c: Client = db) {
+  const [traders, shops] = await Promise.all([
+    listTraders({}, c),
+    listShops({}, c),
+  ]);
+  const out: {
+    kind: "trader" | "shop";
+    id: string;
+    name: string;
+    shops: number;
+    week: string;
+    due: string;
+  }[] = [];
+  for (const t of traders.filter((t) => t.weeklyBill && t.active)) {
+    const ids = shops.filter((s) => s.traderId === t.id).map((s) => s.id);
+    const b = await partyBill(ids, from, to, c);
+    out.push({ kind: "trader", id: t.id, name: t.name, shops: ids.length, week: b.charged, due: b.total });
+  }
+  const weeklyTrader = new Set(traders.filter((t) => t.weeklyBill).map((t) => t.id));
+  for (const s of shops.filter(
+    (s) => s.weeklyBill && s.active && !(s.traderId && weeklyTrader.has(s.traderId)),
+  )) {
+    const b = await partyBill([s.id], from, to, c);
+    out.push({ kind: "shop", id: s.id, name: s.name, shops: 1, week: b.charged, due: b.total });
+  }
+  return out;
 }

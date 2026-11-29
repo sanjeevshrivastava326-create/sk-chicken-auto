@@ -165,6 +165,8 @@ model Customer {
   creditLimit      Decimal           @default(0) @db.Decimal(18, 2)
   paymentTermsDays Int               @default(0)
   openingDue       Decimal           @default(0) @db.Decimal(18, 2)
+  traderId         String?
+  weeklyBill       Boolean           @default(false)
   active           Boolean           @default(true)
   version          Int               @default(1)
   createdAt        DateTime          @default(now())
@@ -1405,4 +1407,13 @@ model BusinessExpense {
  cancelReason String @default("")
  createdAt DateTime @default(now())
  @@index([date])
+}
+model Trader {
+ id String @id
+ name String
+ mobile String
+ whatsapp String?
+ weeklyBill Boolean @default(false)
+ active Boolean @default(true)
+ createdAt DateTime @default(now())
 }

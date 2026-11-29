@@ -278,6 +278,14 @@ export function simpleNav(admin: boolean): {
             item("/shops", "Shops", "store", "customers rate dues", [
               "/collect",
             ]),
+            {
+              ...item("/traders", "Traders", "factory", "trader many shops one bill"),
+              permission: "bookAdmin",
+            },
+            {
+              ...item("/bills", "Weekly bills", "book", "week statement invoice"),
+              permission: "bookAdmin",
+            },
             item("/drivers", "Drivers", "truck", "cash advance handover"),
             {
               ...item(

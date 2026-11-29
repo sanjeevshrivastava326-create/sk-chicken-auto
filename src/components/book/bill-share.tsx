@@ -9,7 +9,13 @@ export type Bill = {
   phone: string;
   billDate: string;
   party: string;
+  /** Weekly or trader bill: the dates it covers. */
+  period?: { from: string; to: string };
+  /** Trader bills: add a SHOP column (also when there are no rows). */
+  shopColumn?: boolean;
   lines: {
+    /** Trader bills: which of his shops got this delivery. */
+    shop?: string;
     date: string;
     birds: number | null;
     kg: string;
@@ -34,7 +40,8 @@ const money = (v: string | number) =>
 
 /** Draws the bill like the owner's paper bill and returns a PNG. */
 async function drawBill(b: Bill): Promise<Blob> {
-  const W = 1000;
+  const withShop = !!b.shopColumn || b.lines.some((l) => l.shop);
+  const W = withShop ? 1240 : 1000;
   const pad = 30;
   const rowH = 54;
   const minRows = 5;
@@ -89,10 +96,23 @@ async function drawBill(b: Bill): Promise<Blob> {
   text("PARTY NAME", pad + 12, pad + 232);
   text(b.party.toUpperCase(), pad + 230, pad + 232);
   font(18);
-  text("Bill " + b.number, W - pad - 12, pad + 190, "right");
-  // Table
-  const cols = [pad, 250, 420, 590, 750, W - pad];
-  const heads = ["DATE", "NO. OF BIRDS", "KGS.", "RATE", "AMOUNT"];
+  if (b.period) {
+    text("FROM " + d(b.period.from), W - pad - 12, pad + 182, "right");
+    text("TO " + d(b.period.to), W - pad - 12, pad + 208, "right");
+  } else text("Bill " + b.number, W - pad - 12, pad + 190, "right");
+  // Table: DATE [SHOP] BIRDS KGS RATE AMOUNT. `cols` are the column edges.
+  const cols = withShop
+    ? [pad, 230, 530, 640, 800, 960, W - pad]
+    : [pad, 250, 420, 590, 750, W - pad];
+  const heads = withShop
+    ? ["DATE", "SHOP", "BIRDS", "KGS.", "RATE", "AMOUNT"]
+    : ["DATE", "NO. OF BIRDS", "KGS.", "RATE", "AMOUNT"];
+  const n = cols.length - 1;
+  const fit = (s: string, w: number) => {
+    let t = s;
+    while (t.length > 1 && g.measureText(t).width > w) t = t.slice(0, -1);
+    return t === s ? s : t.slice(0, -1) + "…";
+  };
   let y = pad + 262;
   line(pad, y, W - pad, y);
   font(22, true);
@@ -104,11 +124,19 @@ async function drawBill(b: Bill): Promise<Blob> {
   for (let i = 0; i < bodyRows; i++) {
     const l = b.lines[i];
     if (l) {
-      text(d(l.date), cols[1] - 10, y + 36, "right");
-      text(l.birds ? String(l.birds) : "", cols[2] - 10, y + 36, "right");
-      text(Number(l.kg).toFixed(2), cols[3] - 10, y + 36, "right");
-      text(money(l.rate), cols[4] - 10, y + 36, "right");
-      text(money(l.amount), cols[5] - 10, y + 36, "right");
+      const cells = [
+        d(l.date),
+        ...(withShop ? [l.shop ?? ""] : []),
+        l.birds ? String(l.birds) : "",
+        Number(l.kg).toFixed(2),
+        money(l.rate),
+        money(l.amount),
+      ];
+      cells.forEach((v, i) => {
+        if (withShop && i === 1)
+          text(fit(v.toUpperCase(), cols[2] - cols[1] - 20), cols[1] + 10, y + 36);
+        else text(v, cols[i + 1] - 10, y + 36, "right");
+      });
     }
     y += rowH;
   }
@@ -118,12 +146,12 @@ async function drawBill(b: Bill): Promise<Blob> {
   // Previous balance and payments
   const footRow = (label: string, date: string, amount: string) => {
     font(22, true);
-    text(label, (cols[1] + cols[4]) / 2, y + 36, "center");
+    text(label, (cols[1] + cols[n - 1]) / 2, y + 36, "center");
     font(24);
     if (date) text(d(date), cols[1] - 10, y + 36, "right");
-    text(amount, cols[5] - 10, y + 36, "right");
+    text(amount, cols[n] - 10, y + 36, "right");
     line(cols[1], y, cols[1], y + rowH);
-    line(cols[4], y, cols[4], y + rowH);
+    line(cols[n - 1], y, cols[n - 1], y + rowH);
     y += rowH;
     line(pad, y, W - pad, y);
   };
@@ -133,9 +161,9 @@ async function drawBill(b: Bill): Promise<Blob> {
   if (!b.payments.length) footRow("PAYMENT RCVD.: (-)", "", "");
   // Total
   font(28, true);
-  text("TOTAL BALANCE:", (pad + cols[4]) / 2, y + 44, "center");
-  text("₹ " + money(b.total), cols[5] - 10, y + 44, "right");
-  line(cols[4], y, cols[4], y + 64);
+  text("TOTAL BALANCE:", (pad + cols[n - 1]) / 2, y + 44, "center");
+  text("₹ " + money(b.total), cols[n] - 10, y + 44, "right");
+  line(cols[n - 1], y, cols[n - 1], y + 64);
   y += 64;
   line(pad, y, W - pad, y);
   if (b.upiId) {
@@ -153,8 +181,10 @@ export function BillShare({ bill }: { bill: Bill }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   // Just the bill: the owner wants the picture itself, no link.
-  const caption = `${bill.business} – Bill ${bill.number}`;
-  const fileName = `Bill-${bill.number}.png`;
+  const caption = bill.period
+    ? `${bill.business} – Bill ${d(bill.period.from)} to ${d(bill.period.to)}`
+    : `${bill.business} – Bill ${bill.number}`;
+  const fileName = `Bill-${bill.number.replace(/[^A-Za-z0-9-]+/g, "-")}.png`;
   const download = (blob: Blob) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

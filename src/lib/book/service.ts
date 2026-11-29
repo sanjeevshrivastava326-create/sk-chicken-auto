@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
@@ -62,6 +62,11 @@ async function setConsent(
     },
   });
 }
+const findTrader = async (tx: Tx, id: string) => {
+  const t = await tx.trader.findUnique({ where: { id } });
+  check(t, "Trader not found", 404);
+  return t;
+};
 const findDriver = async (tx: Tx, id: string) => {
   const u = await tx.user.findUnique({ where: { id } });
   check(u?.active, "Driver not found or inactive", 422);
@@ -153,10 +158,16 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
         "Only the owner can set old dues",
         403,
       );
+      if (c.traderId) {
+        ownerOnly();
+        await findTrader(tx, c.traderId);
+      }
       const id = randomUUID();
       const shop = await tx.customer.create({
         data: {
           id,
+          traderId: c.traderId ?? null,
+          weeklyBill: c.weeklyBill ?? false,
           code: await nextShopCode(tx),
           name: c.name,
           contact: c.name,
@@ -192,6 +203,14 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
           billingAddress: c.address,
           openingDue: c.openingDue,
           active: c.active,
+          ...(c.traderId !== undefined
+            ? {
+                traderId: c.traderId
+                  ? (await findTrader(tx, c.traderId)).id
+                  : null,
+              }
+            : {}),
+          ...(c.weeklyBill !== undefined ? { weeklyBill: c.weeklyBill } : {}),
           version: { increment: 1 },
         },
       });
@@ -203,6 +222,119 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
         c.whatsappConsent,
       );
       return { id: c.id };
+    }
+    case "createTrader": {
+      ownerOnly();
+      const id = randomUUID();
+      await tx.trader.create({
+        data: {
+          id,
+          name: c.name,
+          mobile: c.mobile,
+          whatsapp: c.whatsapp || null,
+          weeklyBill: c.weeklyBill,
+        },
+      });
+      return { id };
+    }
+    case "updateTrader": {
+      ownerOnly();
+      await findTrader(tx, c.id);
+      await tx.trader.update({
+        where: { id: c.id },
+        data: {
+          name: c.name,
+          mobile: c.mobile,
+          whatsapp: c.whatsapp || null,
+          weeklyBill: c.weeklyBill,
+          active: c.active,
+        },
+      });
+      return { id: c.id };
+    }
+    case "setShopTrader": {
+      ownerOnly();
+      check(
+        await tx.customer.findUnique({ where: { id: c.customerId } }),
+        "Shop not found",
+        404,
+      );
+      if (c.traderId) await findTrader(tx, c.traderId);
+      await tx.customer.update({
+        where: { id: c.customerId },
+        data: { traderId: c.traderId, version: { increment: 1 } },
+      });
+      return { id: c.customerId };
+    }
+    case "collectTrader": {
+      // One payment from a trader, shared across his shops: the shop that
+      // owes the most is paid first. Each share is a normal due payment.
+      ownerOnly();
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"book-trader:" + c.traderId}))`;
+      await findTrader(tx, c.traderId);
+      const shops = await tx.customer.findMany({
+        where: { traderId: c.traderId },
+        select: { id: true },
+        orderBy: { id: "asc" },
+      });
+      const shareId = (shopId: string) => {
+        const h = createHash("sha256")
+          .update(c.requestId + ":" + shopId)
+          .digest("hex");
+        return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+      };
+      const repeat = await tx.duePayment.findMany({
+        where: { requestId: { in: shops.map((x) => shareId(x.id)) } },
+        select: { id: true, number: true },
+      });
+      if (repeat.length)
+        return { id: repeat[0].id, numbers: repeat.map((r) => r.number), repeated: true };
+      const entry = await entryFor(tx, actor, admin, undefined, c.date);
+      for (const x of shops)
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"book-shop:" + x.id}))`;
+      const dues = await Promise.all(
+        shops.map(async (x) => ({ id: x.id, due: await shopDue(x.id, tx) })),
+      );
+      const owed = dues.reduce((a, x) => (x.due.gt(0) ? a.plus(x.due) : a), D(0));
+      let cash = D(c.cash);
+      let upi = D(c.upi);
+      const paid = cash.plus(upi);
+      check(paid.gt(0), "Enter the cash or UPI amount received", 422);
+      check(
+        paid.lte(owed),
+        `More than this trader owes (₹${owed.toFixed(2)})`,
+        422,
+      );
+      dues.sort((a, b) => b.due.cmp(a.due));
+      const numbers: string[] = [];
+      let first = "";
+      for (const x of dues) {
+        if (!x.due.gt(0) || cash.plus(upi).isZero()) continue;
+        const cashPart = Prisma.Decimal.min(cash, x.due);
+        const upiPart = Prisma.Decimal.min(upi, x.due.minus(cashPart));
+        cash = cash.minus(cashPart);
+        upi = upi.minus(upiPart);
+        const id = randomUUID();
+        const number = await nextNumber(tx, "P");
+        await tx.duePayment.create({
+          data: {
+            id,
+            number,
+            requestId: shareId(x.id),
+            customerId: x.id,
+            collectorId: entry.who,
+            enteredBy: actor.id,
+            date: entry.day,
+            cash: cashPart,
+            upi: upiPart,
+            upiRef: upiPart.gt(0) ? c.upiRef : "",
+            note: c.note || "Trader payment",
+          },
+        });
+        numbers.push(number);
+        first ||= id;
+      }
+      return { id: first, numbers, due: owed.minus(paid).toFixed(2) };
     }
     case "setRate": {
       ownerOnly();

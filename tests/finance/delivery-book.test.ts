@@ -11,6 +11,10 @@ import {
   listPurchases,
   listShops,
   listStaff,
+  listTraders,
+  partyBill,
+  weekOf,
+  weeklyParties,
   profitForMonth,
   salaryMonths,
   shopDue,
@@ -685,9 +689,10 @@ it("BK-18 downloads: receipts, attendance, salary and profit reports carry the r
   const receipts = await buildReport("receipts", viewer, range, today);
   expect(receipts.columns).toContain("Amount");
   expect(receipts.rows.length).toBeGreaterThan(0);
+  const person = "Report Person " + randomUUID().slice(0, 4);
   const s = await book(owner, {
     type: "addStaff",
-    name: "Report Person " + randomUUID().slice(0, 4),
+    name: person,
     role: "HELPER",
     mobile: "",
     monthlySalary: "9000",
@@ -701,11 +706,11 @@ it("BK-18 downloads: receipts, attendance, salary and profit reports carry the r
     absent: true,
   });
   const att = await buildReport("attendance", viewer, range, today);
-  const me = att.rows.find((r) => String(r[0]).startsWith("Report Person"))!;
+  const me = att.rows.find((r) => r[0] === person)!;
   expect(me[Number(today.slice(8))]).toBe("A");
   expect(me.at(-1)).toBe(1); // absent days
   const sal = await buildReport("salary", viewer, range, today);
-  const line = sal.rows.find((r) => String(r[0]).startsWith("Report Person"))!;
+  const line = sal.rows.find((r) => r[0] === person)!;
   expect(line[3]).toBe(1);
   expect(line[4]).toBe(300);
   expect(line[9]).toBe(8700);
@@ -742,4 +747,117 @@ it("BK-19 rates change by shop and day: the next receipt starts at this shop's l
   expect(row.amount).toBe("45245.20");
   await book(owner, { type: "setRate", customerId: sid, rate: "120" });
   expect(await rateOf()).toBe("120.00"); // the owner's newer rate wins
+});
+
+it("BK-20 a trader holds several shops; one payment is shared, the biggest due first, saved once", async () => {
+  const tag = randomUUID().slice(0, 4);
+  const { id: tid } = await book(owner, {
+    type: "createTrader",
+    name: "Trader " + tag,
+    mobile: "9876500021",
+    weeklyBill: true,
+  });
+  const shop = (name: string, openingDue: string) =>
+    book(owner, {
+      type: "createShop",
+      name: name + " " + tag,
+      mobile: "9876500022",
+      rate: "100",
+      openingDue,
+      traderId: tid,
+    });
+  const { id: a } = await shop("Trader Shop A", "1000");
+  const { id: b } = await shop("Trader Shop B", "300");
+  await book(owner, {
+    type: "createReceipt",
+    requestId: randomUUID(),
+    customerId: b,
+    kg: "10",
+    rate: "100",
+    cash: "0",
+    upi: "0",
+    paperSigned: true,
+  });
+  const due = async () => (await listTraders({ id: tid }))[0].due;
+  expect(await due()).toBe("2300.00");
+  expect((await listShops({ traderId: tid })).map((s) => s.id).sort()).toEqual(
+    [a, b].sort(),
+  );
+  const cmd = {
+    type: "collectTrader",
+    requestId: randomUUID(),
+    traderId: tid,
+    cash: "1500",
+    upi: "0",
+  };
+  const r = (await book(owner, cmd)) as unknown as { numbers: string[] };
+  expect(r.numbers).toHaveLength(2);
+  expect((await shopDue(b)).toFixed(2)).toBe("0.00"); // B owed most: paid first
+  expect((await shopDue(a)).toFixed(2)).toBe("800.00");
+  expect(await due()).toBe("800.00");
+  await book(owner, cmd); // same request again: saved once
+  expect(await due()).toBe("800.00");
+  await expect(
+    book(owner, { ...cmd, requestId: randomUUID(), cash: "900" }),
+  ).rejects.toMatchObject({ status: 422 });
+  await expect(
+    book(driver, { ...cmd, requestId: randomUUID(), cash: "10" }),
+  ).rejects.toMatchObject({ status: 403 });
+  // Taking a shop out of the trader moves its due out too.
+  await book(owner, { type: "setShopTrader", customerId: a, traderId: null });
+  expect(await due()).toBe("0.00");
+});
+
+it("BK-21 weekly bill: old balance, the week's receipts and payments, and the balance at the end", async () => {
+  const today = businessDate();
+  const last = weekOf(today, -1);
+  expect(weekOf("2026-11-29")).toEqual({ from: "2026-11-23", to: "2026-11-29" });
+  expect(weekOf("2026-11-23", -1)).toEqual({ from: "2026-11-16", to: "2026-11-22" });
+  const { id } = await book(owner, {
+    type: "createShop",
+    name: "Weekly Shop " + randomUUID().slice(0, 4),
+    mobile: "9876500031",
+    rate: "100",
+    openingDue: "200",
+    weeklyBill: true,
+  });
+  const receipt = (date: string, kg: string, cash: string) =>
+    book(owner, {
+      type: "createReceipt",
+      requestId: randomUUID(),
+      customerId: id,
+      kg,
+      rate: "100",
+      cash,
+      upi: "0",
+      birds: 4,
+      date,
+      paperSigned: true,
+    });
+  await receipt(last.from, "10", "300");
+  await receipt(today, "5", "0"); // this week: not on last week's bill
+  await book(owner, {
+    type: "collectDue",
+    requestId: randomUUID(),
+    customerId: id,
+    date: last.to,
+    cash: "400",
+    upi: "0",
+  });
+  const b = await partyBill([id], last.from, last.to);
+  expect(b.previous).toBe("200.00");
+  expect(b.lines).toHaveLength(1);
+  expect(b.lines[0]).toMatchObject({ kg: "10.000", amount: "1000.00", birds: 4 });
+  expect(b.charged).toBe("1000.00");
+  expect(b.received).toBe("700.00");
+  expect(b.total).toBe("500.00");
+  expect(b.payments.map((p) => p.amount).sort()).toEqual(["300.00", "400.00"]);
+  // Next week starts from where this bill ended.
+  const next = await partyBill([id], weekOf(today).from, weekOf(today).to);
+  expect(next.previous).toBe("500.00");
+  expect(next.total).toBe((await shopDue(id)).toFixed(2));
+  const listed = (await weeklyParties(last.from, last.to)).find(
+    (p) => p.id === id,
+  );
+  expect(listed).toMatchObject({ kind: "shop", week: "1000.00", due: "500.00" });
 });

@@ -89,6 +89,8 @@ export const bookCommand = z.discriminatedUnion("type", [
       rate: positiveMoney,
       openingDue: money.default("0"),
       whatsappConsent: z.boolean().default(false),
+      traderId: id.nullable().optional(),
+      weeklyBill: z.boolean().optional(),
     })
     .strict(),
   z
@@ -102,6 +104,48 @@ export const bookCommand = z.discriminatedUnion("type", [
       openingDue: money,
       active: z.boolean(),
       whatsappConsent: z.boolean(),
+      traderId: id.nullable().optional(),
+      weeklyBill: z.boolean().optional(),
+    })
+    .strict(),
+  // Traders: one buyer for several shops, billed and paid together.
+  z
+    .object({
+      type: z.literal("createTrader"),
+      name: z.string().trim().min(2).max(100),
+      mobile: phone,
+      whatsapp: phone.optional().or(z.literal("")),
+      weeklyBill: z.boolean().default(false),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("updateTrader"),
+      id,
+      name: z.string().trim().min(2).max(100),
+      mobile: phone,
+      whatsapp: phone.optional().or(z.literal("")),
+      weeklyBill: z.boolean(),
+      active: z.boolean(),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("setShopTrader"),
+      customerId: id,
+      traderId: id.nullable(),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("collectTrader"),
+      requestId,
+      traderId: id,
+      date: businessDay.optional(),
+      cash: money,
+      upi: money,
+      upiRef,
+      note,
     })
     .strict(),
   z

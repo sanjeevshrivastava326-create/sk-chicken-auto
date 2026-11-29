@@ -124,3 +124,20 @@ Only the owner uses the app. **Drivers → Add a driver** takes just a name; the
 ## No signature, no links (28 Nov 2026)
 
 At the owner's request: receipts no longer ask for a shop signature or "signed by" (migration `202611280003_signature_optional` drops the database rule; older receipts keep their signatures and still show them). WhatsApp messages carry no links: "Send bill on WhatsApp" sends only the bill picture (caption "SK Chicken – Bill R…"); the text message and due reminder have no links. Tests updated to the new rule: BK-U5, BK-03, BK-10 (receipt saves without a signature; broken signature images, overpayment, date and driver limits still refused) and BK-E1 (no signature step).
+
+## Traders and weekly bills
+
+- **Traders** (menu → Traders): a trader takes chicken for several shops.
+  Add the trader, then put his shops under him (or add new shops for him).
+  Each delivery is still a normal receipt for that shop.
+- **One bill for the trader**: trader page → *Make bill* → This week / Last
+  week / any dates → *Send bill on WhatsApp*. The picture lists every
+  receipt of all his shops (with the shop name), the old balance, payments
+  and the total balance.
+- **One payment from the trader**: trader page → *Receive payment*. The
+  money is shared across his shops, the shop that owes most first; each
+  share is a normal payment (P number) on that shop.
+- **Weekly bills** (menu → Weekly bills): every shop or trader with
+  "Pays weekly" ticked, with last week's (or this week's) bill ready to
+  send. Any shop can also get a bill for any dates from its own page
+  (*Weekly bill*).

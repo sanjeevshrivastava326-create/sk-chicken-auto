@@ -85,6 +85,24 @@ for (const [name, mobile, rate, openingDue] of shopData) {
   });
   shops.push({ id: r.id, rate });
 }
+// A trader who takes chicken for three of the shops and pays weekly, and one
+// shop that pays weekly on its own.
+const trader = await book(owner, {
+  type: "createTrader",
+  name: "Haji Traders",
+  mobile: "9846012320",
+  weeklyBill: true,
+});
+for (const i of [4, 7, 11])
+  await book(owner, {
+    type: "setShopTrader",
+    customerId: shops[i].id,
+    traderId: trader.id,
+  });
+await db.customer.update({
+  where: { id: shops[1].id },
+  data: { weeklyBill: true },
+});
 // Older customers already in the database get a rate too, so every shop works.
 for (const c of await db.customer.findMany({
   where: { active: true, id: { notIn: shops.map((s) => s.id) } },

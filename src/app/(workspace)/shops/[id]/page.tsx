@@ -1,8 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CirclePlus, HandCoins, Phone, CircleCheck } from "lucide-react";
+import { CirclePlus, HandCoins, Phone, CircleCheck, FileText } from "lucide-react";
 import { requireUser } from "@/lib/session";
-import { getSettings, isAdmin, shopStatement } from "@/lib/book/queries";
+import {
+  getSettings,
+  isAdmin,
+  listTraders,
+  shopStatement,
+} from "@/lib/book/queries";
 import { ShareWhatsApp } from "@/components/book/share-whatsapp";
 import { paymentMessage, reminderMessage, waNumber } from "@/lib/book/share";
 import { messagingEnabled } from "@/lib/integrations/whatsapp/config";
@@ -75,7 +80,14 @@ export default async function ShopPage({
                 ? " · WhatsApp receipts on"
                 : " · WhatsApp receipts off")}
             {!shop.active && " · inactive"}
+            {shop.weeklyBill && " · pays weekly"}
           </p>
+          {shop.traderId && (
+            <p className="muted">
+              Trader:{" "}
+              <Link href={`/traders/${shop.traderId}`}>{shop.trader}</Link>
+            </p>
+          )}
         </div>
         <div className="action-row">
           <a className="button" href={`tel:${shop.mobile}`}>
@@ -144,6 +156,12 @@ export default async function ShopPage({
           <HandCoins aria-hidden="true" />
           <span>Collect due</span>
         </Link>
+        {admin && (
+          <Link href={`/shops/${shop.id}/bill`} className="bk-action">
+            <FileText aria-hidden="true" />
+            <span>Weekly bill</span>
+          </Link>
+        )}
       </nav>
 
       <section className="bk-section" aria-labelledby="statement">
@@ -214,7 +232,12 @@ export default async function ShopPage({
                 openingDue: shop.openingDue,
                 active: shop.active,
                 whatsappConsent: shop.whatsappConsent,
+                traderId: shop.traderId ?? "",
+                weeklyBill: shop.weeklyBill,
               }}
+              traders={(await listTraders()).filter(
+                (t) => t.active || t.id === shop.traderId,
+              )}
             />
           </section>
         </>

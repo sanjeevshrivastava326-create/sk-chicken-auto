@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Plus, Search } from "lucide-react";
 import { requireUser } from "@/lib/session";
-import { isAdmin, listShops } from "@/lib/book/queries";
+import { isAdmin, listShops, listTraders } from "@/lib/book/queries";
 import { count, inr, when } from "@/lib/format";
 import { NewShop } from "@/components/book/new-shop";
 export const metadata = { title: "Shops" };
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function Shops({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; sort?: string; new?: string }>;
+  searchParams: Promise<{ q?: string; sort?: string; new?: string; trader?: string }>;
 }) {
   const user = await requireUser("book");
   const admin = isAdmin(user.role);
@@ -27,7 +27,13 @@ export default async function Shops({
           <Plus size={17} aria-hidden="true" /> Add shop
         </Link>
       </header>
-      {sp.new && <NewShop admin={admin} />}
+      {sp.new && (
+        <NewShop
+          admin={admin}
+          traders={admin ? (await listTraders()).filter((t) => t.active) : []}
+          traderId={sp.trader}
+        />
+      )}
       <div className="bk-filters">
         <form className="bk-search" action="/shops">
           <Search size={18} aria-hidden="true" />
@@ -73,6 +79,8 @@ export default async function Shops({
                   <strong>{s.name}</strong>
                   <small>
                     {s.mobile}
+                    {s.trader && ` · trader ${s.trader}`}
+                    {s.weeklyBill && " · weekly"}
                     {s.lastDelivery &&
                       ` · last delivery ${when(s.lastDelivery)}`}
                     {!s.active && " · inactive"}

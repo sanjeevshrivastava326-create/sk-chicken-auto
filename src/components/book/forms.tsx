@@ -586,15 +586,23 @@ export type ShopFormValue = {
   openingDue: string;
   active: boolean;
   whatsappConsent: boolean;
+  traderId?: string;
+  weeklyBill?: boolean;
 };
 export function ShopForm({
   initial,
   admin,
   onDone,
+  traders = [],
+  traderId,
 }: {
   initial?: ShopFormValue;
   admin: boolean;
   onDone?: (id: string) => void;
+  /** Owner only: traders this shop can belong to. */
+  traders?: { id: string; name: string }[];
+  /** New shop for this trader. */
+  traderId?: string;
 }) {
   const { send, busy, error } = useBook();
   const [v, setV] = useState<ShopFormValue>(
@@ -607,6 +615,8 @@ export function ShopForm({
       openingDue: "",
       active: true,
       whatsappConsent: true,
+      traderId: traderId ?? "",
+      weeklyBill: false,
     },
   );
   const set = (k: keyof ShopFormValue, val: string | boolean) =>
@@ -630,6 +640,9 @@ export function ShopForm({
                 openingDue: Number(v.openingDue || 0).toFixed(2),
                 active: v.active,
                 whatsappConsent: v.whatsappConsent,
+                ...(admin
+                  ? { traderId: v.traderId || null, weeklyBill: !!v.weeklyBill }
+                  : {}),
               }
             : {
                 type: "createShop",
@@ -640,6 +653,9 @@ export function ShopForm({
                 rate: Number(v.rate || 0).toFixed(2),
                 openingDue: Number(admin ? v.openingDue || 0 : 0).toFixed(2),
                 whatsappConsent: v.whatsappConsent,
+                ...(admin
+                  ? { traderId: v.traderId || null, weeklyBill: !!v.weeklyBill }
+                  : {}),
               },
           editing ? "Shop updated" : "Shop added",
         );
@@ -702,6 +718,22 @@ export function ShopForm({
             />
           </label>
         )}
+        {admin && traders.length > 0 && (
+          <label>
+            Trader (optional)
+            <select
+              value={v.traderId ?? ""}
+              onChange={(e) => set("traderId", e.target.value)}
+            >
+              <option value="">No trader – shop pays itself</option>
+              {traders.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="bk-span2">
           Address (optional)
           <input
@@ -719,6 +751,16 @@ export function ShopForm({
         />
         Shop agreed to get receipts on WhatsApp
       </label>
+      {admin && (
+        <label className="bk-check">
+          <input
+            type="checkbox"
+            checked={!!v.weeklyBill}
+            onChange={(e) => set("weeklyBill", e.target.checked)}
+          />
+          Pays weekly (show in Weekly bills)
+        </label>
+      )}
       {editing && (
         <label className="bk-check">
           <input
