@@ -6621,3 +6621,13 @@ input[type="radio"] {
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
 }
+@media (max-width: 380px) {
+  .bk-receipt-lines th,
+  .bk-receipt-lines td {
+    padding: 8px 3px;
+    font-size: 12.5px;
+  }
+  .bk-receipt-lines th {
+    letter-spacing: 0;
+  }
+}
