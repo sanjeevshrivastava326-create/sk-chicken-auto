@@ -78,7 +78,7 @@ export function SettingsForm({ initial }: { initial: Settings }) {
         {text("phone", "Phone numbers", {
           max: 40,
           inputMode: "tel",
-          placeholder: "8369701055, 8879537644",
+          placeholder: "e.g. 9876543210, 9123456780",
         })}
       </fieldset>
 

@@ -337,7 +337,7 @@ await book(owner, {
   tagline: "Wholesale and retail chicken supplier",
   address:
     "Shop No. 5A, Amar Singh Salunke Marg, Near Al Barkaat School, V.B Nagar, Kurla (W), Mumbai - 400070",
-  phone: "8369701055, 8879537644",
+  phone: "8369701055, 9594491821",
   upiId: "",
   upiName: "",
   bankName: "",
