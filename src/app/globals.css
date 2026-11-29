@@ -6105,11 +6105,6 @@ button,
     box-shadow var(--d-state) var(--ease-out),
     color var(--d-state) var(--ease-out);
 }
-button:not(.primary):not(.icon-button):not(.bk-link-button):not(.danger),
-.button:not(.primary) {
-  background: var(--surface);
-  border-color: var(--border-strong);
-}
 button.primary,
 .button.primary {
   box-shadow: 0 1px 0 rgb(255 255 255 / 0.2) inset, var(--e-accent);
@@ -6556,4 +6551,9 @@ input[type="radio"] {
   font-family: var(--display);
   font-stretch: 88%;
   font-size: var(--t-lg);
+}
+.bell .menu-trigger,
+.profile .menu-trigger {
+  width: var(--tap);
+  min-width: var(--tap);
 }
