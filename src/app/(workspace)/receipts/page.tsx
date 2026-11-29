@@ -77,7 +77,6 @@ export default async function Receipts({
           {[
             ["", "All"],
             ["due", "With due"],
-            ["unconfirmed", "Not confirmed"],
           ].map(([k, label]) => (
             <Link
               key={k}

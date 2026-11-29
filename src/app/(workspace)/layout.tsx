@@ -87,13 +87,6 @@ export default async function Workspace({
                   href: "/drivers",
                   tone: "warn",
                 },
-                {
-                  label: "Receipts not confirmed by shop",
-                  hint: "Older than a day",
-                  count: b.unconfirmed,
-                  href: "/receipts?status=unconfirmed",
-                  tone: "warn",
-                },
               ]
             : []
         }

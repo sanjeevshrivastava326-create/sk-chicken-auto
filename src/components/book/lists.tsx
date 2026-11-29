@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CircleCheck, Clock, Ban, Paperclip } from "lucide-react";
+import { Ban, Paperclip } from "lucide-react";
 import { inr, quantity, when } from "@/lib/format";
 import { PAYMENT_LABEL, paymentMode } from "@/lib/book/math";
 import type {
@@ -32,17 +32,9 @@ export function ReceiptStatus({ r }: { r: Receipt }) {
         <Ban size={13} aria-hidden="true" /> Cancelled
       </span>
     );
-  if (r.confirmedAt)
-    return (
-      <span className="bk-badge ok">
-        <CircleCheck size={13} aria-hidden="true" /> Shop confirmed
-      </span>
-    );
-  return (
-    <span className="bk-badge wait">
-      <Clock size={13} aria-hidden="true" /> Waiting for shop
-    </span>
-  );
+  // Shops no longer confirm receipts (the owner sends the bill picture on
+  // WhatsApp), so only a cancelled receipt needs a badge.
+  return null;
 }
 
 export function ReceiptList({

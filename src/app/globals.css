@@ -5962,3 +5962,124 @@ a.bk-row:active {
     display: none !important;
   }
 }
+
+/* ---------- Ledger sheets: lists read as one page of a day book ---------- */
+.bk-rows {
+  gap: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  overflow: hidden;
+}
+:root:not([data-theme="dark"]) .bk-rows {
+  box-shadow:
+    0 1px 2px rgb(20 33 27 / 0.04),
+    0 12px 30px -20px rgb(20 33 27 / 0.3);
+}
+.bk-rows > li + li {
+  border-top: 1px solid var(--border);
+}
+.bk-rows .bk-row,
+:root:not([data-theme="dark"]) .bk-rows .bk-row {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: 14px 16px;
+}
+.bk-rows .bk-row.link:hover {
+  background: var(--surface-2);
+}
+.bk-rows a.bk-row:active {
+  transform: none;
+  background: var(--surface-3);
+}
+.bk-row-main strong {
+  font-size: 15.5px;
+  font-weight: 650;
+}
+.bk-row-side {
+  gap: 4px;
+}
+.bk-row-side .bk-amount {
+  font-size: 18px;
+}
+/* Payment tags: a coloured dot says how the shop paid. */
+.bk-pay.cash,
+.bk-pay.upi,
+.bk-pay.split,
+.bk-pay.later,
+.bk-pay.part {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--surface-2);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.bk-pay.cash::before,
+.bk-pay.upi::before,
+.bk-pay.split::before,
+.bk-pay.later::before,
+.bk-pay.part::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.bk-pay.cash { color: var(--ok); background: var(--ok-soft); }
+.bk-pay.upi { color: var(--info); background: var(--info-soft); }
+.bk-pay.split { color: var(--accent-text); background: var(--accent-soft); }
+.bk-pay.later,
+.bk-pay.part { color: var(--danger); background: var(--danger-soft); }
+
+/* Shop picker: one sheet, big rows, due in comb red */
+.bk-pick {
+  gap: 0;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  overflow: hidden auto;
+  background: var(--surface);
+}
+.bk-pick > li + li {
+  border-top: 1px solid var(--border);
+}
+.bk-pick button {
+  min-height: 62px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 10px 14px;
+}
+.bk-pick button:hover {
+  background: var(--surface-2);
+}
+.bk-pick button:active:not(:disabled) {
+  transform: none;
+  background: var(--accent-soft);
+}
+.bk-pick button svg {
+  width: 34px;
+  height: 34px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.bk-due {
+  color: var(--danger);
+}
+
+/* Segmented filters: an emerald thumb for the chosen option */
+.segmented [aria-current="true"],
+.segmented [aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--accent-text);
+  font-weight: 650;
+  box-shadow: 0 1px 2px rgb(20 33 27 / 0.08), 0 0 0 1px var(--border);
+}

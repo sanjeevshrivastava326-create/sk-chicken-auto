@@ -14,7 +14,7 @@ import { ReceiptBrand, ReceiptFooter } from "@/components/book/receipt-brand";
 import { PAYMENT_LABEL, paymentMode } from "@/lib/book/math";
 import { inr, quantity, when } from "@/lib/format";
 import { ReceiptStatus } from "@/components/book/lists";
-import { CancelControl, ConfirmByShop } from "@/components/book/forms";
+import { CancelControl } from "@/components/book/forms";
 import { ShareWhatsApp } from "@/components/book/share-whatsapp";
 import { receiptMessage, waNumber } from "@/lib/book/share";
 import { messagingEnabled } from "@/lib/integrations/whatsapp/config";
@@ -262,9 +262,6 @@ export default async function ReceiptPage({
         <Link href="/today" className="button">
           Back to today
         </Link>
-        {isAdmin(user.role) && !r.cancelledAt && !r.confirmedAt && (
-          <ConfirmByShop id={r.id} />
-        )}
         {isAdmin(user.role) && !r.cancelledAt && (
           <CancelControl type="cancelReceipt" id={r.id} what="receipt" />
         )}
