@@ -1,5 +1,4 @@
 import { LoginForm } from "@/components/login-form";
-import { AnimatedMark } from "@/ui/animated-mark";
 import { Tilt } from "@/ui/tilt";
 export const metadata = { title: "Sign in" };
 export default function Login() {
@@ -7,7 +6,15 @@ export default function Login() {
     <main className="skl">
       <section className="skl-brand" aria-label="SK Chicken">
         <Tilt className="skl-tilt" max={10}>
-          <AnimatedMark size={132} />
+          <span className="skl-logo">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/sk-chicken-logo.jpg"
+              alt="SK Chicken, premium, established 2015"
+              width={512}
+              height={382}
+            />
+          </span>
         </Tilt>
         <p className="skl-name">SK Chicken</p>
         <p className="skl-line">Wholesale &amp; retail chicken supplier</p>

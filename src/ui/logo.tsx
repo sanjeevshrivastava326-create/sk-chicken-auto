@@ -1,5 +1,8 @@
-// The only place that decides how the SK Chicken logo appears: the emerald
-// hen mark (public/brand/sk-mark.svg) and the wordmark beside it.
+import Image from "next/image";
+
+// The only place that decides how the SK Chicken logo appears. The supplied
+// badge has a cream background and no dark, white or mark-only variant yet, so
+// both themes show it unaltered on its own cream tile (docs/brand-tokens.md).
 export function Logo({
   size = 36,
   label = true,
@@ -9,13 +12,18 @@ export function Logo({
 }) {
   return (
     <span className="logo">
-      <span className="logo-mark" style={{ width: size, height: size }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/sk-mark.svg" alt="SK Chicken" width={size} height={size} />
+      <span className="logo-tile" style={{ width: size, height: size }}>
+        <Image
+          src="/brand/icons/icon-192.png"
+          alt="SK Chicken"
+          width={size}
+          height={size}
+          priority
+        />
       </span>
       {label && (
         <span className="logo-text">
-          SK Chicken<small>Wholesale &amp; retail</small>
+          SK Chicken<small>Business desk</small>
         </span>
       )}
     </span>

@@ -45,17 +45,16 @@ const money = (v: string | number) =>
   }).format(Number(v) || 0);
 
 const C = {
-  emerald: "#0e5a43",
-  forest: "#0a2e24",
-  yolk: "#f4b126",
-  ochre: "#855400",
-  ink: "#14211b",
-  shell: "#f5f6f1",
-  zebra: "#f3f6f1",
-  rule: "#d6ded2",
-  grey: "#5b6a61",
+  red: "#b4482f",
+  redDeep: "#9c3a24",
+  ochre: "#8a5a1f",
+  ink: "#303024",
+  cream: "#fcfcf0",
+  zebra: "#faf6ec",
+  rule: "#ddd6c5",
+  grey: "#6b675c",
 };
-const LOGO = "/brand/sk-mark-512.png";
+const LOGO = "/brand/sk-chicken-logo.jpg";
 let logoP: Promise<HTMLImageElement | null> | null = null;
 const loadLogo = () =>
   (logoP ??= new Promise((resolve) => {
@@ -146,21 +145,24 @@ async function drawBill(b: Bill): Promise<Blob> {
   g.save();
   g.clip();
   // Header on the logo's cream, logo on the left, name block centred.
-  g.fillStyle = C.shell;
+  g.fillStyle = C.cream;
   g.fillRect(pad, pad, inner, headH);
   let y = pad;
-  const logoH = 170;
+  const logoH = 176;
   const logoW = logo ? (logo.width / logo.height) * logoH : 0;
   if (logo) {
     // multiply drops the photo's own off-white background into the header
-    g.drawImage(logo, pad + 22, y + (headH - logoH) / 2, logoW, logoH);
+    g.save();
+    g.globalCompositeOperation = "multiply";
+    g.drawImage(logo, pad + 18, y + (headH - logoH) / 2, logoW, logoH);
+    g.restore();
   }
   const mid = (pad + 18 + logoW + W - pad) / 2;
   font(60, 900);
   text(fit(b.business.toUpperCase(), W - pad - logoW - 80), mid, y + 92, "center");
   if (b.tagline) {
     font(20, 700);
-    text(b.tagline.toUpperCase(), mid, y + 128, "center", C.emerald);
+    text(b.tagline.toUpperCase(), mid, y + 128, "center", C.red);
   }
   if (b.phone) {
     font(21, 700);
@@ -170,10 +172,8 @@ async function drawBill(b: Bill): Promise<Blob> {
   y += headH;
   // Address band in brand red
   if (addr.length) {
-    g.fillStyle = C.forest;
+    g.fillStyle = C.red;
     g.fillRect(pad, y, inner, bandH);
-    g.fillStyle = C.yolk;
-    g.fillRect(pad, y + bandH - 5, inner, 5);
     font(21, 700);
     addr.forEach((l, i) => text(l, W / 2, y + 36 + i * 28, "center", "#ffffff"));
     y += bandH;
@@ -187,9 +187,9 @@ async function drawBill(b: Bill): Promise<Blob> {
   font(16, 900);
   const tw = g.measureText(title).width + 36;
   round(W - pad - 24 - tw, y + 22, tw, 34, 17);
-  g.fillStyle = C.emerald;
+  g.fillStyle = C.ink;
   g.fill();
-  text(title, W - pad - 24 - tw / 2, y + 45, "center", "#ffffff");
+  text(title, W - pad - 24 - tw / 2, y + 45, "center", C.cream);
   font(19, 400);
   if (b.period) {
     text(`${d(b.period.from)}  to  ${d(b.period.to)}`, W - pad - 24, y + 88, "right");
@@ -209,11 +209,11 @@ async function drawBill(b: Bill): Promise<Blob> {
     : ["DATE", "NO. OF BIRDS", "KGS.", "RATE", "AMOUNT"];
   const n = cols.length - 1;
   const tableTop = y;
-  g.fillStyle = C.forest;
+  g.fillStyle = C.ink;
   g.fillRect(pad, y, inner, rowH);
   font(17, 700);
   heads.forEach((h, i) =>
-    text(h, i === 0 || (withShop && i === 1) ? cols[i] + 18 : cols[i + 1] - 14, y + 32, i === 0 || (withShop && i === 1) ? "left" : "right", C.shell),
+    text(h, i === 0 || (withShop && i === 1) ? cols[i] + 18 : cols[i + 1] - 14, y + 32, i === 0 || (withShop && i === 1) ? "left" : "right", C.cream),
   );
   y += rowH;
   const bodyTop = y;
@@ -229,7 +229,7 @@ async function drawBill(b: Bill): Promise<Blob> {
     const wmW = Math.min(inner * 0.62, 620, (logo.width / logo.height) * room);
     const wmH = (logo.height / logo.width) * wmW;
     g.save();
-    g.globalAlpha = 0.07;
+    g.globalAlpha = 0.1;
     g.globalCompositeOperation = "multiply";
     g.drawImage(logo, (W - wmW) / 2, bodyTop + (bodyRows * rowH - wmH) / 2, wmW, wmH);
     g.restore();
@@ -278,12 +278,12 @@ async function drawBill(b: Bill): Promise<Blob> {
     footRow(`PAYMENT RECEIVED (${p.label.toUpperCase()})  −`, p.date, money(p.amount));
   if (!b.payments.length) footRow("PAYMENT RECEIVED  −", "", "—");
   // Total in brand red
-  g.fillStyle = C.emerald;
+  g.fillStyle = C.red;
   g.fillRect(pad, y, inner, 70);
   font(26, 900);
   text("TOTAL BALANCE", pad + 24, y + 45, "left", "#ffffff");
   font(32, 900);
-  text("₹ " + money(b.total), W - pad - 18, y + 47, "right", C.yolk);
+  text("₹ " + money(b.total), W - pad - 18, y + 47, "right", "#ffffff");
   y += 70;
   rule(pad, tableTop, W - pad, tableTop, C.ink, 2);
   // UPI
@@ -307,7 +307,7 @@ async function drawBill(b: Bill): Promise<Blob> {
   font(17);
   text("Thank you for your business", pad + 24, H - pad - 30, "left", C.grey);
   font(22, 900);
-  text("For " + b.business.toUpperCase(), W - pad - 24, H - pad - 30, "right", C.emerald);
+  text("For " + b.business.toUpperCase(), W - pad - 24, H - pad - 30, "right", C.red);
   g.restore();
   // Border on top
   round(pad, pad, inner, H - 2 * pad, 22);

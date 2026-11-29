@@ -1,7 +1,7 @@
 // SK Chicken service worker: makes the app installable and shows a friendly
 // offline page. Business data (pages and /api) is never cached, so nobody sees
 // stale balances.
-const CACHE = "skc-shell-v1";
+const CACHE = "skc-shell-v2";
 const SHELL = ["/offline.html", "/brand/icons/icon-192.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)));

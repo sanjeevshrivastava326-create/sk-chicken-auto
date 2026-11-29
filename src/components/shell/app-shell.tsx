@@ -271,7 +271,7 @@ export function AppShell({
           </button>
           <Link href="/" className="topbar-mark" aria-label="SK Chicken home">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/sk-mark.svg" alt="" width={30} height={30} />
+            <img src="/brand/icons/icon-192.png" alt="" width={30} height={30} />
           </Link>
           <nav aria-label="Breadcrumb" className="breadcrumb">
             {current && current.group !== current.item.label && (

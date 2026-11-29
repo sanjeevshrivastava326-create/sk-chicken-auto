@@ -126,8 +126,10 @@ export default async function Today() {
             {greeting()}, {first}
             <span>{when(today)}</span>
           </p>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="skc-hero-mark" src="/brand/sk-mark.svg" alt="" width={44} height={44} />
+          <span className="skc-hero-badge">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/sk-chicken-logo.jpg" alt="" width={512} height={382} />
+          </span>
         </div>
         <h1 className="sr-only">Today</h1>
         <p className="skc-hero-label">Sales today</p>

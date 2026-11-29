@@ -49,7 +49,7 @@ export function PullRefresh() {
       aria-label={busy ? "Refreshing" : "Pull to refresh"}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/sk-mark.svg" alt="" width={30} height={30} style={{ transform: `rotate(${shown * 3}deg)` }} />
+      <img src="/brand/icons/icon-192.png" alt="" width={30} height={30} style={{ transform: `rotate(${shown * 3}deg)` }} />
     </div>
   );
 }

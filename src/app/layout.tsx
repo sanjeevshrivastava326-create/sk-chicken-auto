@@ -39,7 +39,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   // Content goes under the notch / home bar; the shell pads with safe areas.
   viewportFit: "cover",
-  themeColor: "#f2f4ef",
+  themeColor: "#f7f6f2",
 };
 // Applies saved theme (light by default) and sidebar preferences before first paint (no flash or layout shift).
 // Registers the offline/installable service worker (production builds only).
