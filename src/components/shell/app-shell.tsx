@@ -269,6 +269,10 @@ export function AppShell({
           >
             <MenuIcon size={18} />
           </button>
+          <Link href="/" className="topbar-mark" aria-label="SK Chicken home">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/sk-mark.svg" alt="" width={30} height={30} />
+          </Link>
           <nav aria-label="Breadcrumb" className="breadcrumb">
             {current && current.group !== current.item.label && (
               <>
@@ -413,6 +417,13 @@ export function AppShell({
                   current?.item.href === t.href ? "page" : undefined
                 }
               >
+                {current?.item.href === t.href && (
+                  <motion.span
+                    layoutId="tab-pill"
+                    className="tab-pill"
+                    transition={{ type: "spring", stiffness: 520, damping: 38 }}
+                  />
+                )}
                 <Icon size={19} aria-hidden="true" />
                 <span>{t.label.split(" ")[0]}</span>
               </Link>

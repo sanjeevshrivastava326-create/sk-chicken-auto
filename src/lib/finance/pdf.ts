@@ -49,9 +49,9 @@ function brandLogo() {
   if (logo === undefined)
     try {
       logo =
-        "data:image/jpeg;base64," +
+        "data:image/png;base64," +
         readFileSync(
-          join(process.cwd(), "public/brand/sk-chicken-logo.jpg"),
+          join(process.cwd(), "public/brand/sk-mark-512.png"),
         ).toString("base64");
     } catch {
       logo = null;

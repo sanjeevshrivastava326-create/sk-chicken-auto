@@ -1,15 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
-import { Archivo } from "next/font/google";
+import { Anek_Latin } from "next/font/google";
 import { UiProviders } from "@/ui/providers";
 import "./globals.css";
-// Headings and money: a heavy, slightly narrow face that echoes the
-// CHICKEN wordmark in the logo.
-const display = Archivo({
+// Headings and every rupee figure: Anek (Ek Type, an Indian foundry),
+// heavy and narrow, like the figures in a ledger.
+const display = Anek_Latin({
   subsets: ["latin"],
   axes: ["wdth"],
-  variable: "--font-display",
+  variable: "--font-anek",
   display: "swap",
 });
 export const metadata: Metadata = {
@@ -38,7 +38,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   // Content goes under the notch / home bar; the shell pads with safe areas.
   viewportFit: "cover",
-  themeColor: "#f7f6f2",
+  themeColor: "#f2f4ef",
 };
 // Applies saved theme (light by default) and sidebar preferences before first paint (no flash or layout shift).
 // Registers the offline/installable service worker (production builds only).

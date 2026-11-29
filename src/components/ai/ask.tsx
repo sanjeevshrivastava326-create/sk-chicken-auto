@@ -32,59 +32,110 @@ const stamp = (iso: string) =>
   }).format(new Date(iso));
 
 const examples = [
-  "How much did we sell today?",
-  "Who owes us money for more than 30 days?",
-  "Is mahine ka gross profit kitna hai?",
-  "आज कितना पैसा कलेक्ट हुआ?",
+  "Aaj ka profit kitna hua?",
+  "Kaunsi shop sabse zyada udhaar mein hai?",
+  "Garmi mein broiler ki mortality kaise kam karein?",
+  "Shop owner ke liye payment reminder ka message likho",
 ];
 
-// Shows the model's light Markdown (**bold** and "* " / "- " bullets) as
-// formatting. Plain React text only: no HTML from the model is ever rendered.
+// Shows the model's Markdown (headings, **bold**, `code`, bullet and
+// numbered lists, tables) as formatting. Plain React text only: no HTML from
+// the model is ever rendered.
 function Inline({ text }: { text: string }) {
   return (
     <>
-      {text
-        .split(/(\*\*[^*]+\*\*)/g)
-        .map((part, i) =>
-          part.startsWith("**") && part.endsWith("**") && part.length > 4 ? (
-            <strong key={i}>{part.slice(2, -2)}</strong>
-          ) : (
-            part
-          ),
-        )}
+      {text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, i) =>
+        part.startsWith("**") && part.endsWith("**") && part.length > 4 ? (
+          <strong key={i}>{part.slice(2, -2)}</strong>
+        ) : part.startsWith("`") && part.endsWith("`") && part.length > 2 ? (
+          <code key={i}>{part.slice(1, -1)}</code>
+        ) : (
+          part
+        ),
+      )}
     </>
   );
 }
 function Answer({ text }: { text: string }) {
   const out: React.ReactNode[] = [];
-  let list: string[] = [];
-  const flush = () => {
-    if (list.length)
-      out.push(
-        <ul key={out.length}>
-          {list.map((l, i) => (
-            <li key={i}>
-              <Inline text={l} />
-            </li>
-          ))}
-        </ul>,
-      );
-    list = [];
+  let list: { ordered: boolean; items: string[] } | null = null;
+  let table: string[][] = [];
+  const flushList = () => {
+    if (!list) return;
+    const Tag = list.ordered ? "ol" : "ul";
+    out.push(
+      <Tag key={out.length}>
+        {list.items.map((l, i) => (
+          <li key={i}>
+            <Inline text={l} />
+          </li>
+        ))}
+      </Tag>,
+    );
+    list = null;
+  };
+  const flushTable = () => {
+    if (!table.length) return;
+    const [head, ...rows] = table;
+    out.push(
+      <div className="ask-table" key={out.length}>
+        <table>
+          <thead>
+            <tr>
+              {head.map((h, i) => (
+                <th key={i}>
+                  <Inline text={h} />
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={i}>
+                {r.map((c, k) => (
+                  <td key={k}>
+                    <Inline text={c} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>,
+    );
+    table = [];
   };
   for (const line of text.split("\n")) {
-    const bullet = line.match(/^\s*[*-]\s+(.*)$/);
-    if (bullet) list.push(bullet[1] ?? "");
-    else {
-      flush();
-      if (line.trim())
-        out.push(
-          <p key={out.length}>
-            <Inline text={line} />
-          </p>,
-        );
+    const cells = line.trim().startsWith("|")
+      ? line.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim())
+      : null;
+    if (cells) {
+      flushList();
+      if (!cells.every((c) => /^:?-{2,}:?$/.test(c))) table.push(cells);
+      continue;
     }
+    flushTable();
+    const bullet = line.match(/^\s*[*-]\s+(.*)$/);
+    const num = line.match(/^\s*\d+[.)]\s+(.*)$/);
+    if (bullet || num) {
+      const ordered = !!num;
+      if (list && list.ordered !== ordered) flushList();
+      list ??= { ordered, items: [] };
+      list.items.push((bullet ?? num)![1] ?? "");
+      continue;
+    }
+    flushList();
+    const head = line.match(/^\s*#{1,4}\s+(.*)$/);
+    if (head) out.push(<h3 key={out.length}><Inline text={head[1]} /></h3>);
+    else if (line.trim())
+      out.push(
+        <p key={out.length}>
+          <Inline text={line} />
+        </p>,
+      );
   }
-  flush();
+  flushList();
+  flushTable();
   return <>{out}</>;
 }
 
@@ -226,9 +277,11 @@ export function AskAi({
       <div className="ask-thread" aria-live="polite">
         {messages.length === 0 && (
           <div className="ask-empty">
+            <p className="ask-hi">How can I help today?</p>
             <p className="muted">
-              Ask about sales, collections, dues, stock or profit. Answers come
-              only from your reports and show which report and dates were used.
+              Ask about your sales, dues, profit and staff, or anything else:
+              chicken farming, prices, health, business ideas, letters,
+              calculations. Speak or type in Hindi, English or Hinglish.
             </p>
             <div className="ask-examples">
               {examples.map((e) => (
@@ -264,9 +317,12 @@ export function AskAi({
           </div>
         ))}
         {busy && (
-          <p role="status" className="muted">
-            Reading your reports…
-          </p>
+          <div role="status" className="ask-msg ask-model ask-typing">
+            <span className="sr-only">Thinking…</span>
+            <i aria-hidden="true" />
+            <i aria-hidden="true" />
+            <i aria-hidden="true" />
+          </div>
         )}
         <div ref={end} />
       </div>
@@ -294,18 +350,19 @@ export function AskAi({
             }
           }}
         />
-        <button
-          className="primary"
-          disabled={busy || question.trim().length < 2}
-        >
-          Ask
-        </button>
+        <div className="ask-compose">
+          <VoiceInput base={question} onText={setQuestion} disabled={busy} />
+          <button
+            className="primary ask-send"
+            disabled={busy || question.trim().length < 2}
+          >
+            Ask
+          </button>
+        </div>
       </form>
-      <VoiceInput base={question} onText={setQuestion} disabled={busy} />
       <p className="muted ask-note">
-        Read-only. Ask AI cannot create or change orders, bills or payments.
-        Check important figures on the report screen. Chats are private to you
-        and deleted after 90 days.
+        Ask AI reads your book but cannot change it. Check important figures
+        on their screen. Chats are private to you and deleted after 90 days.
       </p>
     </section>
   );

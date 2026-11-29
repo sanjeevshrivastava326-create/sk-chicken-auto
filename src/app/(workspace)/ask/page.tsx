@@ -23,9 +23,8 @@ export default async function Page({
   return (
     <>
       <PageHeader
-        eyebrow="Owner"
         title="Ask AI"
-        description="Plain-language answers from your own reports, with the report and dates shown."
+        description="Your business figures, and answers to anything else. Type or speak."
       />
       <AskAi
         key={openId ?? "new"}

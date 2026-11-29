@@ -10,8 +10,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/today",
     scope: "/",
     display: "standalone",
-    background_color: "#f7f6f2",
-    theme_color: "#f7f6f2",
+    background_color: "#0a2e24",
+    theme_color: "#f2f4ef",
     icons: [
       {
         src: "/brand/icons/icon-192.png",
@@ -24,6 +24,12 @@ export default function manifest(): MetadataRoute.Manifest {
         sizes: "512x512",
         type: "image/png",
         purpose: "any",
+      },
+      {
+        src: "/brand/icons/maskable-512.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
       },
     ],
     shortcuts: [

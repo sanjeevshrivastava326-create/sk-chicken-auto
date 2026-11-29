@@ -19,6 +19,7 @@ import { inr, quantity, greeting, when, count } from "@/lib/format";
 import { ReceiptList } from "@/components/book/lists";
 import { ConfirmHandover } from "@/components/book/forms";
 import { InstallApp } from "@/components/shell/install-app";
+import { Odometer } from "@/ui/odometer";
 export const metadata = { title: "Today" };
 export const dynamic = "force-dynamic";
 
@@ -116,20 +117,27 @@ export default async function Today() {
   return (
     <div className="bk-page skc-enter">
       <section className="skc-hero" aria-label="Today">
-        <span className="skc-hero-badge">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/sk-chicken-logo.jpg" alt="" width={512} height={382} />
-        </span>
-        <div className="skc-hero-text">
+        <div className="skc-hero-top">
           <p className="skc-hero-hello">
-            {greeting()}, {first} · {when(today)}
+            {greeting()}, {first}
+            <span>{when(today)}</span>
           </p>
-          <h1 className="sr-only">Today</h1>
-          <p className="skc-hero-label">Sales today</p>
-          <p className="skc-hero-value">{inr(t.sales)}</p>
-          <p className="skc-hero-foot">
-            {quantity(t.kg)} kg delivered · {count(t.receipts, "receipt")}
-          </p>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="skc-hero-mark" src="/brand/sk-mark.svg" alt="" width={44} height={44} />
+        </div>
+        <h1 className="sr-only">Today</h1>
+        <p className="skc-hero-label">Sales today</p>
+        <Odometer className="skc-hero-value" value={inr(t.sales)} />
+        <div className="skc-hero-meta">
+          <span>
+            <strong>{quantity(t.kg)} kg</strong> delivered
+          </span>
+          <span>
+            <strong>{t.receipts}</strong> {t.receipts === 1 ? "receipt" : "receipts"}
+          </span>
+          <span>
+            <strong>{inr(t.cash)}</strong> cash
+          </span>
         </div>
       </section>
       <InstallApp />
