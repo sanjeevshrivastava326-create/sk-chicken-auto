@@ -553,8 +553,8 @@ export const DEFAULT_SETTINGS: Settings = {
   accountName: "",
   accountNumber: "",
   ifsc: "",
-  showBank: true,
-  showUpiQr: true,
+  showBank: false,
+  showUpiQr: false,
   footer: "",
   theme: "red",
 };

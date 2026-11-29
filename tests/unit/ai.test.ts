@@ -55,7 +55,7 @@ describe("Ask AI provider", () => {
     ).rejects.toMatchObject({ status: 429 } satisfies Partial<AiError>);
   });
 
-  it("retries a busy model, then falls back to the next one", async () => {
+  it("moves straight past a busy model to the next one (no waiting on retries)", async () => {
     const calls: string[] = [];
     const fake = (async (url: string) => {
       const model = url.split("/models/")[1]!.split(":")[0]!;
@@ -76,7 +76,7 @@ describe("Ask AI provider", () => {
     );
     const parts = await p.generate({ system: "", contents: [], tools: [] });
     expect(parts).toEqual([{ text: "hi" }]);
-    expect(calls).toEqual(["gone", "busy", "busy", "ok"]);
+    expect(calls).toEqual(["gone", "busy", "ok"]);
   });
 
   it("does not retry a request Google rejects as invalid", async () => {
@@ -90,6 +90,20 @@ describe("Ask AI provider", () => {
       p.generate({ system: "", contents: [], tools: [] }),
     ).rejects.toMatchObject({ status: 503 });
     expect(n).toBe(1);
+  });
+
+  it("retries once without the thinking setting when a model does not support it", async () => {
+    const bodies: string[] = [];
+    const fake = (async (_u: string, o: RequestInit) => {
+      bodies.push(String(o.body));
+      return bodies.length === 1
+        ? new Response('{"error":{"message":"Unknown name thinkingLevel"}}', { status: 400 })
+        : Response.json({ candidates: [{ content: { parts: [{ text: "ok" }] } }] });
+    }) as unknown as typeof fetch;
+    const p = new GeminiProvider("k", ["old"], fake, async () => {});
+    expect(await p.generate({ system: "", contents: [], tools: [] })).toEqual([{ text: "ok" }]);
+    expect(bodies[0]).toContain("thinkingLevel");
+    expect(bodies[1]).not.toContain("thinking");
   });
 });
 
@@ -119,7 +133,7 @@ describe("busy model memory", () => {
       tools: [],
     };
     await p.generate(input);
-    expect(calls).toEqual(["busy", "busy", "spare"]);
+    expect(calls).toEqual(["busy", "spare"]);
     calls.length = 0;
     await p.generate(input);
     expect(calls).toEqual(["spare"]);

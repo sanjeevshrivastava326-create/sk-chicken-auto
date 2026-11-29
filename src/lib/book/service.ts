@@ -713,6 +713,16 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
     }
     case "saveSettings": {
       check(actor.role === "OWNER", "Only the owner can change settings", 403);
+      check(
+        !c.showUpiQr || !!c.upiId,
+        "Enter your UPI ID, or untick \"Show the UPI QR\"",
+        422,
+      );
+      check(
+        !c.showBank || (!!c.accountNumber && !!c.ifsc),
+        "Enter the account number and IFSC, or untick \"Print bank details\"",
+        422,
+      );
       const { type: _type, ...data } = c;
       void _type;
       await tx.businessSetting.upsert({

@@ -48,7 +48,8 @@ export default async function WeeklyBills({
           {short(from)} – {short(to)}
         </span>
         <span>
-          Chicken {inr(parties.reduce((s, p) => s + Number(p.week), 0))}
+          Chicken delivered{" "}
+          {inr(parties.reduce((s, p) => s + Number(p.week), 0))}
         </span>
       </p>
       {parties.length ? (
@@ -63,15 +64,18 @@ export default async function WeeklyBills({
                   <strong>{p.name}</strong>
                   <small>
                     {p.kind === "trader" ? `Trader · ${p.shops} shops` : "Shop"}
-                    {" · this bill "}
-                    {inr(p.week)}
+                    {Number(p.week) > 0
+                      ? ` · chicken ${last ? "last" : "this"} week ${inr(p.week)}`
+                      : ` · no deliveries ${last ? "last" : "this"} week`}
                   </small>
                 </div>
                 <div className="bk-row-side">
                   <span className={"bk-amount" + (Number(p.due) > 0 ? " due" : "")}>
-                    Balance {inr(p.due)}
+                    {Number(p.due) > 0 ? `Owes ${inr(p.due)}` : "Nothing due"}
                   </span>
-                  <span className="bk-pay">Send bill ›</span>
+                  <span className="bk-pay">
+                    {Number(p.week) > 0 ? "Send bill ›" : Number(p.due) > 0 ? "Send balance ›" : "View ›"}
+                  </span>
                 </div>
               </Link>
             </li>

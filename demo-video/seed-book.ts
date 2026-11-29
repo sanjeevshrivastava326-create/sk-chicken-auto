@@ -344,8 +344,8 @@ await book(owner, {
   accountName: "",
   accountNumber: "",
   ifsc: "",
-  showBank: true,
-  showUpiQr: true,
+  showBank: false,
+  showUpiQr: false,
   footer:
     "Please inspect and verify both the weight and quantity at the time of delivery.\nNo complaints will be entertained after the departure of the vehicle.",
   theme: "red",

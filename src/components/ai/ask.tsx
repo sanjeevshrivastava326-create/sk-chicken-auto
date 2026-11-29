@@ -139,6 +139,36 @@ function Answer({ text }: { text: string }) {
   return <>{out}</>;
 }
 
+// What the owner sees while Ask AI works: what it is doing, then how long.
+function Waiting() {
+  const [secs, setSecs] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setSecs((x) => x + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const step =
+    secs < 3
+      ? "Reading your book…"
+      : secs < 8
+        ? "Working out the answer…"
+        : secs < 20
+          ? "Still working. Google's AI is busy right now…"
+          : "Taking longer than usual. You can wait or ask again.";
+  return (
+    <div role="status" className="ask-msg ask-model ask-typing">
+      <span className="ask-dots" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+      <span className="ask-wait">
+        {step}
+        {secs >= 3 && <small> {secs}s</small>}
+      </span>
+    </div>
+  );
+}
+
 const label = (s: Source) =>
   s.report
     ? `${s.report.replaceAll("-", " ")} · ${s.from === s.to ? s.from : `${s.from} to ${s.to}`}`
@@ -316,14 +346,7 @@ export function AskAi({
             )}
           </div>
         ))}
-        {busy && (
-          <div role="status" className="ask-msg ask-model ask-typing">
-            <span className="sr-only">Thinking…</span>
-            <i aria-hidden="true" />
-            <i aria-hidden="true" />
-            <i aria-hidden="true" />
-          </div>
-        )}
+        {busy && <Waiting />}
         <div ref={end} />
       </div>
       <form

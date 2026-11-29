@@ -78,9 +78,15 @@ export class GeminiProvider implements AiProvider {
       systemInstruction: { parts: [{ text: input.system }] },
       contents: input.contents,
       tools: [{ functionDeclarations: input.tools }],
-      // Room for the model's own thinking before the answer.
-      generationConfig: { temperature: 0.2, maxOutputTokens: 8192 },
+      // Low thinking: the answers are lookups and plain advice, and every
+      // extra second of thinking is a second the owner stares at the screen.
+      generationConfig: {
+        temperature: 0.2,
+        maxOutputTokens: 8192,
+        thinkingConfig: { thinkingLevel: "low" },
+      },
     });
+    const plain = body.replace(',"thinkingConfig":{"thinkingLevel":"low"}', "");
     let last = 0;
     const now = Date.now();
     const cool = (m: string) => (this.cooldown.get(m) ?? 0) > now;
@@ -93,9 +99,18 @@ export class GeminiProvider implements AiProvider {
       for (let attempt = 0; attempt < 2; attempt++) {
         // A model with a fallback behind it gets less time before moving on.
         const last_ = model === order[order.length - 1];
-        const res = await this.call(model, body, last_ ? 30_000 : 12_000).catch(
+        let res = await this.call(model, body, last_ ? 30_000 : 12_000).catch(
           () => null,
         );
+        // A model that does not know thinking levels gets the plain request.
+        // Any other rejected request is not sent again.
+        if (
+          res?.status === 400 &&
+          /thinking/i.test(await res.clone().text().catch(() => ""))
+        )
+          res = await this.call(model, plain, last_ ? 30_000 : 12_000).catch(
+            () => null,
+          );
         last = res?.status ?? 0;
         if (res?.ok) {
           this.cooldown.delete(model);
@@ -108,9 +123,13 @@ export class GeminiProvider implements AiProvider {
           return parts;
         }
         if (res && !RETRYABLE.has(res.status)) break;
-        if (model !== order[order.length - 1])
+        if (model !== order[order.length - 1]) {
+          // Busy or slow: rest this model and go to the next one now,
+          // instead of making the owner wait through retries.
           this.cooldown.set(model, Date.now() + COOL_DOWN_MS);
-        if (last === 404) break; // try the next model straight away
+          break;
+        }
+        if (last === 404) break;
         await this.pause(1500 * (attempt + 1));
       }
     if (last === 429)

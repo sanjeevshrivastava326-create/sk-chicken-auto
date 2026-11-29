@@ -194,6 +194,13 @@ writeFileSync(
 log("Creating fresh demo data (about a minute)…");
 psql("DROP DATABASE IF EXISTS skchicken_demo WITH (FORCE)");
 psql("CREATE DATABASE skchicken_demo TEMPLATE skchicken");
+// Drop shops left by automated browser tests so the demo shows only the
+// sample business (scripts/demo-clean.sql).
+execFileSync(
+  "docker",
+  [...compose, "exec", "-T", "db", "psql", "-U", "skchicken", "-d", "skchicken_demo", "-q", "-v", "ON_ERROR_STOP=1"],
+  { input: readFileSync("scripts/demo-clean.sql"), stdio: ["pipe", "ignore", "inherit"] },
+);
 const runEnv = { ...process.env, ...env, NODE_ENV: "production" };
 const seedEnv = { ...runEnv, NODE_OPTIONS: "--no-deprecation" };
 delete seedEnv.WHATSAPP_PROVIDER; // history is created without sending messages

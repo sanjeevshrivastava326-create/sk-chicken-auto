@@ -91,7 +91,15 @@ export default async function Workspace({
             : []
         }
         createLinks={nav.create}
-        searchScopes={[]}
+        searchScopes={[
+          {
+            label: "Book",
+            url: "/api/book/search?q=",
+            href: "",
+            fields: ["label", "detail"],
+            limit: 25,
+          },
+        ]}
       >
         {children}
       </AppShell>

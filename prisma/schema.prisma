@@ -1291,8 +1291,8 @@ model BusinessSetting {
  accountName String @default("")
  accountNumber String @default("")
  ifsc String @default("")
- showBank Boolean @default(true)
- showUpiQr Boolean @default(true)
+ showBank Boolean @default(false)
+ showUpiQr Boolean @default(false)
  footer String @default("")
  theme String @default("red")
  updatedBy String?

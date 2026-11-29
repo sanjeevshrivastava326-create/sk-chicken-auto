@@ -100,6 +100,12 @@ export function SettingsForm({ initial }: { initial: Settings }) {
           />
           Show the UPI QR on receipts and when collecting money
         </label>
+        {v.showUpiQr && !v.upiId.trim() && (
+          <p className="form-error" role="alert">
+            Enter your UPI ID above, or untick this. Settings cannot be saved
+            with the QR on and no UPI ID.
+          </p>
+        )}
         {v.upiId && /^[^@\s]{2,}@[^@\s]{2,}$/.test(v.upiId) && (
           <details className="bk-more">
             <summary>Test the QR (₹1)</summary>
@@ -123,6 +129,11 @@ export function SettingsForm({ initial }: { initial: Settings }) {
           />
           Print bank details on receipts
         </label>
+        {v.showBank && !(v.accountNumber.trim() && v.ifsc.trim()) && (
+          <p className="form-error" role="alert">
+            Enter the account number and IFSC below, or untick this.
+          </p>
+        )}
         <div className="bk-grid2">
           {text("accountName", "Account name")}
           {text("bankName", "Bank name", { placeholder: "e.g. Axis Bank" })}
