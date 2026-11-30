@@ -27,7 +27,8 @@ export function ReceiptFooter({
   const payee = upiPayee(s);
   const bank =
     s.showBank && (s.accountNumber || s.ifsc || s.bankName || s.upiId);
-  if (!bank && !(payee && due > 0) && !s.footer) return null;
+  if (!bank && !(payee && due > 0) && !s.footer && !s.paymentTerms)
+    return null;
   return (
     <section className="bk-pay-info" aria-label="How to pay">
       {payee && due > 0 && (
@@ -72,7 +73,22 @@ export function ReceiptFooter({
           )}
         </dl>
       )}
-      {s.footer && <p className="bk-footer-note">{s.footer}</p>}
+      {s.paymentTerms && (
+        <div className="bk-footer-note">
+          <strong>Payment terms</strong>
+          {s.paymentTerms.split(/\r?\n/).filter((l) => l.trim()).map((l, i) => (
+            <p key={i}>{l}</p>
+          ))}
+        </div>
+      )}
+      {s.footer && (
+        <div className="bk-footer-note">
+          <strong>Delivery terms</strong>
+          {s.footer.split(/\r?\n/).filter((l) => l.trim()).map((l, i) => (
+            <p key={i}>{l}</p>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

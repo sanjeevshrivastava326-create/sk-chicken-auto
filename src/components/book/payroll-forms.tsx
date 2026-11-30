@@ -162,13 +162,23 @@ export function SettingsForm({ initial }: { initial: Settings }) {
           ))}
         </div>
         <label>
-          Terms at the bottom of bills (one per line)
+          Delivery terms, on each delivery receipt (one per line)
           <textarea
             rows={3}
             maxLength={500}
             value={v.footer}
             onChange={(e) => set("footer", e.target.value)}
             placeholder="Please check weight and quantity at delivery."
+          />
+        </label>
+        <label>
+          Payment terms, on every bill (one per line)
+          <textarea
+            rows={4}
+            maxLength={800}
+            value={v.paymentTerms}
+            onChange={(e) => set("paymentTerms", e.target.value)}
+            placeholder="Payment is due within 3 days of the bill date."
           />
         </label>
       </fieldset>

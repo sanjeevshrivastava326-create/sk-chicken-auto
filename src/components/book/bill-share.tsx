@@ -10,8 +10,10 @@ export type Bill = {
   business: string;
   /** Line under the name, e.g. "Wholesale and retail chicken supplier". */
   tagline?: string;
-  /** Terms printed at the bottom, one per line. */
+  /** Payment terms, one per line (every bill). */
   terms?: string;
+  /** Delivery (challan) terms, one per line (delivery receipts only). */
+  deliveryTerms?: string;
   address: string;
   phone: string;
   billDate: string;
@@ -79,15 +81,45 @@ async function drawBill(b: Bill): Promise<HTMLCanvasElement> {
   const rowH = 50;
   const bodyRows = Math.max(b.lines.length, 4);
   const payRows = Math.max(b.payments.length, 1);
-  const terms = (b.terms ?? "")
-    .split(/\r?\n/)
-    .map((t) => t.trim())
-    .filter(Boolean)
-    .slice(0, 6);
   const c = document.createElement("canvas");
   const g = c.getContext("2d")!;
   const font = (px: number, weight = 400) =>
     (g.font = `${weight} ${px}px Arial, Helvetica, sans-serif`);
+  // Terms: payment terms, then delivery terms, each numbered and wrapped
+  // to the page width (measured before the canvas is sized).
+  const lines = (s?: string) =>
+    (s ?? "")
+      .split(/\r?\n/)
+      .map((t) => t.trim())
+      .filter(Boolean)
+      .slice(0, 8);
+  const wrap = (s: string, w: number) => {
+    const out: string[] = [];
+    for (const word of s.split(/\s+/)) {
+      const last = out[out.length - 1];
+      if (last && g.measureText(last + " " + word).width <= w)
+        out[out.length - 1] = last + " " + word;
+      else out.push(word);
+    }
+    return out;
+  };
+  font(16);
+  const termBlocks = [
+    ["PAYMENT TERMS", lines(b.terms)],
+    ["DELIVERY TERMS", lines(b.deliveryTerms)],
+  ]
+    .filter(([, l]) => l.length)
+    .map(([title, l]) => ({
+      title: title as string,
+      items: (l as string[]).map((t, i) => wrap(`${i + 1}. ${t}`, W - 2 * pad - 60)),
+    }));
+  const termsH = termBlocks.length
+    ? 16 +
+      termBlocks.reduce(
+        (h, blk) => h + 34 + blk.items.reduce((n, it) => n + it.length * 22, 0) + 6,
+        0,
+      )
+    : 0;
   // The business name in the owner's chosen face (Ultra), once it has loaded.
   const brandFamily = getComputedStyle(document.documentElement)
     .getPropertyValue("--font-brand")
@@ -113,7 +145,6 @@ async function drawBill(b: Bill): Promise<HTMLCanvasElement> {
   const infoH = 130;
   const tableH = rowH * (1 + bodyRows) + rowH * (1 + payRows) + 70;
   const upiH = b.upiId ? 56 : 16;
-  const termsH = terms.length ? 40 + terms.length * 24 : 0;
   const H = pad + headH + bandH + infoH + tableH + upiH + termsH + 80 + pad;
   const scale = 2;
   c.width = W * scale;
@@ -304,14 +335,21 @@ async function drawBill(b: Bill): Promise<HTMLCanvasElement> {
   }
   y += upiH;
   // Terms
-  if (terms.length) {
+  if (termBlocks.length) {
     rule(pad + 24, y, W - pad - 24, y);
-    font(15, 700);
-    text("TERMS & CONDITIONS", pad + 24, y + 28, "left", C.grey);
-    font(16);
-    terms.forEach((t, i) =>
-      text(fit(`${i + 1}. ${t}`, inner - 48), pad + 24, y + 54 + i * 24, "left", C.grey),
-    );
+    let ty = y + 16;
+    for (const blk of termBlocks) {
+      font(15, 700);
+      text(blk.title, pad + 24, ty + 22, "left", C.ink);
+      ty += 34;
+      font(16);
+      for (const item of blk.items)
+        item.forEach((ln, k) => {
+          text(ln, pad + 24 + (k ? 20 : 0), ty + 14, "left", C.grey);
+          ty += 22;
+        });
+      ty += 6;
+    }
     y += termsH;
   }
   // Sign-off (no signature line, as the owner asked)

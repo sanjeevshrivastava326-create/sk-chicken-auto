@@ -540,6 +540,7 @@ export type Settings = {
   showBank: boolean;
   showUpiQr: boolean;
   footer: string;
+  paymentTerms: string;
   theme: string;
 };
 export const DEFAULT_SETTINGS: Settings = {
@@ -556,6 +557,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showBank: false,
   showUpiQr: false,
   footer: "",
+  paymentTerms: "",
   theme: "red",
 };
 export async function getSettings(c: Client = db): Promise<Settings> {
@@ -575,6 +577,7 @@ export async function getSettings(c: Client = db): Promise<Settings> {
     showBank: s.showBank,
     showUpiQr: s.showUpiQr,
     footer: s.footer,
+    paymentTerms: s.paymentTerms,
     theme: s.theme,
   };
 }

@@ -9,6 +9,7 @@ import {
   existsSync,
   readFileSync,
   readdirSync,
+  statSync,
   writeFileSync,
   mkdirSync,
 } from "node:fs";
@@ -219,8 +220,18 @@ for (const script of full
 }
 
 // 5. App
-if (!existsSync(".next/BUILD_ID")) {
-  log("Building the app (first time only, a few minutes)…");
+// Rebuild when there is no build yet or the code changed since the last one,
+// so the demo never serves an old version.
+const newest = (dir) =>
+  readdirSync(dir, { withFileTypes: true }).reduce((m, e) => {
+    const p = dir + "/" + e.name;
+    return Math.max(m, e.isDirectory() ? newest(p) : statSync(p).mtimeMs);
+  }, 0);
+const stale =
+  !existsSync(".next/BUILD_ID") ||
+  Math.max(newest("src"), newest("public")) > statSync(".next/BUILD_ID").mtimeMs;
+if (stale) {
+  log("Building the latest version of the app (a few minutes)…");
   if (spawnSync("npm", ["run", "build"], { stdio: "inherit" }).status !== 0)
     fail("Build failed.");
 }

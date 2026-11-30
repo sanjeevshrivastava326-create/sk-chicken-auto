@@ -282,6 +282,7 @@ export const bookCommand = z.discriminatedUnion("type", [
       showBank: z.boolean(),
       showUpiQr: z.boolean(),
       footer: z.string().trim().max(500).default(""),
+      paymentTerms: z.string().trim().max(800).default(""),
       theme: z.enum(THEMES),
     })
     .strict(),

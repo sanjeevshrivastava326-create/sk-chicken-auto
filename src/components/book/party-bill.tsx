@@ -59,7 +59,7 @@ export async function PartyBillView({
     title: "Bill",
     business: settings.businessName,
     tagline: settings.tagline,
-    terms: settings.footer,
+    terms: settings.paymentTerms,
     address: settings.address,
     phone: settings.phone,
     billDate: to < today ? to : today,

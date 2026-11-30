@@ -348,6 +348,8 @@ await book(owner, {
   showUpiQr: false,
   footer:
     "Please inspect and verify both the weight and quantity at the time of delivery.\nNo complaints will be entertained after the departure of the vehicle.",
+  paymentTerms:
+    "Payment is due within 3 days of the bill date.\nIf more than 2 bills are unpaid, no further goods will be supplied until all pending bills are cleared. No exceptions.\nSupply resumes only after old dues are paid in full.\nLate payments are charged interest at 2% per month on the outstanding amount.",
   theme: "red",
 });
 

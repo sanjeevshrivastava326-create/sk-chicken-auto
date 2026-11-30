@@ -1294,6 +1294,7 @@ model BusinessSetting {
  showBank Boolean @default(false)
  showUpiQr Boolean @default(false)
  footer String @default("")
+ paymentTerms String @default("")
  theme String @default("red")
  updatedBy String?
  updatedAt DateTime @default(now())
