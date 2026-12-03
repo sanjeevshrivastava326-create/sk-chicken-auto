@@ -1,0 +1,12 @@
+{
+  // SK Chicken on Cloudflare Workers. Build with `npm run cf:build`.
+  // Secrets (database address, login secret, AI key) are set with
+  // `wrangler secret put`, never written here.
+  "name": "sk-chicken",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true },
+  "keep_vars": true
+}

@@ -32,6 +32,7 @@
     "test:db": "node scripts/use-test-db.mjs",
     "db:backup": "node scripts/backup-db.mjs",
     "production": "node scripts/production.mjs",
+    "cf:build": "node scripts/cloudflare-build.mjs",
     "demo:share": "node scripts/demo-share.mjs"
   },
   "dependencies": {
@@ -55,6 +56,7 @@
     "@electric-sql/pglite": "0.5.13",
     "@electric-sql/pglite-socket": "0.2.16",
     "@next/swc-wasm-nodejs": "16.4.6",
+    "@opennextjs/cloudflare": "1.20.19",
     "@playwright/test": "1.64.1",
     "@types/node": "^24",
     "@types/pg": "^8",
@@ -70,7 +72,8 @@
     "tailwindcss": "3.4.19",
     "typescript": "~5.9.3",
     "vite": "^7.3.1",
-    "vitest": "4.1.12"
+    "vitest": "4.1.12",
+    "wrangler": "4.170.0"
   },
   "overrides": {
     "rollup": "npm:@rollup/wasm-node@4.62.2"

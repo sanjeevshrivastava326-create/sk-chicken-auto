@@ -12,3 +12,8 @@ playwright-report/
 *.log
 SKC.mp4
 demo-video/out/
+
+# Cloudflare
+.open-next/
+.wrangler/
+.dev.vars*

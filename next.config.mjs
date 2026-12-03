@@ -1,5 +1,24 @@
+import path from "node:path";
+
+const cloudflare = process.env.CF_BUILD === "1";
 const config = {
-  serverExternalPackages: ["playwright"],
+  ...(cloudflare ? {} : { serverExternalPackages: ["playwright"] }),
+  webpack(c, { isServer }) {
+    // Cloudflare build only: wrangler bundles Prisma's WebAssembly itself, and
+    // there is no browser for the old accounting PDFs (bill PDFs are made on
+    // the owner's phone and are not affected).
+    if (cloudflare && isServer)
+      c.externals = [
+        ({ context, request }, cb) =>
+          request?.endsWith(".wasm?module")
+            ? cb(null, "import " + path.resolve(context, request))
+            : request === "playwright"
+              ? cb(null, "var {}")
+              : cb(),
+        ...[c.externals].flat(),
+      ];
+    return c;
+  },
   poweredByHeader: false,
   async headers() {
     return [
