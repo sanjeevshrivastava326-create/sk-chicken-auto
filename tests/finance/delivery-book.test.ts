@@ -926,3 +926,41 @@ it("BK-DEL deleting a shop hides it but keeps its dues", async () => {
   expect((await listShops({ activeOnly: true })).some((x) => x.id === r.id)).toBe(false);
   expect((await shopDue(r.id)).toFixed(2)).toBe("200.00");
 });
+
+it("BK-RATE2 owner changes a saved receipt's rate; balance follows, old one kept as deleted", async () => {
+  const s = await book(owner, {
+    type: "createShop",
+    name: "Rate Change " + randomUUID().slice(0, 6),
+    mobile: "9876500003",
+  });
+  const r = await book(owner, {
+    type: "createReceipt",
+    requestId: randomUUID(),
+    customerId: s.id,
+    kg: "10",
+    rate: "170",
+    cash: "1000",
+    upi: "0",
+  });
+  expect((await shopDue(s.id)).toFixed(2)).toBe("700.00");
+  const requestId = randomUUID();
+  const n = await book(owner, { type: "changeReceiptRate", id: r.id, requestId, rate: "180" });
+  expect(n.number).not.toBe(r.number);
+  expect(n.amount).toBe("1800.00");
+  expect((await shopDue(s.id)).toFixed(2)).toBe("800.00");
+  // Repeating the same request does nothing more.
+  const again = await book(owner, { type: "changeReceiptRate", id: r.id, requestId, rate: "180" });
+  expect(again.id).toBe(n.id);
+  // The old receipt is kept, marked deleted with the reason.
+  const old = await db.deliveryReceipt.findUnique({ where: { id: r.id } });
+  expect(old?.cancelledAt).not.toBeNull();
+  expect(old?.cancelReason).toContain(n.number);
+  // Lower than what was already paid is refused.
+  await expect(
+    book(owner, { type: "changeReceiptRate", id: n.id, requestId: randomUUID(), rate: "90" }),
+  ).rejects.toMatchObject({ status: 422 });
+  // Drivers cannot change rates.
+  await expect(
+    book(driver, { type: "changeReceiptRate", id: n.id, requestId: randomUUID(), rate: "175" }),
+  ).rejects.toMatchObject({ status: 403 });
+});

@@ -447,6 +447,69 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
       });
       return { id: c.id };
     }
+    case "changeReceiptRate": {
+      ownerOnly();
+      const again = await tx.deliveryReceipt.findUnique({
+        where: { requestId: c.requestId },
+      });
+      if (again) return { id: again.id, number: again.number, repeated: true };
+      const r = await tx.deliveryReceipt.findUnique({ where: { id: c.id } });
+      check(r && !r.cancelledAt, "Receipt not found or already deleted", 409);
+      check(!D(r.rate).eq(c.rate), "That is already the rate", 422);
+      const amount = receiptAmount(r.kg.toString(), c.rate);
+      check(
+        receiptDue(amount, r.cash.toString(), r.upi.toString()).gte(0),
+        "Already paid more than the new total. Delete the receipt instead.",
+        422,
+      );
+      const id = randomUUID();
+      const number = await nextNumber(tx, "R");
+      await tx.deliveryReceipt.update({
+        where: { id: r.id },
+        data: {
+          cancelledAt: new Date(),
+          cancelledBy: actor.id,
+          cancelReason: `Rate changed from ₹${r.rate} to ₹${c.rate}: now ${number}`,
+        },
+      });
+      await tx.deliveryReceipt.create({
+        data: {
+          id,
+          number,
+          requestId: c.requestId,
+          customerId: r.customerId,
+          driverId: r.driverId,
+          enteredBy: actor.id,
+          date: r.date,
+          kg: r.kg,
+          rate: c.rate,
+          shopRate: r.shopRate,
+          amount,
+          cash: r.cash,
+          upi: r.upi,
+          upiRef: r.upiRef,
+          signature: r.signature,
+          paperSigned: r.paperSigned,
+          paperPhoto: r.paperPhoto,
+          signedBy: r.signedBy,
+          vehicle: r.vehicle,
+          birds: r.birds,
+          note: [r.note, `Replaces ${r.number} (rate ₹${r.rate})`]
+            .filter(Boolean)
+            .join(" · "),
+        },
+      });
+      await enqueueNotification(
+        tx,
+        "DELIVERY_RECEIPT",
+        r.customerId,
+        "DeliveryReceipt",
+        id,
+        "DELIVERY_RECEIPT:" + id,
+        actor.id,
+      );
+      return { id, number, amount: amount.toFixed(2) };
+    }
     case "collectDue": {
       const old = await tx.duePayment.findUnique({
         where: { requestId: c.requestId },

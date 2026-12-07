@@ -180,6 +180,16 @@ export const bookCommand = z.discriminatedUnion("type", [
     })
     .strict(),
   z.object({ type: z.literal("cancelReceipt"), id, reason }).strict(),
+  // The day's rate changed after saving: the receipt is replaced by a new one
+  // at the new rate (same kg and payments); the old one is kept as deleted.
+  z
+    .object({
+      type: z.literal("changeReceiptRate"),
+      id,
+      requestId,
+      rate: positiveMoney,
+    })
+    .strict(),
   z
     .object({
       type: z.literal("collectDue"),

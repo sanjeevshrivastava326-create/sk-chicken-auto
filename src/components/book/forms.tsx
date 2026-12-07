@@ -505,6 +505,84 @@ export function ConfirmHandover({
   );
 }
 
+// ---------- Change a saved receipt's rate (owner) ----------
+export function ChangeRate({
+  id,
+  kg,
+  rate,
+  paid,
+}: {
+  id: string;
+  kg: string;
+  rate: string;
+  paid: number;
+}) {
+  const { send, busy, error } = useBook();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState(rate);
+  const [requestId] = useState(newRequestId);
+  const total = Math.round(Number(kg) * Number(value || 0) * 100) / 100;
+  if (!open)
+    return (
+      <button
+        type="button"
+        className="bk-link-button"
+        onClick={() => setOpen(true)}
+      >
+        Change rate
+      </button>
+    );
+  return (
+    <form
+      className="bk-inline-form"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const r = await send<{ id: string; number: string }>(
+          {
+            type: "changeReceiptRate",
+            id,
+            requestId,
+            rate: Number(value).toFixed(2),
+          },
+          "Rate changed",
+        );
+        if (r) router.push(`/receipts/${r.id}`);
+      }}
+    >
+      <label>
+        New rate (₹ per kg)
+        <input
+          autoFocus
+          inputMode="decimal"
+          value={value}
+          onChange={(e) => setValue(cleanNumber(e.target.value))}
+        />
+      </label>
+      {Number(value) > 0 && (
+        <p className="muted">
+          New total {rupees(total)}
+          {paid > 0 && ` · balance ${rupees(Math.max(total - paid, 0))}`}
+        </p>
+      )}
+      <div className="action-row">
+        <button type="button" onClick={() => setOpen(false)}>
+          Keep it
+        </button>
+        <button
+          className="primary"
+          disabled={
+            busy || !(Number(value) > 0) || Number(value) === Number(rate)
+          }
+        >
+          Save new rate
+        </button>
+      </div>
+      <ErrorLine error={error} />
+    </form>
+  );
+}
+
 // ---------- Cancel with a reason (owner) ----------
 export function CancelControl({
   type,
