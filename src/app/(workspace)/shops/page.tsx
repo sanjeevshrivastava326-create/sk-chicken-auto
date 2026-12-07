@@ -10,15 +10,26 @@ export const dynamic = "force-dynamic";
 export default async function Shops({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; sort?: string; new?: string; trader?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    sort?: string;
+    new?: string;
+    trader?: string;
+    deleted?: string;
+  }>;
 }) {
   const user = await requireUser("book");
   const admin = isAdmin(user.role);
   const sp = await searchParams;
-  let shops = await listShops({ q: sp.q });
+  const all = await listShops({ q: sp.q });
+  // Deleted shops are hidden; their dues still count in the total.
+  const deleted = all.filter((s) => !s.active).length;
+  let shops = sp.deleted
+    ? all.filter((s) => !s.active)
+    : all.filter((s) => s.active);
   if (sp.sort === "due")
     shops = [...shops].sort((a, b) => Number(b.due) - Number(a.due));
-  const owed = shops.reduce((s, x) => s + Math.max(Number(x.due), 0), 0);
+  const owed = all.reduce((s, x) => s + Math.max(Number(x.due), 0), 0);
   return (
     <div className="bk-page">
       <header className="bk-title-row">
@@ -64,17 +75,18 @@ export default async function Shops({
         </nav>
       </div>
       <p className="bk-totals-line">
-        <span>{count(shops.length, "shop")}</span>
+        <span>
+          {sp.deleted
+            ? count(shops.length, "deleted shop")
+            : count(shops.length, "shop")}
+        </span>
         <span className={owed > 0 ? "warn" : ""}>Total due {inr(owed)}</span>
       </p>
       {shops.length ? (
         <ul className="bk-rows">
           {shops.map((s) => (
             <li key={s.id}>
-              <Link
-                href={`/shops/${s.id}`}
-                className={"bk-row link" + (s.active ? "" : " is-cancelled")}
-              >
+              <Link href={`/shops/${s.id}`} className="bk-row link">
                 <div className="bk-row-main">
                   <strong>{s.name}</strong>
                   <small>
@@ -83,7 +95,7 @@ export default async function Shops({
                     {s.weeklyBill && " · weekly"}
                     {s.lastDelivery &&
                       ` · last delivery ${when(s.lastDelivery)}`}
-                    {!s.active && " · inactive"}
+                    {!s.active && " · deleted"}
                   </small>
                 </div>
                 <div className="bk-row-side">
@@ -102,6 +114,15 @@ export default async function Shops({
         </ul>
       ) : (
         <p className="bk-empty-box">No shops found.</p>
+      )}
+      {(deleted > 0 || sp.deleted) && (
+        <p className="muted">
+          <Link href={sp.deleted ? "/shops" : "/shops?deleted=1"}>
+            {sp.deleted
+              ? "Back to shops"
+              : `Show ${count(deleted, "deleted shop")}`}
+          </Link>
+        </p>
       )}
     </div>
   );

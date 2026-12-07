@@ -189,7 +189,7 @@ export function CashList({
               {inr(x.amount)}
             </span>
             {x.cancelledAt ? (
-              <span className="bk-badge cancelled">Cancelled</span>
+              <span className="bk-badge cancelled">Deleted</span>
             ) : x.confirmedAt ? (
               <span className="bk-badge ok">
                 {x.kind === "ADVANCE" ? "Given" : "Owner confirmed"}

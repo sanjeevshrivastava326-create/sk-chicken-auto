@@ -3355,6 +3355,11 @@ a.bk-stat:hover {
 .bk-row.is-cancelled .bk-amount {
   text-decoration: line-through;
 }
+/* Deleted (cancelled) entries stay in the records but leave the lists. */
+li:has(> .bk-row.is-cancelled),
+.bk-row.is-cancelled {
+  display: none;
+}
 .bk-row-main {
   display: grid;
   gap: 2px;

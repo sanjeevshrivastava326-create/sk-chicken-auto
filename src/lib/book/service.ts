@@ -177,14 +177,15 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
           openingDue: c.openingDue,
         },
       });
-      await tx.shopRate.create({
-        data: {
-          id: randomUUID(),
-          customerId: id,
-          rate: c.rate,
-          actorId: actor.id,
-        },
-      });
+      if (c.rate)
+        await tx.shopRate.create({
+          data: {
+            id: randomUUID(),
+            customerId: id,
+            rate: c.rate,
+            actorId: actor.id,
+          },
+        });
       if (c.whatsappConsent)
         await setConsent(tx, actor, id, c.whatsapp || c.mobile, true);
       return { id: shop.id, code: shop.code };
@@ -288,14 +289,21 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
         select: { id: true, number: true },
       });
       if (repeat.length)
-        return { id: repeat[0].id, numbers: repeat.map((r) => r.number), repeated: true };
+        return {
+          id: repeat[0].id,
+          numbers: repeat.map((r) => r.number),
+          repeated: true,
+        };
       const entry = await entryFor(tx, actor, admin, undefined, c.date);
       for (const x of shops)
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"book-shop:" + x.id}))`;
       const dues = await Promise.all(
         shops.map(async (x) => ({ id: x.id, due: await shopDue(x.id, tx) })),
       );
-      const owed = dues.reduce((a, x) => (x.due.gt(0) ? a.plus(x.due) : a), D(0));
+      const owed = dues.reduce(
+        (a, x) => (x.due.gt(0) ? a.plus(x.due) : a),
+        D(0),
+      );
       let cash = D(c.cash);
       let upi = D(c.upi);
       const paid = cash.plus(upi);
@@ -715,12 +723,12 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
       check(actor.role === "OWNER", "Only the owner can change settings", 403);
       check(
         !c.showUpiQr || !!c.upiId,
-        "Enter your UPI ID, or untick \"Show the UPI QR\"",
+        'Enter your UPI ID, or untick "Show the UPI QR"',
         422,
       );
       check(
         !c.showBank || (!!c.accountNumber && !!c.ifsc),
-        "Enter the account number and IFSC, or untick \"Print bank details\"",
+        'Enter the account number and IFSC, or untick "Print bank details"',
         422,
       );
       const { type: _type, ...data } = c;

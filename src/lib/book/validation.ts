@@ -86,7 +86,8 @@ export const bookCommand = z.discriminatedUnion("type", [
       mobile: phone,
       whatsapp: phone.optional().or(z.literal("")),
       address: z.string().trim().max(300).default(""),
-      rate: positiveMoney,
+      // Optional: many shops are billed at the day's rate, set on each receipt.
+      rate: positiveMoney.optional(),
       openingDue: money.default("0"),
       whatsappConsent: z.boolean().default(false),
       traderId: id.nullable().optional(),

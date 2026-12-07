@@ -878,3 +878,51 @@ it("BK-22 Ask AI gets the same profit as the Profit page (after purchases, expen
   expect(p.monthSoFar.salary).toBe(page.salaries);
   expect(Number.isFinite(Number(p.periodProfitBeforeSalary))).toBe(true);
 });
+
+it("BK-RATE shop can be added without a rate; the rate is entered on the receipt", async () => {
+  const r = await book(owner, {
+    type: "createShop",
+    name: "No Rate Shop " + randomUUID().slice(0, 6),
+    mobile: "9876500001",
+    whatsappConsent: false,
+  });
+  const [shop] = await listShops({ id: r.id });
+  expect(shop.rate).toBeNull();
+  const receipt = await book(owner, {
+    type: "createReceipt",
+    requestId: randomUUID(),
+    customerId: r.id,
+    kg: "10",
+    rate: "170",
+    cash: "1700",
+    upi: "0",
+    signature: sig,
+    signedBy: "Shop owner",
+  });
+  expect(receipt.number).toMatch(/^R\d{5,}$/);
+});
+
+it("BK-DEL deleting a shop hides it but keeps its dues", async () => {
+  const r = await book(owner, {
+    type: "createShop",
+    name: "Delete Me " + randomUUID().slice(0, 6),
+    mobile: "9876500002",
+    rate: "150",
+    openingDue: "200",
+  });
+  const [s] = await listShops({ id: r.id });
+  await book(owner, {
+    type: "updateShop",
+    id: r.id,
+    name: s.name,
+    mobile: s.mobile,
+    whatsapp: "",
+    address: s.address,
+    openingDue: "200.00",
+    active: false,
+    whatsappConsent: false,
+  });
+  expect((await listShops({ id: r.id }))[0].active).toBe(false);
+  expect((await listShops({ activeOnly: true })).some((x) => x.id === r.id)).toBe(false);
+  expect((await shopDue(r.id)).toFixed(2)).toBe("200.00");
+});

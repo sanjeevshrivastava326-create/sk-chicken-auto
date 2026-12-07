@@ -532,7 +532,7 @@ export function CancelControl({
         className="bk-link-button danger"
         onClick={() => setOpen(true)}
       >
-        Cancel {what}
+        Delete {what}
       </button>
     );
   return (
@@ -542,15 +542,15 @@ export function CancelControl({
         e.preventDefault();
         if (
           await send(
-            { type, id, reason },
-            `${what[0].toUpperCase() + what.slice(1)} cancelled`,
+            { type, id, reason: reason.trim() || "Deleted by owner" },
+            `${what[0].toUpperCase() + what.slice(1)} deleted`,
           )
         )
           setOpen(false);
       }}
     >
       <label>
-        Why cancel this {what}?
+        Why delete this {what}? (optional)
         <input
           autoFocus
           value={reason}
@@ -565,9 +565,11 @@ export function CancelControl({
         </button>
         <button
           className="danger-button"
-          disabled={busy || reason.trim().length < 3}
+          disabled={
+            busy || (reason.trim().length > 0 && reason.trim().length < 3)
+          }
         >
-          Cancel {what}
+          Delete {what}
         </button>
       </div>
       <ErrorLine error={error} />
@@ -622,6 +624,8 @@ export function ShopForm({
   const set = (k: keyof ShopFormValue, val: string | boolean) =>
     setV((s) => ({ ...s, [k]: val }));
   const editing = !!initial?.id;
+  const confirm = useConfirm();
+  const router = useRouter();
   return (
     <form
       className="bk-form"
@@ -650,7 +654,9 @@ export function ShopForm({
                 mobile: v.mobile,
                 whatsapp: v.whatsapp,
                 address: v.address,
-                rate: Number(v.rate || 0).toFixed(2),
+                ...(Number(v.rate) > 0
+                  ? { rate: Number(v.rate).toFixed(2) }
+                  : {}),
                 openingDue: Number(admin ? v.openingDue || 0 : 0).toFixed(2),
                 whatsappConsent: v.whatsappConsent,
                 ...(admin
@@ -698,12 +704,12 @@ export function ShopForm({
         </label>
         {!editing && (
           <label>
-            Rate (₹ per kg)
+            Rate (₹ per kg, optional)
             <input
               inputMode="decimal"
               value={v.rate}
               onChange={(e) => set("rate", cleanNumber(e.target.value))}
-              placeholder="0.00"
+              placeholder="Leave blank: enter it on each receipt"
             />
           </label>
         )}
@@ -761,20 +767,50 @@ export function ShopForm({
           Pays weekly (show in Weekly bills)
         </label>
       )}
-      {editing && (
-        <label className="bk-check">
-          <input
-            type="checkbox"
-            checked={v.active}
-            onChange={(e) => set("active", e.target.checked)}
-          />
-          Shop is active (untick to hide it from new receipts)
-        </label>
-      )}
       <ErrorLine error={error} />
       <button className="primary bk-save" disabled={busy}>
         {busy ? "Saving…" : editing ? "Save changes" : "Add shop"}
       </button>
+      {editing && (
+        <button
+          type="button"
+          className={v.active ? "bk-link-button danger" : "bk-link-button"}
+          disabled={busy}
+          onClick={async () => {
+            const active = !initial!.active;
+            if (
+              !(await confirm({
+                title: active
+                  ? `Restore ${initial!.name}?`
+                  : `Delete ${initial!.name}?`,
+                body: active
+                  ? "The shop comes back in your lists and on new receipts."
+                  : "The shop is removed from your lists and new receipts. Its past receipts and payments stay in your totals.",
+                confirmLabel: active ? "Restore shop" : "Delete shop",
+                tone: active ? "default" : "danger",
+              }))
+            )
+              return;
+            const ok = await send(
+              {
+                type: "updateShop",
+                id: initial!.id,
+                name: initial!.name,
+                mobile: initial!.mobile,
+                whatsapp: initial!.whatsapp,
+                address: initial!.address,
+                openingDue: Number(initial!.openingDue || 0).toFixed(2),
+                active,
+                whatsappConsent: initial!.whatsappConsent,
+              },
+              active ? "Shop restored" : "Shop deleted",
+            );
+            if (ok && !active) router.push("/shops");
+          }}
+        >
+          {v.active ? "Delete shop" : "Restore shop"}
+        </button>
+      )}
     </form>
   );
 }

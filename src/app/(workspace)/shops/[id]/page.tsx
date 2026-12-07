@@ -81,7 +81,7 @@ export default async function ShopPage({
               (shop.whatsappConsent
                 ? " · WhatsApp receipts on"
                 : " · WhatsApp receipts off")}
-            {!shop.active && " · inactive"}
+            {!shop.active && " · deleted"}
             {shop.weeklyBill && " · pays weekly"}
           </p>
           {shop.traderId && (

@@ -248,7 +248,7 @@ export default async function ReceiptPage({
         )}
         {r.cancelledAt ? (
           <p className="form-error">
-            Cancelled {when(r.cancelledAt)}: {r.cancelReason}
+            Deleted {when(r.cancelledAt)}: {r.cancelReason}
           </p>
         ) : (
           <ReceiptFooter
