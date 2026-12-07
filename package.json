@@ -33,7 +33,8 @@
     "db:backup": "node scripts/backup-db.mjs",
     "production": "node scripts/production.mjs",
     "cf:build": "node scripts/cloudflare-build.mjs",
-    "demo:share": "node scripts/demo-share.mjs"
+    "demo:share": "node scripts/demo-share.mjs",
+    "trial:share": "node scripts/trial-share.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",

@@ -1,0 +1,57 @@
+# SK Chicken on Render's free plan (database on Neon).
+# Database tables and logins are set up separately (see docs/DEPLOY-RENDER-FREE.md);
+# Render's free plan cannot run migrations before a deploy.
+services:
+  - type: web
+    name: sk-chicken
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci && npm run build
+    startCommand: npx next start --hostname 0.0.0.0 --port $PORT
+    healthCheckPath: /login
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      # Neon address for the limited app login (skchicken_runtime). Set in the dashboard.
+      - key: DATABASE_URL
+        sync: false
+      # The public address, e.g. https://sk-chicken.onrender.com
+      - key: BETTER_AUTH_URL
+        sync: false
+      - key: PUBLIC_APP_URL
+        sync: false
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      - key: INTEGRATION_WORKER_TOKEN
+        generateValue: true
+      - key: DOCUMENT_LINK_SECRET
+        generateValue: true
+      - key: ALLOW_DEMO_SEED
+        value: "false"
+      - key: APP_MODE
+        value: simple
+      # The owner sends WhatsApp himself ("Share on WhatsApp"); automatic
+      # sending and online payments stay off until approved.
+      - key: WHATSAPP_PROVIDER
+        value: disabled
+      - key: WHATSAPP_MODE
+        value: test
+      - key: WHATSAPP_APP_SECRET
+        generateValue: true
+      - key: WHATSAPP_VERIFY_TOKEN
+        generateValue: true
+      - key: ALLOW_MOCK_PROVIDER
+        value: "true"
+      - key: PAYMENT_PROVIDER
+        value: mock
+      - key: RAZORPAY_KEY_ID
+        value: rzp_test_render
+      - key: RAZORPAY_KEY_SECRET
+        generateValue: true
+      - key: RAZORPAY_WEBHOOK_SECRET
+        generateValue: true
+      - key: AI_PROVIDER
+        value: mock
