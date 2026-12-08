@@ -23,13 +23,37 @@ const MODES: { id: Mode; label: string }[] = [
   { id: "LATER", label: "Pay later" },
 ];
 
+export type ReceiptEdit = {
+  id: string;
+  number: string;
+  customerId: string;
+  driverId: string;
+  date: string;
+  kg: string;
+  rate: string;
+  birds: number | null;
+  cash: string;
+  upi: string;
+  upiRef: string;
+  vehicle: string;
+  note: string;
+  /** What this receipt added to the shop's due (taken back while editing). */
+  due: string;
+};
+const modeOf = (cash: number, upi: number): Mode =>
+  cash > 0 && upi > 0 ? "SPLIT" : cash > 0 ? "CASH" : upi > 0 ? "UPI" : "LATER";
+const blank0 = (v: string | undefined) => (Number(v) > 0 ? String(v) : "");
+
 export function ReceiptForm({
   shops,
   initialShopId,
   people,
   initialDriverId,
   payee = null,
+  edit,
 }: {
+  /** Owner editing a saved receipt: saved as a new one, old kept as "Edited". */
+  edit?: ReceiptEdit;
   shops: ShopOption[];
   initialShopId?: string;
   /** UPI ID from settings, for the QR the shop scans. */
@@ -42,21 +66,23 @@ export function ReceiptForm({
   const [driverId, setDriverId] = useState(
     initialDriverId ?? people?.[0]?.id ?? "",
   );
-  const [date, setDate] = useState(todayIst());
+  const [date, setDate] = useState(edit?.date ?? todayIst());
   const router = useRouter();
   const { send, busy, error } = useBook();
   const requestId = useRef(newRequestId());
   const [shopId, setShopId] = useState(initialShopId ?? "");
   const [q, setQ] = useState("");
   const shop = shops.find((s) => s.id === shopId);
-  const [kg, setKg] = useState("");
-  const [rate, setRate] = useState(shop?.rate ?? "");
-  const [mode, setMode] = useState<Mode>("CASH");
-  const [cash, setCash] = useState("");
-  const [upi, setUpi] = useState("");
-  const [upiRef, setUpiRef] = useState("");
-  const [note, setNote] = useState("");
-  const [vehicle, setVehicle] = useState("");
+  const [kg, setKg] = useState(edit?.kg ?? "");
+  const [rate, setRate] = useState(edit?.rate ?? shop?.rate ?? "");
+  const [mode, setMode] = useState<Mode>(
+    edit ? modeOf(Number(edit.cash), Number(edit.upi)) : "CASH",
+  );
+  const [cash, setCash] = useState(blank0(edit?.cash));
+  const [upi, setUpi] = useState(blank0(edit?.upi));
+  const [upiRef, setUpiRef] = useState(edit?.upiRef ?? "");
+  const [note, setNote] = useState(edit?.note ?? "");
+  const [vehicle, setVehicle] = useState(edit?.vehicle ?? "");
   const [touched, setTouched] = useState(false);
 
   const amount = total(kg, rate);
@@ -81,8 +107,12 @@ export function ReceiptForm({
         : 0;
   const paid = Math.round((cashN + upiN) * 100) / 100;
   const due = Math.round((amount - paid) * 100) / 100;
-  const dueAfter = Number(shop?.due ?? 0) + due;
-  const [birds, setBirds] = useState("");
+  // While editing, the shop's due without this receipt's old share.
+  const shopDue =
+    Number(shop?.due ?? 0) -
+    (edit && shop?.id === edit.customerId ? Number(edit.due) : 0);
+  const dueAfter = shopDue + due;
+  const [birds, setBirds] = useState(edit?.birds ? String(edit.birds) : "");
 
   const matches = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -112,6 +142,7 @@ export function ReceiptForm({
       {
         type: "createReceipt",
         requestId: requestId.current,
+        ...(edit ? { replaces: edit.id } : {}),
         customerId: shop.id,
         kg,
         rate: Number(rate).toFixed(2),
@@ -123,7 +154,7 @@ export function ReceiptForm({
         ...(birds ? { birds: Number(birds) } : {}),
         note,
       },
-      "Receipt saved",
+      edit ? "Receipt updated" : "Receipt saved",
     );
     if (r) router.push(`/receipts/${r.id}?saved=1`);
   }
@@ -213,7 +244,7 @@ export function ReceiptForm({
             <strong>{shop.name}</strong>
             <small>
               {shop.mobile}
-              {Number(shop.due) > 0 && ` · Old due ${rupees(Number(shop.due))}`}
+              {shopDue > 0 && ` · Old due ${rupees(shopDue)}`}
             </small>
           </div>
           <button
@@ -387,7 +418,9 @@ export function ReceiptForm({
           </p>
         )}
         <button className="primary bk-save" disabled={busy}>
-          {busy ? "Saving…" : `Save receipt · ${rupees(amount)}`}
+          {busy
+            ? "Saving…"
+            : `${edit ? "Save changes" : "Save receipt"} · ${rupees(amount)}`}
         </button>
       </div>
     </form>

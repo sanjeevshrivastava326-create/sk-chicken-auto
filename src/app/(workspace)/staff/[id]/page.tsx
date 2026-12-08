@@ -13,6 +13,7 @@ import {
 } from "@/lib/book/queries";
 import { count, inr, when } from "@/lib/format";
 import { CancelControl } from "@/components/book/forms";
+import { EditLink, EditingNote } from "@/components/book/edit-link";
 import {
   AttendanceCell,
   SalaryEntryForm,
@@ -37,7 +38,7 @@ export default async function StaffDetail({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ month?: string }>;
+  searchParams: Promise<{ month?: string; edit?: string }>;
 }) {
   await requireUser("bookAdmin");
   const { id } = await params;
@@ -57,6 +58,7 @@ export default async function StaffDetail({
     absentDays(id, month),
     linkableLogins(),
   ]);
+  const editing = entries.find((e) => e.id === sp.edit && !e.cancelledAt);
   if (!s) notFound();
   // Month calendar: blank cells before the 1st so weeks start on Monday.
   const first = new Date(month + "-01T00:00:00Z");
@@ -170,8 +172,29 @@ export default async function StaffDetail({
       </section>
 
       <section className="bk-section" aria-labelledby="add-entry">
-        <h2 id="add-entry">Add salary taken, cut, bonus or payment</h2>
-        <SalaryEntryForm staffId={id} month={month} balance={balance} />
+        <h2 id="add-entry">
+          {editing ? "Edit entry" : "Add salary taken, cut, bonus or payment"}
+        </h2>
+        {editing && (
+          <EditingNote what="entry" back={`/staff/${id}?month=${month}`} />
+        )}
+        <SalaryEntryForm
+          key={editing?.id ?? "new"}
+          staffId={id}
+          month={month}
+          balance={balance}
+          edit={
+            editing
+              ? {
+                  id: editing.id,
+                  kind: editing.kind,
+                  amount: String(editing.amount),
+                  date: editing.date,
+                  note: editing.note,
+                }
+              : undefined
+          }
+        />
       </section>
 
       <section className="bk-section" aria-labelledby="entries">
@@ -204,6 +227,9 @@ export default async function StaffDetail({
                     {e.kind === "BONUS" ? "+" : "−"}
                     {inr(e.amount)}
                   </span>
+                  {!e.cancelledAt && (
+                    <EditLink href={`/staff/${id}?month=${month}&edit=${e.id}#add-entry`} />
+                  )}
                   {!e.cancelledAt && (
                     <CancelControl
                       type="cancelSalaryEntry"

@@ -155,6 +155,8 @@ export const bookCommand = z.discriminatedUnion("type", [
   z
     .object({
       type: z.literal("createReceipt"),
+      // Edit: this entry replaces that one (kept as "Edited").
+      replaces: id.optional(),
       requestId,
       customerId: id,
       kg,
@@ -185,6 +187,8 @@ export const bookCommand = z.discriminatedUnion("type", [
   z
     .object({
       type: z.literal("createTraderReceipt"),
+      // Edit: replaces that receipt and keeps its bill number.
+      replacesBatch: z.string().regex(/^T\d{5,}$/).optional(),
       requestId,
       traderId: id,
       date: businessDay.optional(),
@@ -231,6 +235,8 @@ export const bookCommand = z.discriminatedUnion("type", [
   z
     .object({
       type: z.literal("collectDue"),
+      // Edit: this entry replaces that one (kept as "Edited").
+      replaces: id.optional(),
       requestId,
       collectorId: id.optional(),
       date: businessDay.optional(),
@@ -245,6 +251,8 @@ export const bookCommand = z.discriminatedUnion("type", [
   z
     .object({
       type: z.literal("addExpense"),
+      // Edit: this entry replaces that one (kept as "Edited").
+      replaces: id.optional(),
       requestId,
       driverId: id.optional(),
       date: businessDay.optional(),
@@ -258,6 +266,8 @@ export const bookCommand = z.discriminatedUnion("type", [
   z
     .object({
       type: z.literal("giveAdvance"),
+      // Edit: this entry replaces that one (kept as "Edited").
+      replaces: id.optional(),
       requestId,
       driverId: id,
       date: businessDay.optional(),
@@ -268,6 +278,8 @@ export const bookCommand = z.discriminatedUnion("type", [
   z
     .object({
       type: z.literal("handover"),
+      // Edit: this entry replaces that one (kept as "Edited").
+      replaces: id.optional(),
       requestId,
       driverId: id.optional(),
       date: businessDay.optional(),
@@ -374,6 +386,8 @@ export const bookCommand = z.discriminatedUnion("type", [
   z
     .object({
       type: z.literal("addSalaryEntry"),
+      // Edit: this entry replaces that one (kept as "Edited").
+      replaces: id.optional(),
       requestId,
       staffId: id,
       kind: z.enum(SALARY_KINDS),
@@ -387,6 +401,8 @@ export const bookCommand = z.discriminatedUnion("type", [
   z
     .object({
       type: z.literal("createPurchase"),
+      // Edit: this entry replaces that one (kept as "Edited").
+      replaces: id.optional(),
       requestId,
       date: businessDay.optional(),
       supplier: z.string().trim().min(2, "Enter the supplier name").max(100),
@@ -402,6 +418,8 @@ export const bookCommand = z.discriminatedUnion("type", [
   z
     .object({
       type: z.literal("addBusinessExpense"),
+      // Edit: this entry replaces that one (kept as "Edited").
+      replaces: id.optional(),
       requestId,
       date: businessDay.optional(),
       category: z

@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Camera, Trash2 } from "lucide-react";
 import { cleanNumber, compress, newRequestId, rupees, useBook } from "./client";
 import { todayIst } from "./owner-entry";
@@ -12,16 +13,35 @@ const VIA = [
 
 // Rent, electricity, ice, vehicle, licence, miscellaneous...: one tap on a
 // common category (or type any name), amount, how it was paid.
-export function ShopExpenseForm({ categories }: { categories: string[] }) {
+export type ShopExpenseEdit = {
+  id: string;
+  date: string;
+  category: string;
+  amount: string;
+  paidVia: string;
+  vehicle: string;
+  note: string;
+  hasPhoto: boolean;
+};
+
+export function ShopExpenseForm({
+  categories,
+  edit,
+}: {
+  categories: string[];
+  /** Editing: the expense to correct (saved as a new one, old kept as "Edited"). */
+  edit?: ShopExpenseEdit;
+}) {
+  const router = useRouter();
   const { send, busy, error, setError } = useBook();
   const requestId = useRef(newRequestId());
   const file = useRef<HTMLInputElement>(null);
-  const [category, setCategory] = useState("");
-  const [amount, setAmount] = useState("");
-  const [via, setVia] = useState("CASH");
-  const [date, setDate] = useState(todayIst());
-  const [vehicle, setVehicle] = useState("");
-  const [note, setNote] = useState("");
+  const [category, setCategory] = useState(edit?.category ?? "");
+  const [amount, setAmount] = useState(edit?.amount ?? "");
+  const [via, setVia] = useState(edit?.paidVia ?? "CASH");
+  const [date, setDate] = useState(edit?.date ?? todayIst());
+  const [vehicle, setVehicle] = useState(edit?.vehicle ?? "");
+  const [note, setNote] = useState(edit?.note ?? "");
   const [photo, setPhoto] = useState<string | null>(null);
   const earliest = (() => {
     const d = new Date(todayIst() + "T00:00:00Z");
@@ -39,6 +59,7 @@ export function ShopExpenseForm({ categories }: { categories: string[] }) {
           {
             type: "addBusinessExpense",
             requestId: requestId.current,
+            ...(edit ? { replaces: edit.id } : {}),
             date,
             category,
             amount: Number(amount || 0).toFixed(2),
@@ -47,8 +68,9 @@ export function ShopExpenseForm({ categories }: { categories: string[] }) {
             note,
             ...(photo ? { photo } : {}),
           },
-          "Expense saved",
+          edit ? "Expense updated" : "Expense saved",
         );
+        if (r && edit) return router.push("/costs");
         if (r) {
           requestId.current = newRequestId();
           setAmount("");
@@ -182,7 +204,7 @@ export function ShopExpenseForm({ categories }: { categories: string[] }) {
       <button className="primary" disabled={busy}>
         {busy
           ? "Saving…"
-          : `Save expense${Number(amount) > 0 ? " · " + rupees(Number(amount)) : ""}`}
+          : `${edit ? "Save changes" : "Save expense"}${Number(amount) > 0 ? " · " + rupees(Number(amount)) : ""}`}
       </button>
     </form>
   );

@@ -15,7 +15,8 @@ import { ReceiptBrand, ReceiptFooter } from "@/components/book/receipt-brand";
 import { PAYMENT_LABEL, paymentMode } from "@/lib/book/math";
 import { inr, quantity, when } from "@/lib/format";
 import { ReceiptStatus } from "@/components/book/lists";
-import { CancelControl, ChangeRate } from "@/components/book/forms";
+import { CancelControl } from "@/components/book/forms";
+import { EditLink } from "@/components/book/edit-link";
 import { ShareWhatsApp } from "@/components/book/share-whatsapp";
 import { receiptMessage, waNumber } from "@/lib/book/share";
 import { messagingEnabled } from "@/lib/integrations/whatsapp/config";
@@ -283,13 +284,16 @@ export default async function ReceiptPage({
         </Link>
         {isAdmin(user.role) && !r.cancelledAt && (
           <>
-            <ChangeRate
-              id={r.id}
-              kg={String(r.kg)}
-              rate={String(r.rate)}
-              paid={Number(r.cash) + Number(r.upi)}
+            <EditLink
+              href={
+                r.batch && r.traderId
+                  ? `/traders/${r.traderId}/receipts/new?edit=${r.batch}`
+                  : `/receipts/new?edit=${r.id}`
+              }
             />
-            <CancelControl type="cancelReceipt" id={r.id} what="receipt" />
+            {!r.batch && (
+              <CancelControl type="cancelReceipt" id={r.id} what="receipt" />
+            )}
           </>
         )}
       </div>

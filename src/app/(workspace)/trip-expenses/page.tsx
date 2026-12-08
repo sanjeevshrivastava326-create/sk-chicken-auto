@@ -11,13 +11,15 @@ import {
 import { ExpenseList } from "@/components/book/lists";
 import { CancelControl, ExpenseForm } from "@/components/book/forms";
 import { count, inr } from "@/lib/format";
+import { EditLink, EditingNote } from "@/components/book/edit-link";
+import { db } from "@/lib/db";
 export const metadata = { title: "Expenses" };
 export const dynamic = "force-dynamic";
 
 export default async function TripExpenses({
   searchParams,
 }: {
-  searchParams: Promise<{ driver?: string; range?: string; new?: string }>;
+  searchParams: Promise<{ driver?: string; range?: string; new?: string; edit?: string }>;
 }) {
   const user = await requireUser("book");
   const admin = isAdmin(user.role);
@@ -43,6 +45,11 @@ export default async function TripExpenses({
     .filter((e) => !e.cancelledAt)
     .reduce((s, e) => s + Number(e.amount), 0);
   const range = sp.range ?? "7d";
+  const old =
+    admin && sp.edit
+      ? await db.driverExpense.findUnique({ where: { id: sp.edit }, omit: { photo: true } })
+      : null;
+  const editing = old && !old.cancelledAt ? old : null;
   const href = (p: Record<string, string | undefined>) =>
     "/trip-expenses?" +
     new URLSearchParams(
@@ -56,11 +63,30 @@ export default async function TripExpenses({
         <h1>{admin ? "Driver expenses" : "My expenses"}</h1>
       </header>
       {
-        <details className="bk-card bk-collapsible" open={!admin || !!sp.new}>
+        <details
+          className="bk-card bk-collapsible"
+          open={!admin || !!sp.new || !!editing}
+        >
           <summary>
-            <h2>Add expense</h2>
+            <h2>{editing ? "Edit expense" : "Add expense"}</h2>
           </summary>
-          <ExpenseForm key={sp.driver ?? ""} drivers={forForm} />
+          {editing && <EditingNote what="expense" back="/trip-expenses" />}
+          <ExpenseForm
+            key={editing?.id ?? sp.driver ?? ""}
+            drivers={forForm}
+            edit={
+              editing
+                ? {
+                    id: editing.id,
+                    driverId: editing.driverId,
+                    date: editing.date,
+                    category: editing.category,
+                    amount: String(editing.amount),
+                    note: editing.note,
+                  }
+                : undefined
+            }
+          />
         </details>
       }
       <div className="bk-filters">
@@ -111,7 +137,10 @@ export default async function TripExpenses({
         actions={
           admin
             ? (e) => (
-                <CancelControl type="cancelExpense" id={e.id} what="expense" />
+                <>
+                  <EditLink href={`/trip-expenses?edit=${e.id}`} />
+                  <CancelControl type="cancelExpense" id={e.id} what="expense" />
+                </>
               )
             : undefined
         }

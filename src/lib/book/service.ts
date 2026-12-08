@@ -124,13 +124,56 @@ async function addDriverWithoutLogin(tx: Tx, name: string) {
   return id;
 }
 
+// Editing an entry = saving a corrected copy and keeping the old one as
+// "Edited" (like Delete), so totals stay right and the history shows the change.
+const EDITABLE = {
+  createReceipt: "deliveryReceipt",
+  collectDue: "duePayment",
+  addExpense: "driverExpense",
+  handover: "driverCash",
+  giveAdvance: "driverCash",
+  addSalaryEntry: "salaryEntry",
+  createPurchase: "bookPurchase",
+  addBusinessExpense: "businessExpense",
+} as const;
+type Editable = {
+  findUnique(a: { where: { requestId: string } }): Promise<unknown>;
+  updateMany(a: {
+    where: { id: string; cancelledAt?: null };
+    data: { cancelledAt?: Date; cancelledBy?: string; cancelReason: string };
+  }): Promise<{ count: number }>;
+};
+async function startEdit(tx: Tx, actor: Actor, c: BookCommand) {
+  if (!(c.type in EDITABLE) || !("replaces" in c) || !c.replaces) return null;
+  check(isAdmin(actor.role), "Only the owner can edit entries", 403);
+  const table = tx[EDITABLE[c.type as keyof typeof EDITABLE]] as unknown as Editable;
+  const id = c.replaces;
+  // The same save sent twice: the first one already replaced it.
+  if (await table.findUnique({ where: { requestId: (c as { requestId: string }).requestId } }))
+    return null;
+  const r = await table.updateMany({
+    where: { id, cancelledAt: null },
+    data: { cancelledAt: new Date(), cancelledBy: actor.id, cancelReason: "Edited" },
+  });
+  check(r.count === 1, "This entry was already edited or deleted. Refresh the page.", 409);
+  return async (result: { number?: string }) => {
+    if (result?.number)
+      await table.updateMany({
+        where: { id },
+        data: { cancelReason: `Edited: now ${result.number}` },
+      });
+  };
+}
+
 export async function executeBook(actorId: string, input: unknown) {
   const c = bookCommand.parse(input);
   return db.$transaction(
     async (tx) => {
       const actor = await tx.user.findUnique({ where: { id: actorId } });
       check(actor?.active, "Unauthorised", 401);
+      const edit = await startEdit(tx, actor, c);
       const result = await run(tx, actor, c);
+      await edit?.(result as { number?: string });
       await tx.auditLog.create({
         data: {
           actorId,
@@ -462,7 +505,20 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
       if (again) return { batch: again.batch, repeated: true };
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"book-trader:" + c.traderId}))`;
       const trader = await findTrader(tx, c.traderId);
-      check(trader.active, "This trader is inactive", 422);
+      check(trader.active || !!c.replacesBatch, "This trader is inactive", 422);
+      if (c.replacesBatch) {
+        // Edit: the old lines and the money received with them are kept as
+        // "Edited"; the corrected receipt keeps the same bill number.
+        const old = await tx.deliveryReceipt.findFirst({
+          where: { batch: c.replacesBatch, cancelledAt: null },
+        });
+        check(old, "This receipt was already edited or deleted. Refresh the page.", 409);
+        const owner = await tx.customer.findUnique({ where: { id: old.customerId } });
+        check(owner?.traderId === trader.id, "Receipt belongs to another trader", 422);
+        const data = { cancelledAt: new Date(), cancelledBy: actor.id, cancelReason: "Edited" };
+        await tx.deliveryReceipt.updateMany({ where: { batch: c.replacesBatch, cancelledAt: null }, data });
+        await tx.duePayment.updateMany({ where: { batch: c.replacesBatch, cancelledAt: null }, data });
+      }
       const { who, day } = await entryFor(tx, actor, admin, undefined, c.date);
       // The trader's own account (made once, hidden from the shop list).
       const account =
@@ -483,7 +539,7 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
           },
         }));
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"book-shop:" + account.id}))`;
-      const batch = await nextNumber(tx, "T");
+      const batch = c.replacesBatch ?? (await nextNumber(tx, "T"));
       let total = D(0);
       for (const [i, l] of c.lines.entries()) {
         const amount = receiptAmount(l.kg, l.rate);
@@ -711,7 +767,12 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
           category: c.category,
           amount: c.amount,
           note: c.note,
-          photo: c.photo ?? null,
+          // Edited without a new photo: keep the old one.
+          photo:
+            c.photo ??
+            (c.replaces
+              ? ((await tx.driverExpense.findUnique({ where: { id: c.replaces }, select: { photo: true } }))?.photo ?? null)
+              : null),
           actorId: actor.id,
         },
         select: { id: true },
@@ -1083,7 +1144,12 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
           paidVia: c.paidVia,
           vehicle: c.vehicle ?? "",
           note: c.note,
-          photo: c.photo ?? null,
+          // Edited without a new photo: keep the old one.
+          photo:
+            c.photo ??
+            (c.replaces
+              ? ((await tx.businessExpense.findUnique({ where: { id: c.replaces }, select: { photo: true } }))?.photo ?? null)
+              : null),
           actorId: actor.id,
         },
         select: { id: true },

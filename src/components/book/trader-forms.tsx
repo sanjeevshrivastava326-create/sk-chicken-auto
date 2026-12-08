@@ -295,14 +295,27 @@ export function TraderCollectForm({
 type TraderLine = { deliveredAt: string; birds: string; kg: string; rate: string };
 const emptyLine = (rate = ""): TraderLine => ({ deliveredAt: "", birds: "", kg: "", rate });
 
+export type TraderReceiptEdit = {
+  batch: string;
+  date: string;
+  lines: { deliveredAt: string; birds: number | null; kg: string; rate: string }[];
+  cash: string;
+  upi: string;
+  upiRef: string;
+  note: string;
+};
+
 export function TraderReceiptForm({
   traderId,
   traderName,
   due,
   lastRate,
+  edit,
 }: {
   traderId: string;
   traderName: string;
+  /** Editing: corrected copy keeps the bill number; the old one is kept as "Edited". */
+  edit?: TraderReceiptEdit;
   /** What he owes before this receipt. */
   due: number;
   lastRate: string | null;
@@ -310,12 +323,21 @@ export function TraderReceiptForm({
   const router = useRouter();
   const { send, busy, error } = useBook();
   const requestId = useRef(newRequestId());
-  const [date, setDate] = useState(todayIst());
-  const [lines, setLines] = useState<TraderLine[]>([emptyLine(lastRate ?? "")]);
-  const [cash, setCash] = useState("");
-  const [upi, setUpi] = useState("");
-  const [upiRef, setUpiRef] = useState("");
-  const [note, setNote] = useState("");
+  const [date, setDate] = useState(edit?.date ?? todayIst());
+  const [lines, setLines] = useState<TraderLine[]>(
+    edit
+      ? edit.lines.map((l) => ({
+          deliveredAt: l.deliveredAt,
+          birds: l.birds ? String(l.birds) : "",
+          kg: String(Number(l.kg)),
+          rate: l.rate,
+        }))
+      : [emptyLine(lastRate ?? "")],
+  );
+  const [cash, setCash] = useState(Number(edit?.cash) > 0 ? edit!.cash : "");
+  const [upi, setUpi] = useState(Number(edit?.upi) > 0 ? edit!.upi : "");
+  const [upiRef, setUpiRef] = useState(edit?.upiRef ?? "");
+  const [note, setNote] = useState(edit?.note ?? "");
   const setLine = (i: number, k: keyof TraderLine, v: string) =>
     setLines((ls) => ls.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
   const amounts = lines.map((l) => Number(total(l.kg, l.rate)) || 0);
@@ -335,6 +357,7 @@ export function TraderReceiptForm({
           {
             type: "createTraderReceipt",
             requestId: requestId.current,
+            ...(edit ? { replacesBatch: edit.batch } : {}),
             traderId,
             date,
             lines: lines.map((l) => ({
@@ -348,7 +371,7 @@ export function TraderReceiptForm({
             upiRef: Number(upi) > 0 ? upiRef : "",
             note,
           },
-          "Trader receipt saved",
+          edit ? "Trader receipt updated" : "Trader receipt saved",
         );
         if (r) router.push(`/traders/${traderId}/receipts/${r.batch}`);
       }}
@@ -484,7 +507,9 @@ export function TraderReceiptForm({
       )}
       <ErrorLine error={error} />
       <button className="primary bk-save" disabled={busy || !ready || balance < -0.001}>
-        {busy ? "Saving…" : `Save trader receipt · ${rupees(sum)}`}
+        {busy
+          ? "Saving…"
+          : `${edit ? "Save changes" : "Save trader receipt"} · ${rupees(sum)}`}
       </button>
     </form>
   );

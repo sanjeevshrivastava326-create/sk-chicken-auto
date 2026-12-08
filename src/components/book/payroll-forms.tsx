@@ -421,7 +421,10 @@ export function SalaryEntryForm({
   staffId,
   month,
   balance,
+  edit,
 }: {
+  /** Editing an entry (old one kept as "Edited"). */
+  edit?: { id: string; kind: string; amount: string; date: string; note: string };
   staffId: string;
   month: string;
   balance: number;
@@ -429,10 +432,10 @@ export function SalaryEntryForm({
   const router = useRouter();
   const { send, busy, error } = useBook();
   const requestId = useRef(newRequestId());
-  const [kind, setKind] = useState("ADVANCE");
-  const [amount, setAmount] = useState("");
-  const [date, setDate] = useState(todayIst());
-  const [note, setNote] = useState("");
+  const [kind, setKind] = useState(edit?.kind ?? "ADVANCE");
+  const [amount, setAmount] = useState(edit?.amount ?? "");
+  const [date, setDate] = useState(edit?.date ?? todayIst());
+  const [note, setNote] = useState(edit?.note ?? "");
   return (
     <form
       className="bk-form"
@@ -443,6 +446,7 @@ export function SalaryEntryForm({
           {
             type: "addSalaryEntry",
             requestId: requestId.current,
+            ...(edit ? { replaces: edit.id } : {}),
             staffId,
             kind,
             amount: Number(amount || 0).toFixed(2),
@@ -450,8 +454,9 @@ export function SalaryEntryForm({
             month,
             note,
           },
-          "Saved",
+          edit ? "Entry updated" : "Saved",
         );
+        if (r && edit) return router.push(`/staff/${staffId}?month=${month}`);
         if (r) {
           requestId.current = newRequestId();
           setAmount("");

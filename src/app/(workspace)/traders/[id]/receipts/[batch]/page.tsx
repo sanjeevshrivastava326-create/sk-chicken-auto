@@ -5,6 +5,7 @@ import { getSettings, listTraders, traderReceipt } from "@/lib/book/queries";
 import { waNumber } from "@/lib/book/share";
 import { BillShare, type Bill } from "@/components/book/bill-share";
 import { DeleteTraderReceipt } from "@/components/book/trader-forms";
+import { EditLink } from "@/components/book/edit-link";
 import { inr, quantity, when } from "@/lib/format";
 export const metadata = { title: "Trader receipt" };
 export const dynamic = "force-dynamic";
@@ -122,7 +123,8 @@ export default async function TraderReceiptPage({
             </p>
             <BillShare bill={bill} />
           </section>
-          <section className="bk-section">
+          <section className="bk-section action-row">
+            <EditLink href={`/traders/${id}/receipts/new?edit=${batch}`} />
             <DeleteTraderReceipt batch={batch} />
           </section>
         </>

@@ -19,14 +19,18 @@ import {
   ConfirmHandover,
   DriverActive,
 } from "@/components/book/forms";
+import { EditLink, EditingNote } from "@/components/book/edit-link";
 export const metadata = { title: "Driver" };
 export const dynamic = "force-dynamic";
 
 export default async function DriverPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ edit?: string }>;
 }) {
+  const editId = (await searchParams).edit;
   const user = await requireUser("bookAdmin");
   const { id } = await params;
   const today = businessDate();
@@ -48,6 +52,12 @@ export default async function DriverPage({
     listCash(user, { driverId: id, limit: 100 }),
   ]);
   if (!d) notFound();
+  // Owner editing an advance or a handover.
+  const editing = cash.find((x) => x.id === editId && !x.cancelledAt);
+  const editOf = (kind: "ADVANCE" | "HANDOVER") =>
+    editing?.kind === kind
+      ? { id: editing.id, amount: editing.amount, note: editing.note, date: editing.date }
+      : undefined;
   return (
     <div className="bk-page">
       <header className="bk-title-row">
@@ -130,8 +140,11 @@ export default async function DriverPage({
 
       <div className="bk-two-col">
         <section className="bk-card" aria-labelledby="adv">
-          <h2 id="adv">Give advance</h2>
+          <h2 id="adv">{editOf("ADVANCE") ? "Edit advance" : "Give advance"}</h2>
+          {editOf("ADVANCE") && <EditingNote what="advance" back={`/drivers/${d.id}`} />}
           <CashForm
+            key={editOf("ADVANCE")?.id ?? "adv"}
+            edit={editOf("ADVANCE")}
             kind="giveAdvance"
             driverId={d.id}
             label="Advance amount (₹)"
@@ -139,11 +152,16 @@ export default async function DriverPage({
           />
         </section>
         <section className="bk-card" aria-labelledby="recv">
-          <h2 id="recv">Record cash received</h2>
+          <h2 id="recv">
+            {editOf("HANDOVER") ? "Edit cash received" : "Record cash received"}
+          </h2>
+          {editOf("HANDOVER") && <EditingNote what="entry" back={`/drivers/${d.id}`} />}
           <CashForm
+            key={editOf("HANDOVER")?.id ?? "recv"}
+            edit={editOf("HANDOVER")}
             kind="handover"
             driverId={d.id}
-            max={Number(d.cashInHand)}
+            max={Number(d.cashInHand) + Number(editOf("HANDOVER")?.amount ?? 0)}
             label="Cash received (₹)"
             withDate
           />
@@ -160,6 +178,7 @@ export default async function DriverPage({
               {x.kind === "HANDOVER" && !x.confirmedAt && (
                 <ConfirmHandover id={x.id} amount={x.amount} driver={d.name} />
               )}
+              {!x.cancelledAt && <EditLink href={`/drivers/${d.id}?edit=${x.id}#adv`} />}
               <CancelControl type="cancelCash" id={x.id} what="entry" />
             </>
           )}
@@ -171,7 +190,10 @@ export default async function DriverPage({
           expenses={expenses}
           showDriver={false}
           actions={(e) => (
-            <CancelControl type="cancelExpense" id={e.id} what="expense" />
+            <>
+              {!e.cancelledAt && <EditLink href={`/trip-expenses?edit=${e.id}`} />}
+              <CancelControl type="cancelExpense" id={e.id} what="expense" />
+            </>
           )}
         />
       </section>

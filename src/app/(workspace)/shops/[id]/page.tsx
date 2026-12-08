@@ -13,6 +13,7 @@ import { ShareWhatsApp } from "@/components/book/share-whatsapp";
 import { paymentMessage, reminderMessage, waNumber } from "@/lib/book/share";
 import { messagingEnabled } from "@/lib/integrations/whatsapp/config";
 import { inr, when } from "@/lib/format";
+import { EditLink } from "@/components/book/edit-link";
 import { CancelControl, RateForm } from "@/components/book/forms";
 import { EditShop } from "@/components/book/new-shop";
 export const metadata = { title: "Shop" };
@@ -196,6 +197,9 @@ export default async function ShopPage({
                     <span className="bk-pay">Paid {inr(l.paid)}</span>
                   )}
                   <span className="bk-pay">Balance {inr(l.balance)}</span>
+                  {admin && l.kind === "PAYMENT" && !l.cancelled && (
+                    <EditLink href={`/collect?edit=${l.id}`} />
+                  )}
                   {admin && l.kind === "PAYMENT" && !l.cancelled && (
                     <CancelControl
                       type="cancelDuePayment"

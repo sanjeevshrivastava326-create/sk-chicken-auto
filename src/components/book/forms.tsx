@@ -16,20 +16,37 @@ const ErrorLine = ({ error }: { error: string | null }) =>
   ) : null;
 
 // ---------- Collect a due payment ----------
+export type PaymentEdit = {
+  id: string;
+  number: string;
+  customerId: string;
+  collectorId: string;
+  date: string;
+  cash: string;
+  upi: string;
+  upiRef: string;
+  note: string;
+};
+
 export function CollectForm({
   shops,
   initialShopId,
   people,
   payee = null,
+  edit,
 }: {
+  /** Owner editing a saved payment: saved as a new one, old kept as "Edited". */
+  edit?: PaymentEdit;
   shops: ShopOption[];
   initialShopId?: string;
   /** Owner only: who collected the money. */
   people?: Person[];
   payee?: Payee | null;
 }) {
-  const [collectorId, setCollectorId] = useState(people?.[0]?.id ?? "");
-  const [date, setDate] = useState(todayIst());
+  const [collectorId, setCollectorId] = useState(
+    edit?.collectorId ?? people?.[0]?.id ?? "",
+  );
+  const [date, setDate] = useState(edit?.date ?? todayIst());
   const entry = people && (
     <OwnerEntry
       people={people}
@@ -43,12 +60,12 @@ export function CollectForm({
   const router = useRouter();
   const { send, busy, error } = useBook();
   const requestId = useRef(newRequestId());
-  const [shopId, setShopId] = useState(initialShopId ?? "");
+  const [shopId, setShopId] = useState(edit?.customerId ?? initialShopId ?? "");
   const [q, setQ] = useState("");
-  const [cash, setCash] = useState("");
-  const [upi, setUpi] = useState("");
-  const [upiRef, setUpiRef] = useState("");
-  const [note, setNote] = useState("");
+  const [cash, setCash] = useState(Number(edit?.cash) > 0 ? edit!.cash : "");
+  const [upi, setUpi] = useState(Number(edit?.upi) > 0 ? edit!.upi : "");
+  const [upiRef, setUpiRef] = useState(edit?.upiRef ?? "");
+  const [note, setNote] = useState(edit?.note ?? "");
   const shop = shops.find((s) => s.id === shopId);
   const owing = shops.filter((s) => Number(s.due) > 0);
   const list = useMemo(() => {
@@ -62,7 +79,12 @@ export function CollectForm({
     ).slice(0, 40);
   }, [q, shops, owing]);
   const paid = Number(cash || 0) + Number(upi || 0);
-  const due = Number(shop?.due ?? 0);
+  // While editing, the old payment is given back to the due.
+  const due =
+    Number(shop?.due ?? 0) +
+    (edit && shop?.id === edit.customerId
+      ? Number(edit.cash) + Number(edit.upi)
+      : 0);
 
   if (!shop)
     return (
@@ -113,6 +135,7 @@ export function CollectForm({
           {
             type: "collectDue",
             requestId: requestId.current,
+            ...(edit ? { replaces: edit.id } : {}),
             customerId: shop.id,
             cash: Number(cash || 0).toFixed(2),
             upi: Number(upi || 0).toFixed(2),
@@ -120,7 +143,7 @@ export function CollectForm({
             note,
             ...(people ? { collectorId, date } : {}),
           },
-          "Payment saved",
+          edit ? "Payment updated" : "Payment saved",
         );
         if (r) router.push(`/shops/${shop.id}?paid=${r.number}`);
       }}
@@ -217,7 +240,9 @@ export function CollectForm({
           className="primary bk-save"
           disabled={busy || !(paid > 0) || paid > due + 0.001}
         >
-          {busy ? "Saving…" : `Save payment · ${rupees(paid)}`}
+          {busy
+            ? "Saving…"
+            : `${edit ? "Save changes" : "Save payment"} · ${rupees(paid)}`}
         </button>
       </div>
     </form>
@@ -238,18 +263,31 @@ export const categoryLabel = (c: string) =>
 export function ExpenseForm({
   drivers,
   onDone,
+  edit,
 }: {
+  /** Owner editing a trip expense (old one kept as "Edited"). */
+  edit?: {
+    id: string;
+    driverId: string;
+    date: string;
+    category: string;
+    amount: string;
+    note: string;
+  };
   drivers?: { id: string; name: string }[];
   onDone?: () => void;
 }) {
   const { send, busy, error, setError } = useBook();
   const requestId = useRef(newRequestId());
-  const [category, setCategory] = useState("PETROL");
-  const [amount, setAmount] = useState("");
-  const [note, setNote] = useState("");
+  const router = useRouter();
+  const [category, setCategory] = useState(edit?.category ?? "PETROL");
+  const [amount, setAmount] = useState(edit?.amount ?? "");
+  const [note, setNote] = useState(edit?.note ?? "");
   const [photo, setPhoto] = useState<string | null>(null);
-  const [driverId, setDriverId] = useState(drivers?.[0]?.id ?? "");
-  const [date, setDate] = useState(todayIst());
+  const [driverId, setDriverId] = useState(
+    edit?.driverId ?? drivers?.[0]?.id ?? "",
+  );
+  const [date, setDate] = useState(edit?.date ?? todayIst());
   const file = useRef<HTMLInputElement>(null);
   return (
     <form
@@ -262,14 +300,16 @@ export function ExpenseForm({
           {
             type: "addExpense",
             requestId: requestId.current,
+            ...(edit ? { replaces: edit.id } : {}),
             ...(drivers ? { driverId, date } : {}),
             category,
             amount: Number(amount).toFixed(2),
             note,
             ...(photo ? { photo } : {}),
           },
-          "Expense saved",
+          edit ? "Expense updated" : "Expense saved",
         );
+        if (r && edit) return router.push("/trip-expenses");
         if (r) {
           requestId.current = newRequestId();
           setAmount("");
@@ -377,7 +417,10 @@ export function CashForm({
   max,
   label,
   withDate,
+  edit,
 }: {
+  /** Owner editing an advance or handover (old one kept as "Edited"). */
+  edit?: { id: string; amount: string; note: string; date: string };
   kind: "handover" | "giveAdvance";
   driverId?: string;
   max?: number;
@@ -387,9 +430,10 @@ export function CashForm({
 }) {
   const { send, busy, error } = useBook();
   const requestId = useRef(newRequestId());
-  const [amount, setAmount] = useState("");
-  const [note, setNote] = useState("");
-  const [date, setDate] = useState(todayIst());
+  const router = useRouter();
+  const [amount, setAmount] = useState(edit?.amount ?? "");
+  const [note, setNote] = useState(edit?.note ?? "");
+  const [date, setDate] = useState(edit?.date ?? todayIst());
   return (
     <form
       className="bk-inline-form"
@@ -400,13 +444,15 @@ export function CashForm({
           {
             type: kind,
             requestId: requestId.current,
+            ...(edit ? { replaces: edit.id } : {}),
             ...(driverId ? { driverId } : {}),
             amount: Number(amount || 0).toFixed(2),
             note,
             ...(withDate ? { date } : {}),
           },
-          kind === "handover" ? "Handover saved" : "Advance saved",
+          edit ? "Entry updated" : kind === "handover" ? "Handover saved" : "Advance saved",
         );
+        if (r && edit && driverId) return router.push(`/drivers/${driverId}`);
         if (r) {
           requestId.current = newRequestId();
           setAmount("");

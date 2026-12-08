@@ -10,6 +10,7 @@ import { BUSINESS_EXPENSE_SUGGESTIONS } from "@/lib/book/validation";
 import { inr, when } from "@/lib/format";
 import { CancelControl } from "@/components/book/forms";
 import { ShopExpenseForm } from "@/components/book/shop-expense-form";
+import { EditLink, EditingNote } from "@/components/book/edit-link";
 export const metadata = { title: "Expenses" };
 export const dynamic = "force-dynamic";
 
@@ -19,8 +20,13 @@ const monthName = (m: string) =>
   );
 const VIA: Record<string, string> = { CASH: "Cash", UPI: "UPI", BANK: "Bank" };
 
-export default async function Costs() {
+export default async function Costs({
+  searchParams,
+}: {
+  searchParams: Promise<{ edit?: string }>;
+}) {
   await requireUser("bookAdmin");
+  const editId = (await searchParams).edit;
   const today = businessDate();
   const month = today.slice(0, 7);
   const [rows, used] = await Promise.all([
@@ -30,6 +36,7 @@ export default async function Costs() {
   // Most-used first, then the common list.
   const categories = [...new Set([...used, ...BUSINESS_EXPENSE_SUGGESTIONS])];
   const live = rows.filter((r) => !r.cancelledAt);
+  const editing = live.find((r) => r.id === editId);
   const total = live.reduce((t, r) => t + Number(r.amount), 0);
   const byCat = [
     ...live
@@ -53,8 +60,13 @@ export default async function Costs() {
         miscellaneous. All of them count in Profit.
       </p>
       <section className="bk-section" aria-labelledby="add">
-        <h2 id="add">Add an expense</h2>
-        <ShopExpenseForm categories={categories} />
+        <h2 id="add">{editing ? "Edit expense" : "Add an expense"}</h2>
+        {editing && <EditingNote what="expense" back="/costs" />}
+        <ShopExpenseForm
+          key={editing?.id ?? "new"}
+          categories={categories}
+          edit={editing}
+        />
       </section>
       <section className="bk-section" aria-labelledby="month">
         <div className="bk-section-head">
@@ -105,6 +117,7 @@ export default async function Costs() {
                       <Paperclip size={13} aria-hidden="true" /> Bill
                     </a>
                   )}
+                  {!e.cancelledAt && <EditLink href={`/costs?edit=${e.id}`} />}
                   {!e.cancelledAt && (
                     <CancelControl
                       type="cancelBusinessExpense"

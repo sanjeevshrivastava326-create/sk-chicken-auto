@@ -752,6 +752,8 @@ export type PurchaseRow = {
   birds: number | null;
   rate: string;
   amount: string;
+  cash: string;
+  upi: string;
   paid: string;
   due: string;
   note: string;
@@ -782,6 +784,8 @@ export async function listPurchases(
     birds: p.birds,
     rate: D(p.rate).toFixed(2),
     amount: D(p.amount).toFixed(2),
+    cash: D(p.cash).toFixed(2),
+    upi: D(p.upi).toFixed(2),
     paid: D(p.cash).plus(p.upi).toFixed(2),
     due: D(p.amount).minus(p.cash).minus(p.upi).toFixed(2),
     note: p.note,
@@ -1206,7 +1210,7 @@ export async function listTraderReceipts(
     FROM "DeliveryReceipt" r JOIN "Customer" cu ON cu.id=r."customerId"
     WHERE cu."traderId"=${traderId} AND cu."traderAccount" AND r.batch IS NOT NULL AND r."cancelledAt" IS NULL
     GROUP BY r.batch
-    ORDER BY min(r."createdAt") DESC
+    ORDER BY (SELECT min(b."createdAt") FROM "DeliveryReceipt" b WHERE b.batch=r.batch) DESC
     LIMIT 200`;
   return rows.map((r) => ({
     batch: r.batch,
@@ -1265,8 +1269,12 @@ export async function traderReceipt(
   const since = first.createdAt;
   const [prev] = await c.$queryRaw<{ v: Prisma.Decimal }[]>`
     SELECT (SELECT "openingDue" FROM "Customer" WHERE id=${first.customerId})
-      + COALESCE((SELECT sum(amount-cash-upi) FROM "DeliveryReceipt" WHERE "customerId"=${first.customerId} AND "cancelledAt" IS NULL AND "createdAt" < ${since}),0)
-      - COALESCE((SELECT sum(cash+upi) FROM "DuePayment" WHERE "customerId"=${first.customerId} AND "cancelledAt" IS NULL AND "createdAt" < ${since}),0) AS v`;
+      + COALESCE((SELECT sum(r.amount-r.cash-r.upi) FROM "DeliveryReceipt" r WHERE r."customerId"=${first.customerId} AND r."cancelledAt" IS NULL
+          AND r.batch IS DISTINCT FROM ${batch}
+          AND COALESCE((SELECT min(b."createdAt") FROM "DeliveryReceipt" b WHERE b.batch=r.batch), r."createdAt") < ${since}),0)
+      - COALESCE((SELECT sum(p.cash+p.upi) FROM "DuePayment" p WHERE p."customerId"=${first.customerId} AND p."cancelledAt" IS NULL
+          AND p.batch IS DISTINCT FROM ${batch}
+          AND COALESCE((SELECT min(b."createdAt") FROM "DeliveryReceipt" b WHERE b.batch=p.batch), p."createdAt") < ${since}),0) AS v`;
   const pays = await c.$queryRaw<
     { id: string; number: string; date: string; cash: Prisma.Decimal; upi: Prisma.Decimal; cancelledAt: Date | null }[]
   >`

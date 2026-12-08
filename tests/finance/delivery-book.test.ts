@@ -1049,3 +1049,77 @@ it("BK-TR trader receipt: a line per drop, received money, balance, hidden accou
     book(owner, { type: "cancelTraderReceipt", batch: r.batch, reason: "again" }),
   ).rejects.toMatchObject({ status: 409 });
 });
+
+it("BK-EDIT owner edits receipts, payments, purchases and trader receipts; old kept as Edited", async () => {
+  const s = await book(owner, {
+    type: "createShop",
+    name: "Edit Shop " + randomUUID().slice(0, 6),
+    mobile: "9876500005",
+  });
+  // Receipt: 10 kg × 100, paid 300 → due 700; edited to 12 kg × 110, paid 500 → due 820.
+  const r = await book(owner, {
+    type: "createReceipt", requestId: randomUUID(), customerId: s.id,
+    kg: "10", rate: "100", cash: "300", upi: "0",
+  });
+  expect((await shopDue(s.id)).toFixed(2)).toBe("700.00");
+  const editReq = randomUUID();
+  const edit = { type: "createReceipt", requestId: editReq, replaces: r.id, customerId: s.id, kg: "12", rate: "110", cash: "500", upi: "0" };
+  const n = await book(owner, edit);
+  expect((await shopDue(s.id)).toFixed(2)).toBe("820.00");
+  const old = await db.deliveryReceipt.findUnique({ where: { id: r.id } });
+  expect(old?.cancelReason).toBe(`Edited: now ${n.number}`);
+  // Sent twice: no second copy, no error.
+  expect((await book(owner, edit)).id).toBe(n.id);
+  // Editing the already-edited one again is refused.
+  await expect(
+    book(owner, { ...edit, requestId: randomUUID() }),
+  ).rejects.toMatchObject({ status: 409 });
+  // Drivers cannot edit.
+  await expect(
+    book(driver, { ...edit, requestId: randomUUID(), replaces: n.id }),
+  ).rejects.toMatchObject({ status: 403 });
+
+  // Payment 820 → edited to 800: due 20. The old 820 counts as given back while editing.
+  const p = await book(owner, {
+    type: "collectDue", requestId: randomUUID(), customerId: s.id, cash: "820", upi: "0",
+  });
+  expect((await shopDue(s.id)).toFixed(2)).toBe("0.00");
+  await book(owner, {
+    type: "collectDue", requestId: randomUUID(), replaces: p.id, customerId: s.id, cash: "800", upi: "0",
+  });
+  expect((await shopDue(s.id)).toFixed(2)).toBe("20.00");
+
+  // Purchase edit.
+  const b = await book(owner, {
+    type: "createPurchase", requestId: randomUUID(), supplier: "Edit Farm", kg: "100", rate: "90", cash: "0", upi: "0",
+  });
+  const b2 = await book(owner, {
+    type: "createPurchase", requestId: randomUUID(), replaces: b.id, supplier: "Edit Farm", kg: "105", rate: "90", cash: "0", upi: "0",
+  });
+  const ps = await listPurchases({ limit: 1000 });
+  expect(ps.find((x) => x.id === b.id)?.cancelledAt).not.toBeNull();
+  expect(ps.find((x) => x.id === b2.id)?.kg).toBe("105");
+
+  // Trader receipt edit keeps its bill number; the next bill's previous follows.
+  const t = await book(owner, {
+    type: "createTrader", name: "Edit Agent " + randomUUID().slice(0, 6), mobile: "9876500006", weeklyBill: false,
+  });
+  const tr = (lines: unknown[], extra: Record<string, unknown> = {}) =>
+    book(owner, {
+      type: "createTraderReceipt", requestId: randomUUID(), traderId: t.id,
+      lines, cash: "0", upi: "0", upiRef: "", ...extra,
+    });
+  const t1 = await tr([{ deliveredAt: "A", kg: "10", rate: "100" }]);
+  const t2 = await tr([{ deliveredAt: "B", kg: "5", rate: "100" }]);
+  expect((await traderReceipt(t2.batch))?.previous).toBe("1000.00");
+  const t1b = await tr([{ deliveredAt: "A", kg: "12", rate: "100" }], { replacesBatch: t1.batch, cash: "200" });
+  expect(t1b.batch).toBe(t1.batch);
+  const v1 = await traderReceipt(t1.batch);
+  expect(v1?.lines.map((l) => l.kg)).toEqual(["12.000"]);
+  expect(v1?.received).toBe("200.00");
+  expect(v1?.balance).toBe("1000.00");
+  // T2 came after T1, so it still sees T1 (now 1200 − 200 received).
+  expect((await traderReceipt(t2.batch))?.previous).toBe("1000.00");
+  expect((await listTraders({ id: t.id }))[0].due).toBe("1500.00");
+  expect((await listTraderReceipts(t.id)).map((x) => x.batch)).toEqual([t2.batch, t1.batch]);
+});

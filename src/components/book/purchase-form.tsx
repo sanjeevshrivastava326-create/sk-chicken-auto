@@ -1,20 +1,42 @@
 "use client";
 import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { cleanNumber, newRequestId, rupees, total, useBook } from "./client";
 import { todayIst } from "./owner-entry";
 
 // Chicken bought from a supplier: kg × rate, paid now in cash / UPI or later.
-export function PurchaseForm({ suppliers }: { suppliers: string[] }) {
+export type PurchaseEdit = {
+  id: string;
+  date: string;
+  supplier: string;
+  kg: string;
+  birds: number | null;
+  rate: string;
+  cash: string;
+  upi: string;
+  note: string;
+};
+const blank0 = (v: string) => (Number(v) > 0 ? v : "");
+
+export function PurchaseForm({
+  suppliers,
+  edit,
+}: {
+  suppliers: string[];
+  /** Editing: the purchase to correct (saved as a new one, old kept as "Edited"). */
+  edit?: PurchaseEdit;
+}) {
+  const router = useRouter();
   const { send, busy, error } = useBook();
   const requestId = useRef(newRequestId());
-  const [date, setDate] = useState(todayIst());
-  const [supplier, setSupplier] = useState(suppliers[0] ?? "");
-  const [kg, setKg] = useState("");
-  const [birds, setBirds] = useState("");
-  const [rate, setRate] = useState("");
-  const [cash, setCash] = useState("");
-  const [upi, setUpi] = useState("");
-  const [note, setNote] = useState("");
+  const [date, setDate] = useState(edit?.date ?? todayIst());
+  const [supplier, setSupplier] = useState(edit?.supplier ?? suppliers[0] ?? "");
+  const [kg, setKg] = useState(edit?.kg ?? "");
+  const [birds, setBirds] = useState(edit?.birds ? String(edit.birds) : "");
+  const [rate, setRate] = useState(edit?.rate ?? "");
+  const [cash, setCash] = useState(blank0(edit?.cash ?? ""));
+  const [upi, setUpi] = useState(blank0(edit?.upi ?? ""));
+  const [note, setNote] = useState(edit?.note ?? "");
   const amount = total(kg, rate);
   const paid = Number(cash || 0) + Number(upi || 0);
   const due = Math.round((amount - paid) * 100) / 100;
@@ -33,6 +55,7 @@ export function PurchaseForm({ suppliers }: { suppliers: string[] }) {
           {
             type: "createPurchase",
             requestId: requestId.current,
+            ...(edit ? { replaces: edit.id } : {}),
             date,
             supplier,
             kg,
@@ -42,8 +65,9 @@ export function PurchaseForm({ suppliers }: { suppliers: string[] }) {
             upi: Number(upi || 0).toFixed(2),
             note,
           },
-          "Purchase saved",
+          edit ? "Purchase updated" : "Purchase saved",
         );
+        if (r && edit) return router.push("/buy");
         if (r) {
           requestId.current = newRequestId();
           setKg("");
@@ -158,7 +182,9 @@ export function PurchaseForm({ suppliers }: { suppliers: string[] }) {
         </p>
       )}
       <button className="primary" disabled={busy}>
-        {busy ? "Saving…" : `Save purchase · ${rupees(amount)}`}
+        {busy
+          ? "Saving…"
+          : `${edit ? "Save changes" : "Save purchase"} · ${rupees(amount)}`}
       </button>
     </form>
   );

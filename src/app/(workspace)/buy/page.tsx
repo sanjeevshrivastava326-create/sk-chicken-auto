@@ -5,17 +5,24 @@ import { listPurchases, supplierNames } from "@/lib/book/queries";
 import { inr, quantity, when } from "@/lib/format";
 import { PurchaseForm } from "@/components/book/purchase-form";
 import { CancelControl } from "@/components/book/forms";
+import { EditLink, EditingNote } from "@/components/book/edit-link";
 export const metadata = { title: "Purchases" };
 export const dynamic = "force-dynamic";
 
-export default async function Purchases() {
+export default async function Purchases({
+  searchParams,
+}: {
+  searchParams: Promise<{ edit?: string }>;
+}) {
   await requireUser("bookAdmin");
+  const editId = (await searchParams).edit;
   const today = businessDate();
   const [rows, suppliers] = await Promise.all([
     listPurchases({ from: shift(today, -30), to: today }),
     supplierNames(),
   ]);
   const live = rows.filter((r) => !r.cancelledAt);
+  const editing = live.find((r) => r.id === editId);
   const todayKg = live
     .filter((r) => r.date === today)
     .reduce((t, r) => t + Number(r.kg), 0);
@@ -30,8 +37,13 @@ export default async function Purchases() {
         {owed > 0 && <span>Still to pay suppliers {inr(owed)}</span>}
       </p>
       <section className="bk-section" aria-labelledby="new-purchase">
-        <h2 id="new-purchase">Chicken bought</h2>
-        <PurchaseForm suppliers={suppliers} />
+        <h2 id="new-purchase">{editing ? `Edit ${editing.number}` : "Chicken bought"}</h2>
+        {editing && <EditingNote what="purchase" back="/buy" />}
+        <PurchaseForm
+          key={editing?.id ?? "new"}
+          suppliers={suppliers}
+          edit={editing}
+        />
       </section>
       <section className="bk-section" aria-labelledby="recent">
         <h2 id="recent">Last 30 days</h2>
@@ -63,6 +75,7 @@ export default async function Purchases() {
                   {!r.cancelledAt && Number(r.due) > 0 && (
                     <span className="bk-pay later">To pay {inr(r.due)}</span>
                   )}
+                  {!r.cancelledAt && <EditLink href={`/buy?edit=${r.id}`} />}
                   {!r.cancelledAt && (
                     <CancelControl
                       type="cancelPurchase"
