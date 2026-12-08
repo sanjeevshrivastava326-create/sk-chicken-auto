@@ -64,6 +64,8 @@ export async function listShops(
     FROM "Customer" c
     WHERE (${opts.id ?? null}::text IS NULL OR c.id=${opts.id ?? null})
       AND (${opts.traderId ?? null}::text IS NULL OR c."traderId"=${opts.traderId ?? null})
+      -- A trader's own account (trader receipts) is not a shop.
+      AND (${opts.id ?? null}::text IS NOT NULL OR NOT c."traderAccount")
       AND (${!!opts.activeOnly}::boolean = false OR c.active)
       AND (${q}::text IS NULL OR c.name ILIKE ${q} OR c.mobile ILIKE ${q} OR c.code ILIKE ${q})
     ORDER BY c.active DESC, c.name
@@ -95,6 +97,10 @@ export type Receipt = {
   signedBy: string;
   vehicle: string;
   birds: number | null;
+  /** Trader receipts: where the trader took it, and the receipt it is part of. */
+  deliveredAt: string;
+  batch: string | null;
+  traderId: string | null;
   paperSigned: boolean;
   hasSignature: boolean;
   hasPaperPhoto: boolean;
@@ -132,6 +138,9 @@ const receiptRow = (r: Record<string, unknown>): Receipt => {
     signedBy: String(r.signedBy),
     vehicle: String(r.vehicle ?? ""),
     birds: r.birds == null ? null : Number(r.birds),
+    deliveredAt: String(r.deliveredAt ?? ""),
+    batch: r.batch == null ? null : String(r.batch),
+    traderId: r.traderId == null ? null : String(r.traderId),
     paperSigned: Boolean(r.paperSigned),
     hasPaperPhoto: Boolean(r.hasPaperPhoto),
     hasSignature: Boolean(r.hasSignature),
@@ -164,7 +173,7 @@ export async function listReceipts(
   const driver = isAdmin(viewer.role) ? (f.driverId ?? null) : viewer.id;
   const rows = await c.$queryRaw<Record<string, unknown>[]>`
     SELECT r.id,r.number,r.date,r."customerId",c.name AS shop,r."driverId",u.name AS driver,r.kg,r.rate,r."shopRate",
-      r.amount,r.cash,r.upi,r."upiRef",r."signedBy",r.vehicle,r.birds,r."paperSigned",(r."paperPhoto" IS NOT NULL) AS "hasPaperPhoto",(r.signature IS NOT NULL) AS "hasSignature",r."enteredBy" AS "enteredById",e.name AS "enteredByName",r.note,r."confirmedAt",r."confirmedVia",r."cancelledAt",r."cancelReason",r."createdAt",
+      r.amount,r.cash,r.upi,r."upiRef",r."signedBy",r.vehicle,r.birds,r."deliveredAt",r.batch,c."traderId",r."paperSigned",(r."paperPhoto" IS NOT NULL) AS "hasPaperPhoto",(r.signature IS NOT NULL) AS "hasSignature",r."enteredBy" AS "enteredById",e.name AS "enteredByName",r.note,r."confirmedAt",r."confirmedVia",r."cancelledAt",r."cancelReason",r."createdAt",
       (SELECT COALESCE(upper(s.delivery),s.status) FROM "NotificationState" s WHERE s."sourceType"='DeliveryReceipt' AND s."sourceId"=r.id ORDER BY s."createdAt" DESC LIMIT 1) AS whatsapp
     FROM "DeliveryReceipt" r JOIN "Customer" c ON c.id=r."customerId" JOIN "User" u ON u.id=r."driverId" LEFT JOIN "User" e ON e.id=r."enteredBy"
     WHERE (${f.id ?? null}::text IS NULL OR r.id=${f.id ?? null})
@@ -1013,7 +1022,7 @@ export async function listTraders(
 ): Promise<Trader[]> {
   const rows = await c.$queryRaw<(Omit<Trader, "due"> & { due: Prisma.Decimal })[]>`
     SELECT t.id,t.name,t.mobile,t.whatsapp,t."weeklyBill",t.active,
-      (SELECT count(*)::int FROM "Customer" c WHERE c."traderId"=t.id) AS shops,
+      (SELECT count(*)::int FROM "Customer" c WHERE c."traderId"=t.id AND NOT c."traderAccount") AS shops,
       COALESCE((SELECT sum(c."openingDue") FROM "Customer" c WHERE c."traderId"=t.id),0)
         + COALESCE((SELECT sum(r.amount-r.cash-r.upi) FROM "DeliveryReceipt" r JOIN "Customer" c ON c.id=r."customerId" WHERE c."traderId"=t.id AND r."cancelledAt" IS NULL),0)
         - COALESCE((SELECT sum(p.cash+p.upi) FROM "DuePayment" p JOIN "Customer" c ON c.id=p."customerId" WHERE c."traderId"=t.id AND p."cancelledAt" IS NULL),0) AS due
@@ -1082,7 +1091,7 @@ export async function partyBill(
       upi: Prisma.Decimal;
     }[]
   >`
-    SELECT r.id,r.number,r.date,c.name AS shop,r.birds,r.kg,r.rate,r.amount,r.cash,r.upi
+    SELECT r.id,r.number,r.date,COALESCE(NULLIF(r."deliveredAt",''),c.name) AS shop,r.birds,r.kg,r.rate,r.amount,r.cash,r.upi
     FROM "DeliveryReceipt" r JOIN "Customer" c ON c.id=r."customerId"
     WHERE r."customerId" = ANY(${ids}::text[]) AND r."cancelledAt" IS NULL
       AND r.date BETWEEN ${from} AND ${to}
@@ -1165,4 +1174,130 @@ export async function weeklyParties(from: string, to: string, c: Client = db) {
     out.push({ kind: "shop", id: s.id, name: s.name, shops: 1, week: b.charged, due: b.total });
   }
   return out;
+}
+
+/** The trader's own account (where his trader receipts go), if made yet. */
+export async function traderAccountId(traderId: string, c: Client = db) {
+  const a = await c.customer.findFirst({
+    where: { traderId, traderAccount: true },
+    select: { id: true },
+  });
+  return a?.id ?? null;
+}
+
+export type TraderReceiptRow = {
+  batch: string;
+  date: string;
+  lines: number;
+  kg: string;
+  amount: string;
+  received: string;
+};
+/** A trader's receipts, newest first (deleted ones left out). */
+export async function listTraderReceipts(
+  traderId: string,
+  c: Client = db,
+): Promise<TraderReceiptRow[]> {
+  const rows = await c.$queryRaw<
+    { batch: string; date: string; lines: number; kg: Prisma.Decimal; amount: Prisma.Decimal; received: Prisma.Decimal }[]
+  >`
+    SELECT r.batch,min(r.date) AS date,count(*)::int AS lines,sum(r.kg) AS kg,sum(r.amount) AS amount,
+      COALESCE((SELECT sum(p.cash+p.upi) FROM "DuePayment" p WHERE p.batch=r.batch AND p."cancelledAt" IS NULL),0) AS received
+    FROM "DeliveryReceipt" r JOIN "Customer" cu ON cu.id=r."customerId"
+    WHERE cu."traderId"=${traderId} AND cu."traderAccount" AND r.batch IS NOT NULL AND r."cancelledAt" IS NULL
+    GROUP BY r.batch
+    ORDER BY min(r."createdAt") DESC
+    LIMIT 200`;
+  return rows.map((r) => ({
+    batch: r.batch,
+    date: r.date,
+    lines: r.lines,
+    kg: D(r.kg).toFixed(3),
+    amount: D(r.amount).toFixed(2),
+    received: D(r.received).toFixed(2),
+  }));
+}
+
+export type TraderReceipt = {
+  batch: string;
+  traderId: string;
+  date: string;
+  deleted: { at: Date; reason: string } | null;
+  lines: {
+    id: string;
+    number: string;
+    deliveredAt: string;
+    birds: number | null;
+    kg: string;
+    rate: string;
+    amount: string;
+  }[];
+  total: string;
+  previous: string;
+  payments: { id: string; number: string; date: string; label: string; amount: string }[];
+  received: string;
+  balance: string;
+};
+/**
+ * One trader receipt: its lines, the trader's balance before it (everything
+ * on his account saved earlier), the money received with it, and the balance.
+ */
+export async function traderReceipt(
+  batch: string,
+  c: Client = db,
+): Promise<TraderReceipt | null> {
+  const lines = await c.$queryRaw<
+    {
+      id: string; number: string; deliveredAt: string; birds: number | null; kg: Prisma.Decimal; rate: Prisma.Decimal;
+      amount: Prisma.Decimal; date: string; customerId: string; traderId: string; createdAt: Date;
+      cancelledAt: Date | null; cancelReason: string;
+    }[]
+  >`
+    SELECT r.id,r.number,r."deliveredAt",r.birds,r.kg,r.rate,r.amount,r.date,r."customerId",cu."traderId",
+      r."createdAt",r."cancelledAt",r."cancelReason"
+    FROM "DeliveryReceipt" r JOIN "Customer" cu ON cu.id=r."customerId"
+    WHERE r.batch=${batch}
+    ORDER BY r."createdAt",r.number`;
+  if (!lines.length) return null;
+  const live = lines.filter((l) => !l.cancelledAt);
+  const shown = live.length ? live : lines;
+  const first = lines[0];
+  const since = first.createdAt;
+  const [prev] = await c.$queryRaw<{ v: Prisma.Decimal }[]>`
+    SELECT (SELECT "openingDue" FROM "Customer" WHERE id=${first.customerId})
+      + COALESCE((SELECT sum(amount-cash-upi) FROM "DeliveryReceipt" WHERE "customerId"=${first.customerId} AND "cancelledAt" IS NULL AND "createdAt" < ${since}),0)
+      - COALESCE((SELECT sum(cash+upi) FROM "DuePayment" WHERE "customerId"=${first.customerId} AND "cancelledAt" IS NULL AND "createdAt" < ${since}),0) AS v`;
+  const pays = await c.$queryRaw<
+    { id: string; number: string; date: string; cash: Prisma.Decimal; upi: Prisma.Decimal; cancelledAt: Date | null }[]
+  >`
+    SELECT id,number,date,cash,upi,"cancelledAt" FROM "DuePayment" WHERE batch=${batch} ORDER BY number`;
+  const payments = pays
+    .filter((p) => (live.length ? !p.cancelledAt : true))
+    .flatMap((p) => [
+      ...(D(p.cash).gt(0) ? [{ id: p.id, number: p.number, date: p.date, label: "CASH", amount: D(p.cash).toFixed(2) }] : []),
+      ...(D(p.upi).gt(0) ? [{ id: p.id, number: p.number, date: p.date, label: "UPI", amount: D(p.upi).toFixed(2) }] : []),
+    ]);
+  const total = shown.reduce((a, l) => a.plus(l.amount), D(0));
+  const received = payments.reduce((a, p) => a.plus(p.amount), D(0));
+  const previous = D(prev?.v);
+  return {
+    batch,
+    traderId: first.traderId,
+    date: first.date,
+    deleted: live.length ? null : { at: first.cancelledAt!, reason: first.cancelReason },
+    lines: shown.map((l) => ({
+      id: l.id,
+      number: l.number,
+      deliveredAt: l.deliveredAt,
+      birds: l.birds,
+      kg: D(l.kg).toFixed(3),
+      rate: D(l.rate).toFixed(2),
+      amount: D(l.amount).toFixed(2),
+    })),
+    total: total.toFixed(2),
+    previous: previous.toFixed(2),
+    payments,
+    received: received.toFixed(2),
+    balance: previous.plus(total).minus(received).toFixed(2),
+  };
 }

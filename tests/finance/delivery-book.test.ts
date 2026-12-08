@@ -19,6 +19,9 @@ import {
   salaryMonths,
   shopDue,
   shopStatement,
+  listTraderReceipts,
+  traderAccountId,
+  traderReceipt,
 } from "../../src/lib/book/queries";
 import { businessDate } from "../../src/lib/trading/math";
 import { runTool } from "../../src/lib/ai/tools";
@@ -963,4 +966,86 @@ it("BK-RATE2 owner changes a saved receipt's rate; balance follows, old one kept
   await expect(
     book(driver, { type: "changeReceiptRate", id: n.id, requestId: randomUUID(), rate: "175" }),
   ).rejects.toMatchObject({ status: 403 });
+});
+
+it("BK-TR trader receipt: a line per drop, received money, balance, hidden account, delete", async () => {
+  const t = await book(owner, {
+    type: "createTrader",
+    name: "Agent " + randomUUID().slice(0, 6),
+    mobile: "9876500004",
+    weeklyBill: false,
+  });
+  const requestId = randomUUID();
+  const cmd = {
+    type: "createTraderReceipt",
+    requestId,
+    traderId: t.id,
+    lines: [
+      { deliveredAt: "Raju Chicken, Gate 2", birds: 40, kg: "92.5", rate: "105" },
+      { deliveredAt: "Sai Mart", kg: "58", rate: "102" },
+    ],
+    cash: "1000",
+    upi: "500",
+    upiRef: "",
+  };
+  const r = await book(owner, cmd);
+  expect(r.batch).toMatch(/^T\d{5,}$/);
+  expect(r.total).toBe("15628.50"); // 9712.50 + 5916.00
+  // Same request again: nothing new.
+  expect((await book(owner, cmd)).batch).toBe(r.batch);
+  const v = await traderReceipt(r.batch);
+  expect(v?.lines.map((l) => l.deliveredAt)).toEqual(["Raju Chicken, Gate 2", "Sai Mart"]);
+  expect(v?.lines[0].birds).toBe(40);
+  expect(v?.previous).toBe("0.00");
+  expect(v?.received).toBe("1500.00");
+  expect(v?.balance).toBe("14128.50");
+  // He owes it; his own account is not listed as a shop.
+  const [tr] = await listTraders({ id: t.id });
+  expect(tr.due).toBe("14128.50");
+  expect(tr.shops).toBe(0);
+  const account = await traderAccountId(t.id);
+  expect((await listShops()).some((s) => s.id === account)).toBe(false);
+  // The next receipt shows this balance as previous.
+  const r2 = await book(owner, {
+    type: "createTraderReceipt",
+    requestId: randomUUID(),
+    traderId: t.id,
+    lines: [{ deliveredAt: "Sai Mart", kg: "10", rate: "100" }],
+    cash: "0",
+    upi: "0",
+    upiRef: "",
+  });
+  const v2 = await traderReceipt(r2.batch);
+  expect(v2?.previous).toBe("14128.50");
+  expect(v2?.balance).toBe("15128.50");
+  // Cannot receive more than he owes.
+  await expect(
+    book(owner, {
+      type: "createTraderReceipt",
+      requestId: randomUUID(),
+      traderId: t.id,
+      lines: [{ deliveredAt: "X", kg: "1", rate: "100" }],
+      cash: "99999",
+      upi: "0",
+      upiRef: "",
+    }),
+  ).rejects.toMatchObject({ status: 422 });
+  // The trader's dated bill shows where each line was delivered.
+  const bill = await partyBill([account!], v!.date, v!.date);
+  expect(bill.lines.map((l) => l.shop)).toContain("Raju Chicken, Gate 2");
+  // Drivers cannot make or delete trader receipts.
+  await expect(
+    book(driver, { ...cmd, requestId: randomUUID() }),
+  ).rejects.toMatchObject({ status: 403 });
+  await expect(
+    book(driver, { type: "cancelTraderReceipt", batch: r.batch, reason: "test" }),
+  ).rejects.toMatchObject({ status: 403 });
+  // Deleting removes its lines and its payment from his balance.
+  await book(owner, { type: "cancelTraderReceipt", batch: r.batch, reason: "wrong kg" });
+  expect((await listTraders({ id: t.id }))[0].due).toBe("1000.00");
+  expect((await listTraderReceipts(t.id)).map((x) => x.batch)).toEqual([r2.batch]);
+  expect((await traderReceipt(r.batch))?.deleted?.reason).toBe("wrong kg");
+  await expect(
+    book(owner, { type: "cancelTraderReceipt", batch: r.batch, reason: "again" }),
+  ).rejects.toMatchObject({ status: 409 });
 });

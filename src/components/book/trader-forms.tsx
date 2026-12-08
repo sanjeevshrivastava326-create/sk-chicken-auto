@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { cleanNumber, newRequestId, rupees, useBook } from "./client";
+import { cleanNumber, newRequestId, rupees, total, useBook } from "./client";
 import { todayIst } from "./owner-entry";
 
 const ErrorLine = ({ error }: { error: string | null }) =>
@@ -287,6 +287,258 @@ export function TraderCollectForm({
       >
         {busy ? "Saving…" : `Save payment · ${rupees(paid)}`}
       </button>
+    </form>
+  );
+}
+
+// ---------- Trader receipt: a line per drop at his shops ----------
+type TraderLine = { deliveredAt: string; birds: string; kg: string; rate: string };
+const emptyLine = (rate = ""): TraderLine => ({ deliveredAt: "", birds: "", kg: "", rate });
+
+export function TraderReceiptForm({
+  traderId,
+  traderName,
+  due,
+  lastRate,
+}: {
+  traderId: string;
+  traderName: string;
+  /** What he owes before this receipt. */
+  due: number;
+  lastRate: string | null;
+}) {
+  const router = useRouter();
+  const { send, busy, error } = useBook();
+  const requestId = useRef(newRequestId());
+  const [date, setDate] = useState(todayIst());
+  const [lines, setLines] = useState<TraderLine[]>([emptyLine(lastRate ?? "")]);
+  const [cash, setCash] = useState("");
+  const [upi, setUpi] = useState("");
+  const [upiRef, setUpiRef] = useState("");
+  const [note, setNote] = useState("");
+  const setLine = (i: number, k: keyof TraderLine, v: string) =>
+    setLines((ls) => ls.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
+  const amounts = lines.map((l) => Number(total(l.kg, l.rate)) || 0);
+  const sum = Math.round(amounts.reduce((a, b) => a + b, 0) * 100) / 100;
+  const paid = Number(cash || 0) + Number(upi || 0);
+  const balance = Math.round((due + sum - paid) * 100) / 100;
+  const ready =
+    lines.length > 0 &&
+    lines.every((l) => l.deliveredAt.trim() && Number(l.kg) > 0 && Number(l.rate) > 0);
+  return (
+    <form
+      className="bk-form"
+      noValidate
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const r = await send<{ batch: string }>(
+          {
+            type: "createTraderReceipt",
+            requestId: requestId.current,
+            traderId,
+            date,
+            lines: lines.map((l) => ({
+              deliveredAt: l.deliveredAt.trim(),
+              ...(Number(l.birds) > 0 ? { birds: Number(l.birds) } : {}),
+              kg: l.kg,
+              rate: Number(l.rate).toFixed(2),
+            })),
+            cash: Number(cash || 0).toFixed(2),
+            upi: Number(upi || 0).toFixed(2),
+            upiRef: Number(upi) > 0 ? upiRef : "",
+            note,
+          },
+          "Trader receipt saved",
+        );
+        if (r) router.push(`/traders/${traderId}/receipts/${r.batch}`);
+      }}
+    >
+      <label>
+        Date
+        <input
+          type="date"
+          value={date}
+          max={todayIst()}
+          onChange={(e) => setDate(e.target.value)}
+        />
+      </label>
+      <ol className="bk-trader-lines">
+        {lines.map((l, i) => (
+          <li key={i} className="bk-card">
+            <div className="bk-title-row">
+              <strong>Delivery {i + 1}</strong>
+              {lines.length > 1 && (
+                <button
+                  type="button"
+                  className="bk-link-button"
+                  onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+            <label>
+              Delivered at
+              <input
+                value={l.deliveredAt}
+                maxLength={120}
+                onChange={(e) => setLine(i, "deliveredAt", e.target.value)}
+                placeholder="Shop name or place"
+              />
+            </label>
+            <div className="bk-grid2">
+              <label>
+                Birds (optional)
+                <input
+                  inputMode="numeric"
+                  value={l.birds}
+                  onChange={(e) =>
+                    setLine(i, "birds", e.target.value.replace(/[^0-9]/g, "").slice(0, 7))
+                  }
+                />
+              </label>
+              <label>
+                Weight (kg)
+                <input
+                  inputMode="decimal"
+                  value={l.kg}
+                  onChange={(e) => setLine(i, "kg", cleanNumber(e.target.value, 3))}
+                  placeholder="0.000"
+                />
+              </label>
+              <label>
+                Rate (₹ per kg)
+                <input
+                  inputMode="decimal"
+                  value={l.rate}
+                  onChange={(e) => setLine(i, "rate", cleanNumber(e.target.value))}
+                  placeholder="0.00"
+                />
+              </label>
+              <p className="bk-line-amount">
+                Amount <strong>{rupees(amounts[i])}</strong>
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      {lines.length < 40 && (
+        <button
+          type="button"
+          className="button"
+          onClick={() => setLines((ls) => [...ls, emptyLine(ls[ls.length - 1]?.rate)])}
+        >
+          + Add another shop
+        </button>
+      )}
+
+      <dl className="bk-trader-sum">
+        <div>
+          <dt>Total for all shops</dt>
+          <dd>{rupees(sum)}</dd>
+        </div>
+        <div>
+          <dt>Previous balance</dt>
+          <dd>{rupees(due)}</dd>
+        </div>
+      </dl>
+
+      <div className="bk-grid2">
+        <label>
+          Received cash (₹)
+          <input
+            inputMode="decimal"
+            value={cash}
+            onChange={(e) => setCash(cleanNumber(e.target.value))}
+            placeholder="0.00"
+          />
+        </label>
+        <label>
+          Received UPI (₹)
+          <input
+            inputMode="decimal"
+            value={upi}
+            onChange={(e) => setUpi(cleanNumber(e.target.value))}
+            placeholder="0.00"
+          />
+        </label>
+        {Number(upi) > 0 && (
+          <label>
+            UPI ref (optional)
+            <input value={upiRef} maxLength={60} onChange={(e) => setUpiRef(e.target.value)} />
+          </label>
+        )}
+        <label>
+          Note (optional)
+          <input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
+        </label>
+      </div>
+      <dl className="bk-trader-sum">
+        <div className={balance > 0 ? "warn" : ""}>
+          <dt>Balance after this</dt>
+          <dd>{rupees(balance)}</dd>
+        </div>
+      </dl>
+      {balance < -0.001 && (
+        <p className="form-error">Received is more than {traderName} owes.</p>
+      )}
+      <ErrorLine error={error} />
+      <button className="primary bk-save" disabled={busy || !ready || balance < -0.001}>
+        {busy ? "Saving…" : `Save trader receipt · ${rupees(sum)}`}
+      </button>
+    </form>
+  );
+}
+
+export function DeleteTraderReceipt({ batch }: { batch: string }) {
+  const router = useRouter();
+  const { send, busy, error } = useBook();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  if (!open)
+    return (
+      <button type="button" className="bk-link-button danger" onClick={() => setOpen(true)}>
+        Delete this trader receipt
+      </button>
+    );
+  return (
+    <form
+      className="bk-inline-form"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const r = await send(
+          { type: "cancelTraderReceipt", batch, reason: reason.trim() || "Deleted by owner" },
+          "Trader receipt deleted",
+        );
+        if (r) {
+          setOpen(false);
+          router.refresh();
+        }
+      }}
+    >
+      <label>
+        Why delete it? (optional)
+        <input
+          autoFocus
+          value={reason}
+          maxLength={300}
+          onChange={(e) => setReason(e.target.value)}
+          placeholder="e.g. wrong kg entered"
+        />
+      </label>
+      <p className="muted">All its lines and the money received with it are removed from his balance.</p>
+      <ErrorLine error={error} />
+      <div className="action-row">
+        <button type="button" onClick={() => setOpen(false)}>
+          Keep it
+        </button>
+        <button
+          className="danger-button"
+          disabled={busy || (reason.trim().length > 0 && reason.trim().length < 3)}
+        >
+          {busy ? "Deleting…" : "Delete"}
+        </button>
+      </div>
     </form>
   );
 }

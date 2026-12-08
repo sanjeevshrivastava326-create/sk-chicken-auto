@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/session";
-import { listShops, listTraders } from "@/lib/book/queries";
+import { listShops, listTraders, traderAccountId } from "@/lib/book/queries";
 import { billRange, PartyBillView } from "@/components/book/party-bill";
 export const metadata = { title: "Trader bill" };
 export const dynamic = "force-dynamic";
@@ -17,7 +17,10 @@ export default async function TraderBill({
   const id = (await params).id;
   const [trader] = await listTraders({ id });
   if (!trader) notFound();
-  const shops = await listShops({ traderId: id });
+  const [shops, account] = await Promise.all([
+    listShops({ traderId: id }),
+    traderAccountId(id),
+  ]);
   const { from, to } = billRange(await searchParams);
   return (
     <div className="bk-page">
@@ -25,7 +28,7 @@ export default async function TraderBill({
         <div>
           <h1>Bill for {trader.name}</h1>
           <p className="muted">
-            All receipts of his {shops.length} shops in one bill.
+            All his receipts (his shops and trader receipts) in one bill.
           </p>
         </div>
         <div className="action-row">
@@ -38,7 +41,7 @@ export default async function TraderBill({
         base={`/traders/${id}/bill`}
         party={trader.name}
         phone={trader.whatsapp || trader.mobile}
-        customerIds={shops.map((s) => s.id)}
+        customerIds={[...shops.map((s) => s.id), ...(account ? [account] : [])]}
         from={from}
         to={to}
         showShop

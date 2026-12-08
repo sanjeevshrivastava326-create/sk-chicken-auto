@@ -22,6 +22,10 @@ export type Bill = {
   period?: { from: string; to: string };
   /** Trader bills: add a SHOP column (also when there are no rows). */
   shopColumn?: boolean;
+  /** Heading of that column (default "SHOP"), e.g. "DELIVERED AT". */
+  shopHead?: string;
+  /** Trader receipts: the lines' total, shown before the old balance. */
+  subtotal?: string;
   lines: {
     /** Trader bills: which of his shops got this delivery. */
     shop?: string;
@@ -143,7 +147,8 @@ async function drawBill(b: Bill): Promise<HTMLCanvasElement> {
   const headH = 210;
   const bandH = addr.length ? 22 + addr.length * 28 : 0;
   const infoH = 130;
-  const tableH = rowH * (1 + bodyRows) + rowH * (1 + payRows) + 70;
+  const tableH =
+    rowH * (1 + bodyRows) + rowH * (1 + payRows + (b.subtotal ? 1 : 0)) + 70;
   const upiH = b.upiId ? 56 : 16;
   const H = pad + headH + bandH + infoH + tableH + upiH + termsH + 80 + pad;
   const scale = 2;
@@ -247,7 +252,7 @@ async function drawBill(b: Bill): Promise<HTMLCanvasElement> {
     ? [pad, 230, 530, 640, 800, 960, W - pad]
     : [pad, 250, 420, 590, 750, W - pad];
   const heads = withShop
-    ? ["DATE", "SHOP", "BIRDS", "KGS.", "RATE", "AMOUNT"]
+    ? ["DATE", b.shopHead ?? "SHOP", "BIRDS", "KGS.", "RATE", "AMOUNT"]
     : ["DATE", "NO. OF BIRDS", "KGS.", "RATE", "AMOUNT"];
   const n = cols.length - 1;
   const tableTop = y;
@@ -315,6 +320,7 @@ async function drawBill(b: Bill): Promise<HTMLCanvasElement> {
     y += rowH;
     rule(pad, y, W - pad, y);
   };
+  if (b.subtotal) footRow("TOTAL (ALL SHOPS)", "", money(b.subtotal));
   footRow("PREVIOUS BALANCE", "", money(b.previous));
   for (const p of b.payments)
     footRow(`PAYMENT RECEIVED (${p.label.toUpperCase()})  −`, p.date, money(p.amount));

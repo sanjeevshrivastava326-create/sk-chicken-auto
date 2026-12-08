@@ -180,6 +180,44 @@ export const bookCommand = z.discriminatedUnion("type", [
     })
     .strict(),
   z.object({ type: z.literal("cancelReceipt"), id, reason }).strict(),
+  // A trader buys and sells on to his own shops (not our customers): one
+  // receipt with a line per drop, and the money he paid at the time.
+  z
+    .object({
+      type: z.literal("createTraderReceipt"),
+      requestId,
+      traderId: id,
+      date: businessDay.optional(),
+      lines: z
+        .array(
+          z
+            .object({
+              deliveredAt: z
+                .string()
+                .trim()
+                .min(1, "Where was it delivered?")
+                .max(120),
+              birds: z.number().int().positive().max(1000000).optional(),
+              kg,
+              rate: positiveMoney,
+            })
+            .strict(),
+        )
+        .min(1, "Add at least one delivery")
+        .max(40),
+      cash: money,
+      upi: money,
+      upiRef,
+      note,
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("cancelTraderReceipt"),
+      batch: z.string().regex(/^T\d{5,}$/),
+      reason,
+    })
+    .strict(),
   // The day's rate changed after saving: the receipt is replaced by a new one
   // at the new rate (same kg and payments); the old one is kept as deleted.
   z

@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Haptic } from "@/ui/haptic";
 import { notFound } from "next/navigation";
-import { CircleCheck, CirclePlus, FileText, Phone } from "lucide-react";
+import { CircleCheck, CirclePlus, FileText, Phone, ReceiptText } from "lucide-react";
 import { requireUser } from "@/lib/session";
-import { getSettings, listShops, listTraders } from "@/lib/book/queries";
+import { getSettings, listShops, listTraderReceipts, listTraders } from "@/lib/book/queries";
 import { ShareWhatsApp } from "@/components/book/share-whatsapp";
 import { reminderMessage, waNumber } from "@/lib/book/share";
 import { count, inr, when } from "@/lib/format";
@@ -27,7 +27,11 @@ export default async function TraderPage({
   const id = (await params).id;
   const [trader] = await listTraders({ id });
   if (!trader) notFound();
-  const [all, settings] = await Promise.all([listShops(), getSettings()]);
+  const [all, settings, receipts] = await Promise.all([
+    listShops(),
+    getSettings(),
+    listTraderReceipts(id),
+  ]);
   const mine = all.filter((s) => s.traderId === id);
   const others = all.filter((s) => s.traderId !== id && s.active);
   const paid = (await searchParams).paid;
@@ -63,7 +67,7 @@ export default async function TraderPage({
 
       <section className="bk-stats" aria-label="Trader summary">
         <div className={"bk-stat " + (due > 0 ? "warn" : "")}>
-          <span className="bk-stat-label">Due now (all shops)</span>
+          <span className="bk-stat-label">Due now</span>
           <span className="bk-stat-value">{inr(trader.due)}</span>
         </div>
         <div className="bk-stat">
@@ -72,10 +76,17 @@ export default async function TraderPage({
         </div>
       </section>
 
-      <nav className="bk-actions two" aria-label="Trader actions">
-        <Link href={`/traders/${id}/bill`} className="bk-action primary-action">
+      <nav className="bk-actions" aria-label="Trader actions">
+        <Link
+          href={`/traders/${id}/receipts/new`}
+          className="bk-action primary-action"
+        >
+          <ReceiptText aria-hidden="true" />
+          <span>New trader receipt</span>
+        </Link>
+        <Link href={`/traders/${id}/bill`} className="bk-action">
           <FileText aria-hidden="true" />
-          <span>Make bill (one for all shops)</span>
+          <span>Bill for dates</span>
         </Link>
         <Link href="#collect" className="bk-action">
           <CirclePlus aria-hidden="true" />
@@ -97,6 +108,39 @@ export default async function TraderPage({
           />
         </section>
       )}
+
+      <section className="bk-section" aria-labelledby="t-receipts">
+        <h2 id="t-receipts">Trader receipts</h2>
+        {receipts.length ? (
+          <ul className="bk-rows">
+            {receipts.slice(0, 30).map((r) => (
+              <li key={r.batch}>
+                <Link
+                  href={`/traders/${id}/receipts/${r.batch}`}
+                  className="bk-row link"
+                >
+                  <div className="bk-row-main">
+                    <strong>Bill no. {r.batch}</strong>
+                    <small>
+                      {when(r.date)} · {count(r.lines, "shop")} ·{" "}
+                      {Number(r.kg)} kg
+                      {Number(r.received) > 0 && ` · received ${inr(r.received)}`}
+                    </small>
+                  </div>
+                  <div className="bk-row-side">
+                    <span className="bk-amount">{inr(r.amount)}</span>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="bk-empty-box">
+            No trader receipts yet. Use <strong>New trader receipt</strong> when
+            he takes chicken for shops you don&apos;t deliver to yourself.
+          </p>
+        )}
+      </section>
 
       <section className="bk-section" aria-labelledby="t-shops">
         <h2 id="t-shops">His shops</h2>

@@ -19,14 +19,16 @@ const D = (v: Num) => new Prisma.Decimal(v);
 
 // Next number in a series (R00001, P00001), serialised by an advisory lock so
 // two drivers saving at the same moment never get the same number.
-async function nextNumber(tx: Tx, prefix: "R" | "P" | "B") {
+async function nextNumber(tx: Tx, prefix: "R" | "P" | "B" | "T") {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"book-number:" + prefix}))`;
-  const table = { R: "DeliveryReceipt", P: "DuePayment", B: "BookPurchase" }[
-    prefix
-  ];
-  const [r] = await tx.$queryRawUnsafe<{ n: number | null }[]>(
-    `SELECT max(substr(number,2)::int) AS n FROM "${table}"`,
-  );
+  // T: trader receipts, numbered by the batch their lines share.
+  const sql =
+    prefix === "T"
+      ? `SELECT max(substr(batch,2)::int) AS n FROM "DeliveryReceipt" WHERE batch IS NOT NULL`
+      : `SELECT max(substr(number,2)::int) AS n FROM "${
+          { R: "DeliveryReceipt", P: "DuePayment", B: "BookPurchase" }[prefix]
+        }"`;
+  const [r] = await tx.$queryRawUnsafe<{ n: number | null }[]>(sql);
   return prefix + String((r?.n ?? 0) + 1).padStart(5, "0");
 }
 async function nextShopCode(tx: Tx) {
@@ -447,6 +449,113 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
       });
       return { id: c.id };
     }
+    case "createTraderReceipt": {
+      ownerOnly();
+      // One request id for the whole receipt; each row gets its own, derived.
+      const part = (k: string) => {
+        const h = createHash("sha256").update(c.requestId + ":" + k).digest("hex");
+        return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+      };
+      const again = await tx.deliveryReceipt.findUnique({
+        where: { requestId: part("0") },
+      });
+      if (again) return { batch: again.batch, repeated: true };
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"book-trader:" + c.traderId}))`;
+      const trader = await findTrader(tx, c.traderId);
+      check(trader.active, "This trader is inactive", 422);
+      const { who, day } = await entryFor(tx, actor, admin, undefined, c.date);
+      // The trader's own account (made once, hidden from the shop list).
+      const account =
+        (await tx.customer.findFirst({
+          where: { traderId: trader.id, traderAccount: true },
+        })) ??
+        (await tx.customer.create({
+          data: {
+            id: randomUUID(),
+            code: "TA-" + trader.id.slice(0, 12),
+            traderId: trader.id,
+            traderAccount: true,
+            name: trader.name,
+            contact: trader.name,
+            mobile: trader.mobile,
+            whatsapp: trader.whatsapp,
+            billingAddress: "",
+          },
+        }));
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"book-shop:" + account.id}))`;
+      const batch = await nextNumber(tx, "T");
+      let total = D(0);
+      for (const [i, l] of c.lines.entries()) {
+        const amount = receiptAmount(l.kg, l.rate);
+        check(amount.gt(0), "Each line must be above ₹0", 422);
+        total = total.plus(amount);
+        await tx.deliveryReceipt.create({
+          data: {
+            id: randomUUID(),
+            number: await nextNumber(tx, "R"),
+            requestId: part(String(i)),
+            customerId: account.id,
+            driverId: who,
+            enteredBy: actor.id,
+            date: day,
+            kg: l.kg,
+            rate: l.rate,
+            amount,
+            cash: 0,
+            upi: 0,
+            birds: l.birds ?? null,
+            deliveredAt: l.deliveredAt,
+            batch,
+            note: c.note,
+          },
+        });
+      }
+      const paid = D(c.cash).plus(c.upi);
+      if (paid.gt(0)) {
+        // Received now: may also clear his old balance, never more than he owes.
+        const due = await shopDue(account.id, tx);
+        check(
+          paid.lte(due),
+          `More than ${trader.name} owes (₹${due.toFixed(2)})`,
+          422,
+        );
+        await tx.duePayment.create({
+          data: {
+            id: randomUUID(),
+            number: await nextNumber(tx, "P"),
+            requestId: part("pay"),
+            customerId: account.id,
+            collectorId: who,
+            enteredBy: actor.id,
+            date: day,
+            cash: c.cash,
+            upi: c.upi,
+            upiRef: D(c.upi).gt(0) ? c.upiRef : "",
+            note: `With trader receipt ${batch}`,
+            batch,
+          },
+        });
+      }
+      return { batch, total: total.toFixed(2) };
+    }
+    case "cancelTraderReceipt": {
+      ownerOnly();
+      const data = {
+        cancelledAt: new Date(),
+        cancelledBy: actor.id,
+        cancelReason: c.reason,
+      };
+      const lines = await tx.deliveryReceipt.updateMany({
+        where: { batch: c.batch, cancelledAt: null },
+        data,
+      });
+      check(lines.count > 0, "Receipt not found or already deleted", 409);
+      await tx.duePayment.updateMany({
+        where: { batch: c.batch, cancelledAt: null },
+        data,
+      });
+      return { batch: c.batch };
+    }
     case "changeReceiptRate": {
       ownerOnly();
       const again = await tx.deliveryReceipt.findUnique({
@@ -494,6 +603,8 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
           signedBy: r.signedBy,
           vehicle: r.vehicle,
           birds: r.birds,
+          deliveredAt: r.deliveredAt,
+          batch: r.batch,
           note: [r.note, `Replaces ${r.number} (rate ₹${r.rate})`]
             .filter(Boolean)
             .join(" · "),

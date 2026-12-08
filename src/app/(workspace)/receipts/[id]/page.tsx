@@ -180,6 +180,22 @@ export default async function ReceiptPage({
             <dt>Driver</dt>
             <dd>{r.driver}</dd>
           </div>
+          {r.deliveredAt && (
+            <div>
+              <dt>Delivered at</dt>
+              <dd>{r.deliveredAt}</dd>
+            </div>
+          )}
+          {r.batch && r.traderId && (
+            <div>
+              <dt>Trader receipt</dt>
+              <dd>
+                <Link href={`/traders/${r.traderId}/receipts/${r.batch}`}>
+                  Bill no. {r.batch}
+                </Link>
+              </dd>
+            </div>
+          )}
           {r.vehicle && (
             <div>
               <dt>Vehicle</dt>
