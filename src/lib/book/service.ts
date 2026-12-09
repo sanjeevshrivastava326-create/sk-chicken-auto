@@ -69,6 +69,31 @@ const findTrader = async (tx: Tx, id: string) => {
   check(t, "Trader not found", 404);
   return t;
 };
+// A trader's own account: where his trader receipts, old due and payments
+// go. Made once, hidden from the shop list.
+async function traderAccount(
+  tx: Tx,
+  trader: { id: string; name: string; mobile: string; whatsapp: string | null },
+) {
+  return (
+    (await tx.customer.findFirst({
+      where: { traderId: trader.id, traderAccount: true },
+    })) ??
+    (await tx.customer.create({
+      data: {
+        id: randomUUID(),
+        code: "TA-" + trader.id.slice(0, 12),
+        traderId: trader.id,
+        traderAccount: true,
+        name: trader.name,
+        contact: trader.name,
+        mobile: trader.mobile,
+        whatsapp: trader.whatsapp,
+        billingAddress: "",
+      },
+    }))
+  );
+}
 const findDriver = async (tx: Tx, id: string) => {
   const u = await tx.user.findUnique({ where: { id } });
   check(u?.active, "Driver not found or inactive", 422);
@@ -281,6 +306,18 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
           weeklyBill: c.weeklyBill,
         },
       });
+      if (c.openingDue && D(c.openingDue).gt(0)) {
+        const account = await traderAccount(tx, {
+          id,
+          name: c.name,
+          mobile: c.mobile,
+          whatsapp: c.whatsapp || null,
+        });
+        await tx.customer.update({
+          where: { id: account.id },
+          data: { openingDue: c.openingDue },
+        });
+      }
       return { id };
     }
     case "updateTrader": {
@@ -296,6 +333,25 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
           active: c.active,
         },
       });
+      // His own account follows his name and number; old due if given.
+      const t = await findTrader(tx, c.id);
+      const has = await tx.customer.findFirst({
+        where: { traderId: c.id, traderAccount: true },
+      });
+      if (has || (c.openingDue && D(c.openingDue).gt(0))) {
+        const account = has ?? (await traderAccount(tx, t));
+        await tx.customer.update({
+          where: { id: account.id },
+          data: {
+            name: t.name,
+            contact: t.name,
+            mobile: t.mobile,
+            whatsapp: t.whatsapp,
+            ...(c.openingDue !== undefined ? { openingDue: c.openingDue } : {}),
+            version: { increment: 1 },
+          },
+        });
+      }
       return { id: c.id };
     }
     case "setShopTrader": {
@@ -520,24 +576,7 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
         await tx.duePayment.updateMany({ where: { batch: c.replacesBatch, cancelledAt: null }, data });
       }
       const { who, day } = await entryFor(tx, actor, admin, undefined, c.date);
-      // The trader's own account (made once, hidden from the shop list).
-      const account =
-        (await tx.customer.findFirst({
-          where: { traderId: trader.id, traderAccount: true },
-        })) ??
-        (await tx.customer.create({
-          data: {
-            id: randomUUID(),
-            code: "TA-" + trader.id.slice(0, 12),
-            traderId: trader.id,
-            traderAccount: true,
-            name: trader.name,
-            contact: trader.name,
-            mobile: trader.mobile,
-            whatsapp: trader.whatsapp,
-            billingAddress: "",
-          },
-        }));
+      const account = await traderAccount(tx, trader);
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"book-shop:" + account.id}))`;
       const batch = c.replacesBatch ?? (await nextNumber(tx, "T"));
       let total = D(0);

@@ -113,6 +113,8 @@ export const bookCommand = z.discriminatedUnion("type", [
   z
     .object({
       type: z.literal("createTrader"),
+      // Old due from before the app (kept on his own account).
+      openingDue: money.optional(),
       name: z.string().trim().min(2).max(100),
       mobile: phone,
       whatsapp: phone.optional().or(z.literal("")),
@@ -122,6 +124,8 @@ export const bookCommand = z.discriminatedUnion("type", [
   z
     .object({
       type: z.literal("updateTrader"),
+      // Old due from before the app (kept on his own account).
+      openingDue: money.optional(),
       id,
       name: z.string().trim().min(2).max(100),
       mobile: phone,

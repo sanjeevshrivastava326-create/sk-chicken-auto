@@ -171,7 +171,7 @@ export default async function Today() {
           tone={Number(t.newDue) > 0 ? "warn" : undefined}
         />
         <Stat
-          label="All shops owe"
+          label="All parties owe"
           value={inr(t.totalDue)}
           href="/shops?sort=due"
           tone="accent"

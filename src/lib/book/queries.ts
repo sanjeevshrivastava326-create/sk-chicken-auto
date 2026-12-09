@@ -1019,21 +1019,30 @@ export type Trader = {
   active: boolean;
   shops: number;
   due: string;
+  /** Old due on his own account (from before the app). */
+  openingDue: string;
 };
 export async function listTraders(
   opts: { id?: string } = {},
   c: Client = db,
 ): Promise<Trader[]> {
-  const rows = await c.$queryRaw<(Omit<Trader, "due"> & { due: Prisma.Decimal })[]>`
+  const rows = await c.$queryRaw<
+    (Omit<Trader, "due" | "openingDue"> & { due: Prisma.Decimal; openingDue: Prisma.Decimal })[]
+  >`
     SELECT t.id,t.name,t.mobile,t.whatsapp,t."weeklyBill",t.active,
       (SELECT count(*)::int FROM "Customer" c WHERE c."traderId"=t.id AND NOT c."traderAccount") AS shops,
+      COALESCE((SELECT a."openingDue" FROM "Customer" a WHERE a."traderId"=t.id AND a."traderAccount"),0) AS "openingDue",
       COALESCE((SELECT sum(c."openingDue") FROM "Customer" c WHERE c."traderId"=t.id),0)
         + COALESCE((SELECT sum(r.amount-r.cash-r.upi) FROM "DeliveryReceipt" r JOIN "Customer" c ON c.id=r."customerId" WHERE c."traderId"=t.id AND r."cancelledAt" IS NULL),0)
         - COALESCE((SELECT sum(p.cash+p.upi) FROM "DuePayment" p JOIN "Customer" c ON c.id=p."customerId" WHERE c."traderId"=t.id AND p."cancelledAt" IS NULL),0) AS due
     FROM "Trader" t
     WHERE (${opts.id ?? null}::text IS NULL OR t.id=${opts.id ?? null})
     ORDER BY t.active DESC, t.name`;
-  return rows.map((r) => ({ ...r, due: D(r.due).toFixed(2) }));
+  return rows.map((r) => ({
+    ...r,
+    due: D(r.due).toFixed(2),
+    openingDue: D(r.openingDue).toFixed(2),
+  }));
 }
 
 /** Monday..Sunday of the week holding `day` (YYYY-MM-DD), moved by `shift` weeks. */
@@ -1308,4 +1317,48 @@ export async function traderReceipt(
     received: received.toFixed(2),
     balance: previous.plus(total).minus(received).toFixed(2),
   };
+}
+
+export type TraderPayment = {
+  id: string;
+  number: string;
+  date: string;
+  customerId: string;
+  collectorId: string;
+  cash: string;
+  upi: string;
+  upiRef: string;
+  note: string;
+  /** Set when it was received with a trader receipt (edit it there). */
+  batch: string | null;
+};
+/** Money received from a trader (his account and his shops), newest first. */
+export async function listTraderPayments(
+  traderId: string,
+  c: Client = db,
+): Promise<TraderPayment[]> {
+  const rows = await c.duePayment.findMany({
+    where: {
+      cancelledAt: null,
+      customerId: {
+        in: (
+          await c.customer.findMany({ where: { traderId }, select: { id: true } })
+        ).map((x) => x.id),
+      },
+    },
+    orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+    take: 100,
+  });
+  return rows.map((p) => ({
+    id: p.id,
+    number: p.number,
+    date: p.date,
+    customerId: p.customerId,
+    collectorId: p.collectorId,
+    cash: D(p.cash).toFixed(2),
+    upi: D(p.upi).toFixed(2),
+    upiRef: p.upiRef,
+    note: p.note,
+    batch: p.batch,
+  }));
 }

@@ -20,6 +20,7 @@ import {
   shopDue,
   shopStatement,
   listTraderReceipts,
+  listTraderPayments,
   traderAccountId,
   traderReceipt,
 } from "../../src/lib/book/queries";
@@ -1122,4 +1123,39 @@ it("BK-EDIT owner edits receipts, payments, purchases and trader receipts; old k
   expect((await traderReceipt(t2.batch))?.previous).toBe("1000.00");
   expect((await listTraders({ id: t.id }))[0].due).toBe("1500.00");
   expect((await listTraderReceipts(t.id)).map((x) => x.batch)).toEqual([t2.batch, t1.batch]);
+});
+
+it("BK-TRDUE trader old due on create and edit; his payments can be edited", async () => {
+  const t = await book(owner, {
+    type: "createTrader", name: "Old Due Agent " + randomUUID().slice(0, 6),
+    mobile: "9876500007", weeklyBill: false, openingDue: "5000",
+  });
+  let [tr] = await listTraders({ id: t.id });
+  expect(tr.openingDue).toBe("5000.00");
+  expect(tr.due).toBe("5000.00");
+  // Changed later on the trader's details.
+  await book(owner, {
+    type: "updateTrader", id: t.id, name: tr.name, mobile: tr.mobile, whatsapp: "",
+    weeklyBill: false, active: true, openingDue: "6000",
+  });
+  [tr] = await listTraders({ id: t.id });
+  expect(tr.due).toBe("6000.00");
+  // A new trader receipt shows it as previous balance.
+  const r = await book(owner, {
+    type: "createTraderReceipt", requestId: randomUUID(), traderId: t.id,
+    lines: [{ deliveredAt: "X", kg: "10", rate: "100" }], cash: "0", upi: "0", upiRef: "",
+  });
+  expect((await traderReceipt(r.batch))?.previous).toBe("6000.00");
+  // Payment 2000, then edited to 2500.
+  await book(owner, { type: "collectTrader", requestId: randomUUID(), traderId: t.id, cash: "2000", upi: "0" });
+  expect((await listTraders({ id: t.id }))[0].due).toBe("5000.00");
+  const [p] = await listTraderPayments(t.id);
+  await book(owner, {
+    type: "collectDue", requestId: randomUUID(), replaces: p.id, customerId: p.customerId,
+    cash: "2500", upi: "0",
+  });
+  expect((await listTraders({ id: t.id }))[0].due).toBe("4500.00");
+  expect((await listTraderPayments(t.id)).map((x) => x.cash)).toEqual(["2500.00"]);
+  // A trader without old due gets no account until needed; shops list never shows accounts.
+  expect((await listShops()).some((s) => s.traderId === t.id)).toBe(false);
 });

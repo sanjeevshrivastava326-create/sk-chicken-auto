@@ -275,7 +275,7 @@ export function simpleNav(admin: boolean): {
           items: [
             item("/today", "Today", "dashboard", "home summary"),
             item("/receipts", "Receipts", "receipt", "delivery bill"),
-            item("/shops", "Shops", "store", "customers rate dues", [
+            item("/shops", "Parties", "store", "shops traders customers parties rate dues", [
               "/collect",
             ]),
             {

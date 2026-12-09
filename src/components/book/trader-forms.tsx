@@ -18,6 +18,8 @@ export type TraderFormValue = {
   whatsapp: string;
   weeklyBill: boolean;
   active: boolean;
+  /** Old due from before the app. */
+  openingDue: string;
 };
 
 // ---------- Add or edit a trader ----------
@@ -31,6 +33,7 @@ export function TraderForm({ initial }: { initial?: TraderFormValue }) {
       whatsapp: "",
       weeklyBill: true,
       active: true,
+      openingDue: "",
     },
   );
   const set = (k: keyof TraderFormValue, val: string | boolean) =>
@@ -48,6 +51,7 @@ export function TraderForm({ initial }: { initial?: TraderFormValue }) {
           mobile: v.mobile,
           whatsapp: v.whatsapp,
           weeklyBill: v.weeklyBill,
+          openingDue: Number(v.openingDue || 0).toFixed(2),
         };
         const r = await send<{ id: string }>(
           editing
@@ -86,6 +90,15 @@ export function TraderForm({ initial }: { initial?: TraderFormValue }) {
             maxLength={16}
             onChange={(e) => set("whatsapp", digits(e.target.value))}
             placeholder="Same as mobile"
+          />
+        </label>
+        <label>
+          Old due (₹)
+          <input
+            inputMode="decimal"
+            value={v.openingDue}
+            onChange={(e) => set("openingDue", cleanNumber(e.target.value))}
+            placeholder="0.00"
           />
         </label>
       </div>
@@ -182,25 +195,59 @@ export function RemoveFromTrader({ shopId }: { shopId: string }) {
 // ---------- One payment from the trader for all his shops ----------
 export function TraderCollectForm({
   traderId,
-  due,
+  due: dueNow,
+  edit,
 }: {
   traderId: string;
   due: number;
+  /** Editing one saved payment (old one kept as "Edited"). */
+  edit?: {
+    id: string;
+    number: string;
+    customerId: string;
+    collectorId: string;
+    date: string;
+    cash: string;
+    upi: string;
+    upiRef: string;
+    note: string;
+  };
 }) {
   const router = useRouter();
   const { send, busy, error } = useBook();
   const requestId = useRef(newRequestId());
-  const [date, setDate] = useState(todayIst());
-  const [cash, setCash] = useState("");
-  const [upi, setUpi] = useState("");
-  const [upiRef, setUpiRef] = useState("");
+  const [date, setDate] = useState(edit?.date ?? todayIst());
+  const [cash, setCash] = useState(Number(edit?.cash) > 0 ? edit!.cash : "");
+  const [upi, setUpi] = useState(Number(edit?.upi) > 0 ? edit!.upi : "");
+  const [upiRef, setUpiRef] = useState(edit?.upiRef ?? "");
   const paid = Number(cash || 0) + Number(upi || 0);
+  // While editing, the old amount is given back to the due.
+  const due = dueNow + (edit ? Number(edit.cash) + Number(edit.upi) : 0);
   return (
     <form
       className="bk-form"
       noValidate
       onSubmit={async (e) => {
         e.preventDefault();
+        if (edit) {
+          const r = await send(
+            {
+              type: "collectDue",
+              requestId: requestId.current,
+              replaces: edit.id,
+              customerId: edit.customerId,
+              collectorId: edit.collectorId,
+              date,
+              cash: Number(cash || 0).toFixed(2),
+              upi: Number(upi || 0).toFixed(2),
+              upiRef: Number(upi) > 0 ? upiRef : "",
+              note: edit.note,
+            },
+            "Payment updated",
+          );
+          if (r) router.push(`/traders/${traderId}#t-payments`);
+          return;
+        }
         const r = await send<{ numbers: string[] }>(
           {
             type: "collectTrader",
@@ -275,7 +322,9 @@ export function TraderCollectForm({
         Full due in cash ({rupees(due)})
       </button>
       <p className="muted">
-        The money is shared across his shops, the shop that owes most first.
+        {edit
+          ? "Change the amount or date of this payment."
+          : "If he has shops under him, the money is shared across them, the one that owes most first."}
       </p>
       {paid > due + 0.001 && (
         <p className="form-error">More than this trader owes.</p>
@@ -285,7 +334,9 @@ export function TraderCollectForm({
         className="primary bk-save"
         disabled={busy || !(paid > 0) || paid > due + 0.001}
       >
-        {busy ? "Saving…" : `Save payment · ${rupees(paid)}`}
+        {busy
+          ? "Saving…"
+          : `${edit ? "Save changes" : "Save payment"} · ${rupees(paid)}`}
       </button>
     </form>
   );

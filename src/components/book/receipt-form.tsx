@@ -75,8 +75,13 @@ export function ReceiptForm({
   const shop = shops.find((s) => s.id === shopId);
   const [kg, setKg] = useState(edit?.kg ?? "");
   const [rate, setRate] = useState(edit?.rate ?? shop?.rate ?? "");
+  // The owner collects later (Collect), so a new receipt starts as
+  // "Pay later"; money received now is one tap away.
   const [mode, setMode] = useState<Mode>(
-    edit ? modeOf(Number(edit.cash), Number(edit.upi)) : "CASH",
+    edit ? modeOf(Number(edit.cash), Number(edit.upi)) : "LATER",
+  );
+  const [payOpen, setPayOpen] = useState(
+    !!edit && Number(edit.cash) + Number(edit.upi) > 0,
   );
   const [cash, setCash] = useState(blank0(edit?.cash));
   const [upi, setUpi] = useState(blank0(edit?.upi));
@@ -305,6 +310,32 @@ export function ReceiptForm({
         </div>
       </section>
 
+      {!payOpen ? (
+        <section className="bk-card" aria-label="Due">
+          <dl className="bk-sum">
+            <div className={due > 0 ? "warn" : ""}>
+              <dt>Added to due</dt>
+              <dd>{rupees(Math.max(due, 0))}</dd>
+            </div>
+            <div>
+              <dt>Shop&apos;s total due</dt>
+              <dd>{rupees(dueAfter)}</dd>
+            </div>
+          </dl>
+          <button
+            type="button"
+            className="bk-link-button"
+            onClick={() => {
+              setPayOpen(true);
+              setMode("CASH");
+              setCash("");
+              setUpi("");
+            }}
+          >
+            + Money received now? (optional)
+          </button>
+        </section>
+      ) : (
       <section className="bk-card" aria-labelledby="pay-title">
         <h2 id="pay-title" className="bk-step">
           How did the shop pay?
@@ -381,7 +412,20 @@ export function ReceiptForm({
           </div>
         </dl>
         {due < 0 && <p className="form-error">Paid is more than the total.</p>}
+        <button
+          type="button"
+          className="bk-link-button"
+          onClick={() => {
+            setPayOpen(false);
+            setMode("LATER");
+            setCash("");
+            setUpi("");
+          }}
+        >
+          No money received now
+        </button>
       </section>
+      )}
 
       <section className="bk-card">
         <label className="bk-vehicle">
