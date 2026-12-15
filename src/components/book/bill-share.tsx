@@ -45,6 +45,9 @@ export type Bill = {
 
 const d = (iso: string) =>
   `${iso.slice(8, 10)}-${iso.slice(5, 7)}-${iso.slice(0, 4)}`;
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+/** "Monday" for a YYYY-MM-DD business date. */
+const weekday = (iso: string) => DAYS[new Date(iso.slice(0, 10) + "T00:00:00Z").getUTCDay()];
 const money = (v: string | number) =>
   new Intl.NumberFormat("en-IN", {
     minimumFractionDigits: 2,
@@ -287,7 +290,11 @@ async function drawBill(b: Bill): Promise<HTMLCanvasElement> {
     const ty = y + 33;
     if (l) {
       const cells = [
-        d(l.date),
+        // Statements show the weekday; the year is already in the header
+        // when the narrow trader layout needs the room.
+        b.period
+          ? `${weekday(l.date).slice(0, 3)} ${withShop ? d(l.date).slice(0, 5) : d(l.date)}`
+          : d(l.date),
         ...(withShop ? [l.shop ?? ""] : []),
         l.birds ? String(l.birds) : "",
         Number(l.kg).toFixed(2),
@@ -295,7 +302,7 @@ async function drawBill(b: Bill): Promise<HTMLCanvasElement> {
         money(l.amount),
       ];
       cells.forEach((v, k) => {
-        if (k === 0) text(v, cols[0] + 18, ty);
+        if (k === 0) text(fit(v, cols[1] - cols[0] - 24), cols[0] + 18, ty);
         else if (withShop && k === 1)
           text(fit(v.toUpperCase(), cols[2] - cols[1] - 28), cols[1] + 14, ty);
         else {
@@ -307,7 +314,16 @@ async function drawBill(b: Bill): Promise<HTMLCanvasElement> {
     }
     y += rowH;
   }
-  cols.slice(1, -1).forEach((x) => rule(x, bodyTop, x, y));
+  if (!b.lines.length) {
+    font(22, 700);
+    text(
+      b.period ? "No chicken taken in these dates" : "No deliveries",
+      W / 2,
+      bodyTop + (bodyRows * rowH) / 2 + 8,
+      "center",
+      C.grey,
+    );
+  } else cols.slice(1, -1).forEach((x) => rule(x, bodyTop, x, y));
   rule(pad, y, W - pad, y, C.ink, 2);
   // Old balance and payments
   const footRow = (label: string, date: string, amount: string) => {
@@ -379,23 +395,44 @@ export function billText(b: Bill) {
   const head = b.period
     ? `*${b.business} – ${b.title ?? "Statement"} ${d(b.period.from)} to ${d(b.period.to)}*`
     : `*${b.business} – ${b.title ?? "Bill"} ${b.number}*`;
-  const lines = b.lines.map((l) =>
-    [
-      d(l.date),
-      l.shop ? l.shop : "",
-      l.birds ? `${l.birds} birds` : "",
-      `${Number(l.kg)} kg × ${r(l.rate)} = *${r(l.amount)}*`,
-    ]
-      .filter(Boolean)
-      .join(" · "),
-  );
+  const r2 = (v: string | number) => "₹" + money(v).replace(/\.00$/, "");
+  // Statements: one block per delivery, as the owner writes them by hand:
+  // "Date: 14/12/2026 Monday / Qty: 40 birds / Weight: 100 kg / Rate: ₹97".
+  const lines = b.period
+    ? b.lines.map((l) =>
+        [
+          `*Date: ${d(l.date).replace(/-/g, "/")} ${weekday(l.date)}*`,
+          l.shop ? `${b.shopHead === "DELIVERED AT" ? "Delivered at" : "Shop"}: ${l.shop}` : "",
+          l.birds ? `Qty: ${l.birds} birds` : "",
+          `Weight: ${Number(l.kg)} kg`,
+          `Rate: ${r2(l.rate)}`,
+          `Amount: ${r(l.amount)}`,
+          "",
+        ]
+          .filter((x, k, all) => x !== "" || k === all.length - 1)
+          .join("\n"),
+      )
+    : b.lines.map((l) =>
+        [
+          d(l.date),
+          l.shop ? l.shop : "",
+          l.birds ? `${l.birds} birds` : "",
+          `${Number(l.kg)} kg × ${r(l.rate)} = *${r(l.amount)}*`,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      );
+  const taken = b.lines.reduce((t, l) => t + Number(l.amount), 0);
   const total = Number(b.total);
   return [
     head,
     `Party: ${b.party}`,
     b.period ? "" : `Date: ${d(b.billDate)}`,
     "",
-    ...(lines.length ? lines : ["No deliveries"]),
+    ...(lines.length
+      ? lines
+      : [b.period ? "No chicken taken in these dates." : "No deliveries"]),
+    b.period && lines.length && !b.subtotal ? `Chicken taken: *${r(taken)}*` : "",
     b.subtotal ? `Total (all shops): *${r(b.subtotal)}*` : "",
     `Previous balance: ${r(b.previous)}`,
     ...b.payments.map(
@@ -404,8 +441,9 @@ export function billText(b: Bill) {
     total < 0
       ? `*Advance with us: ${r(-total)}* (comes off your next bill)`
       : `*Total balance: ${r(total)}*`,
-    b.upiId ? `\nPay by UPI: ${b.upiId}` : "",
-    `\n— ${b.business}${b.phone ? ", " + b.phone : ""}`,
+    "",
+    b.upiId ? `Pay by UPI: ${b.upiId}` : "",
+    `— ${b.business}${b.phone ? ", " + b.phone : ""}`,
   ]
     .filter((l, i, a) => l !== "" || (i > 0 && a[i - 1] !== ""))
     .join("\n");

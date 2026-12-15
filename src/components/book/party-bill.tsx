@@ -18,6 +18,10 @@ export function billRange(sp: { from?: string; to?: string; week?: string }) {
   return weekOf(today, sp.week === "last" ? -1 : 0);
 }
 
+const wd = (iso: string) =>
+  new Intl.DateTimeFormat("en-IN", { weekday: "short", timeZone: "UTC" }).format(
+    new Date(iso.slice(0, 10) + "T00:00:00Z"),
+  );
 const short = (iso: string) =>
   new Intl.DateTimeFormat("en-IN", {
     day: "numeric",
@@ -151,7 +155,7 @@ export async function PartyBillView({
                   <div className="bk-row-main">
                     <strong>{showShop ? l.shop : `Receipt ${l.number}`}</strong>
                     <small>
-                      {when(l.date)} · {Number(l.kg)} kg × ₹{l.rate}
+                      {wd(l.date)} {when(l.date)} · {Number(l.kg)} kg × ₹{l.rate}
                       {l.birds ? ` · ${l.birds} birds` : ""}
                       {showShop && ` · ${l.number}`}
                     </small>
@@ -164,7 +168,10 @@ export async function PartyBillView({
             ))}
           </ul>
         ) : (
-          <p className="bk-empty-box">No receipts on these dates.</p>
+          <p className="bk-empty-box">
+            No chicken taken from {short(from)} to {short(to)}. Pick &ldquo;Last
+            week&rdquo; above for the week before.
+          </p>
         )}
         {b.payments.length > 0 && (
           <>
