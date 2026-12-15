@@ -31,6 +31,13 @@ export const auth = betterAuth({
     max: 100,
     customRules: { "/sign-in/email": { window: 60, max: 5 } },
   },
+  // Rate limits per phone, not one shared bucket. Render sits behind
+  // Cloudflare, which sets these single-value headers itself; X-Forwarded-For
+  // is left out because Render keeps whatever the client sent in it (spoofable).
+  // If neither header arrives, Better Auth falls back to the shared bucket.
+  advanced: {
+    ipAddress: { ipAddressHeaders: ["true-client-ip", "cf-connecting-ip"] },
+  },
   databaseHooks: {
     session: {
       create: {
