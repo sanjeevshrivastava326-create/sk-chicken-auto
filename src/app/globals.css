@@ -6677,3 +6677,5 @@ input[type="radio"] {
 .bk-trader-sum > div.warn dd { color: var(--warn); }
 .bk-editing { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: var(--warn-soft); color: var(--text); }
 .bk-editing a { font-weight: 700; }
+.bk-advance-note { margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; background: var(--warn-soft); color: var(--text); }
+.bk-amount.advance { color: var(--accent, #2f7d4f); }

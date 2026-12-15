@@ -66,7 +66,9 @@ export function receiptMessage(
     `Chicken: ${kgText(r.kg)} kg × ${money(r.rate)} = *${money(r.amount)}*`,
     `Paid: ${paid.length ? paid.join(" + ") : "Nothing (pay later)"}`,
     Number(r.due) > 0 ? `On credit: ${money(r.due)}` : "",
-    `*Total due now: ${money(shopDueNow)}*`,
+    Number(shopDueNow) < 0
+      ? `*Advance with us: ${money(-Number(shopDueNow))}*`
+      : `*Total due now: ${money(shopDueNow)}*`,
     link ? `\nSigned receipt (tap to confirm): ${link}` : "",
     "\n" + footer(b),
   ]
@@ -91,10 +93,12 @@ export function paymentMessage(
   ].filter(Boolean);
   return [
     `*${b.businessName} – Payment received ${p.number}*`,
-    `Shop: ${p.shop}`,
+    `Party: ${p.shop}`,
     `Date: ${day(p.date)}`,
     `Received: *${money(Number(p.cash) + Number(p.upi))}* (${parts.join(" + ")})`,
-    `Due remaining: ${money(shopDueNow)}`,
+    Number(shopDueNow) < 0
+      ? `Advance with us: ${money(-Number(shopDueNow))} (comes off your next bill)`
+      : `Due remaining: ${money(shopDueNow)}`,
     "Thank you!",
     "",
     footer(b),

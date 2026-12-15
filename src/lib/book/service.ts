@@ -373,7 +373,7 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
       // owes the most is paid first. Each share is a normal due payment.
       ownerOnly();
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"book-trader:" + c.traderId}))`;
-      await findTrader(tx, c.traderId);
+      const trader = await findTrader(tx, c.traderId);
       const shops = await tx.customer.findMany({
         where: { traderId: c.traderId },
         select: { id: true },
@@ -396,6 +396,9 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
           repeated: true,
         };
       const entry = await entryFor(tx, actor, admin, undefined, c.date);
+      // Money beyond what he owes is kept as advance on his own account.
+      const account = await traderAccount(tx, trader);
+      if (!shops.some((x) => x.id === account.id)) shops.push({ id: account.id });
       for (const x of shops)
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"book-shop:" + x.id}))`;
       const dues = await Promise.all(
@@ -409,18 +412,18 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
       let upi = D(c.upi);
       const paid = cash.plus(upi);
       check(paid.gt(0), "Enter the cash or UPI amount received", 422);
-      check(
-        paid.lte(owed),
-        `More than this trader owes (₹${owed.toFixed(2)})`,
-        422,
+      // Most owed first; his own account last, taking whatever is left over.
+      dues.sort((a, b) =>
+        a.id === account.id ? 1 : b.id === account.id ? -1 : b.due.cmp(a.due),
       );
-      dues.sort((a, b) => b.due.cmp(a.due));
       const numbers: string[] = [];
       let first = "";
       for (const x of dues) {
-        if (!x.due.gt(0) || cash.plus(upi).isZero()) continue;
-        const cashPart = Prisma.Decimal.min(cash, x.due);
-        const upiPart = Prisma.Decimal.min(upi, x.due.minus(cashPart));
+        const last = x.id === account.id;
+        if ((!last && !x.due.gt(0)) || cash.plus(upi).isZero()) continue;
+        const cap = last ? cash.plus(upi) : x.due;
+        const cashPart = Prisma.Decimal.min(cash, cap);
+        const upiPart = Prisma.Decimal.min(upi, cap.minus(cashPart));
         cash = cash.minus(cashPart);
         upi = upi.minus(upiPart);
         const id = randomUUID();
@@ -607,13 +610,7 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
       }
       const paid = D(c.cash).plus(c.upi);
       if (paid.gt(0)) {
-        // Received now: may also clear his old balance, never more than he owes.
-        const due = await shopDue(account.id, tx);
-        check(
-          paid.lte(due),
-          `More than ${trader.name} owes (₹${due.toFixed(2)})`,
-          422,
-        );
+        // Received now: may also clear his old balance; extra is kept as advance.
         await tx.duePayment.create({
           data: {
             id: randomUUID(),
@@ -737,12 +734,9 @@ async function run(tx: Tx, actor: Actor, c: BookCommand) {
         where: { id: c.customerId },
       });
       check(shop, "Shop not found", 404);
+      // Extra money (₹10 on ₹14,490) is kept as advance: the due goes below
+      // zero and comes off the next bill.
       const due = await shopDue(shop.id, tx);
-      check(
-        paid.lte(due),
-        `More than this shop owes (₹${due.toFixed(2)})`,
-        422,
-      );
       const id = randomUUID();
       const number = await nextNumber(tx, "P");
       await tx.duePayment.create({

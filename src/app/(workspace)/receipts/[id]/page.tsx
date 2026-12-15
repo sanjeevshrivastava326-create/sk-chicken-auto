@@ -17,7 +17,6 @@ import { inr, quantity, when } from "@/lib/format";
 import { ReceiptStatus } from "@/components/book/lists";
 import { CancelControl } from "@/components/book/forms";
 import { EditLink } from "@/components/book/edit-link";
-import { ShareWhatsApp } from "@/components/book/share-whatsapp";
 import { receiptMessage, waNumber } from "@/lib/book/share";
 import { messagingEnabled } from "@/lib/integrations/whatsapp/config";
 import { db } from "@/lib/db";
@@ -128,19 +127,11 @@ export default async function ReceiptPage({
             <strong>Send this receipt to {r.shop}</strong>
             <br />
             <small className="muted">
-              Opens your WhatsApp with the message ready. Check it and tap Send.
+              Opens {r.shop}&apos;s chat in WhatsApp with the receipt typed in.
+              Tap Send. Use &ldquo;Send as PDF&rdquo; for the printed bill.
             </small>
           </p>
-          <BillShare bill={bill} />
-          <details className="bk-more">
-            <summary>Or send as a text message</summary>
-            <ShareWhatsApp
-              phone={shopPhone}
-              text={shareText}
-              primary={false}
-              label="Send text on WhatsApp"
-            />
-          </details>
+          <BillShare bill={bill} text={shareText} />
         </section>
       )}
       <article

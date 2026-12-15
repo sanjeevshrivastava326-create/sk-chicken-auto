@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Download, FileText, Image as ImageIcon } from "lucide-react";
+import { Download, FileText, Image as ImageIcon, MessageCircle } from "lucide-react";
 import { jpegToPdf } from "@/lib/book/pdf-image";
 
 export type Bill = {
@@ -329,9 +329,10 @@ async function drawBill(b: Bill): Promise<HTMLCanvasElement> {
   g.fillStyle = C.red;
   g.fillRect(pad, y, inner, 70);
   font(26, 900);
-  text("TOTAL BALANCE", pad + 24, y + 45, "left", "#ffffff");
+  const advance = Number(b.total) < 0;
+  text(advance ? "ADVANCE (PAID EXTRA)" : "TOTAL BALANCE", pad + 24, y + 45, "left", "#ffffff");
   font(32, 900);
-  text("₹ " + money(b.total), W - pad - 18, y + 47, "right", "#ffffff");
+  text("₹ " + money(Math.abs(Number(b.total))), W - pad - 18, y + 47, "right", "#ffffff");
   y += 70;
   rule(pad, tableTop, W - pad, tableTop, C.ink, 2);
   // UPI
@@ -372,6 +373,44 @@ async function drawBill(b: Bill): Promise<HTMLCanvasElement> {
   return c;
 }
 
+/** The bill as a WhatsApp message, for sending straight into the party's chat. */
+export function billText(b: Bill) {
+  const r = (v: string | number) => "₹" + money(v);
+  const head = b.period
+    ? `*${b.business} – ${b.title ?? "Statement"} ${d(b.period.from)} to ${d(b.period.to)}*`
+    : `*${b.business} – ${b.title ?? "Bill"} ${b.number}*`;
+  const lines = b.lines.map((l) =>
+    [
+      d(l.date),
+      l.shop ? l.shop : "",
+      l.birds ? `${l.birds} birds` : "",
+      `${Number(l.kg)} kg × ${r(l.rate)} = *${r(l.amount)}*`,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  );
+  const total = Number(b.total);
+  return [
+    head,
+    `Party: ${b.party}`,
+    b.period ? "" : `Date: ${d(b.billDate)}`,
+    "",
+    ...(lines.length ? lines : ["No deliveries"]),
+    b.subtotal ? `Total (all shops): *${r(b.subtotal)}*` : "",
+    `Previous balance: ${r(b.previous)}`,
+    ...b.payments.map(
+      (p) => `Received ${p.label === "UPI" ? "UPI" : "cash"} ${d(p.date)}: − ${r(p.amount)}`,
+    ),
+    total < 0
+      ? `*Advance with us: ${r(-total)}* (comes off your next bill)`
+      : `*Total balance: ${r(total)}*`,
+    b.upiId ? `\nPay by UPI: ${b.upiId}` : "",
+    `\n— ${b.business}${b.phone ? ", " + b.phone : ""}`,
+  ]
+    .filter((l, i, a) => l !== "" || (i > 0 && a[i - 1] !== ""))
+    .join("\n");
+}
+
 const blobOf = (c: HTMLCanvasElement, type: string, q?: number) =>
   new Promise<Blob>((resolve, reject) =>
     c.toBlob((b) => (b ? resolve(b) : reject()), type, q),
@@ -387,7 +426,8 @@ const billPng = async (b: Bill) => blobOf(await drawBill(b), "image/png");
 // Sends the bill: the phone's share sheet → WhatsApp Business → the shop's
 // chat. As a PDF by default (the owner's choice); a picture is one tap away.
 // On a computer it downloads the file and opens the chat.
-export function BillShare({ bill }: { bill: Bill }) {
+export function BillShare({ bill, text }: { bill: Bill; text?: string }) {
+  const chat = `https://wa.me/${bill.phoneTo}?text=${encodeURIComponent(text ?? billText(bill))}`;
   const [busy, setBusy] = useState<"pdf" | "png" | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const caption = bill.period
@@ -432,17 +472,28 @@ export function BillShare({ bill }: { bill: Bill }) {
   }
   return (
     <div className="wa-share">
-      <button
-        type="button"
+      {/* Opens this party's own chat with the bill typed in: no searching. */}
+      <a
+        href={chat}
+        target="_blank"
+        rel="noreferrer"
         className="button primary wa-share-button"
-        disabled={!!busy}
-        aria-busy={busy === "pdf"}
-        onClick={() => send("pdf")}
       >
-        <FileText size={18} aria-hidden="true" />
-        {bill.period ? "Send statement PDF on WhatsApp" : "Send bill PDF on WhatsApp"}
-      </button>
+        <MessageCircle size={18} aria-hidden="true" />
+        {bill.phoneTo
+          ? `Send ${bill.period ? "statement" : "bill"} to ${bill.party} on WhatsApp`
+          : "Send on WhatsApp"}
+      </a>
       <div className="wa-share-more">
+        <button
+          type="button"
+          className="bk-link-button"
+          disabled={!!busy}
+          aria-busy={busy === "pdf"}
+          onClick={() => send("pdf")}
+        >
+          <FileText size={15} aria-hidden="true" /> Send as PDF
+        </button>
         <button
           type="button"
           className="bk-link-button"

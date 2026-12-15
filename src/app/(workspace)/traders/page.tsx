@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { requireUser } from "@/lib/session";
 import { listTraders } from "@/lib/book/queries";
-import { count, inr } from "@/lib/format";
+import { count, inr, dueLabel } from "@/lib/format";
 import { TraderForm } from "@/components/book/trader-forms";
 export const metadata = { title: "Traders" };
 export const dynamic = "force-dynamic";
@@ -60,7 +60,7 @@ export default async function Traders({
                   <span
                     className={"bk-amount" + (Number(t.due) > 0 ? " due" : "")}
                   >
-                    {Number(t.due) > 0 ? `Due ${inr(t.due)}` : "No due"}
+                    {dueLabel(t.due)}
                   </span>
                 </div>
               </Link>

@@ -125,8 +125,10 @@ export async function PartyBillView({
           <span className="bk-stat-value">{inr(b.received)}</span>
         </div>
         <div className={"bk-stat " + (Number(b.total) > 0 ? "warn" : "")}>
-          <span className="bk-stat-label">Balance on {short(to)}</span>
-          <span className="bk-stat-value">{inr(b.total)}</span>
+          <span className="bk-stat-label">
+            {Number(b.total) < 0 ? "Advance" : "Balance"} on {short(to)}
+          </span>
+          <span className="bk-stat-value">{inr(Math.abs(Number(b.total)))}</span>
         </div>
       </section>
 

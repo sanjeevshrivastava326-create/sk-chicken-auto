@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Plus, Search } from "lucide-react";
 import { requireUser } from "@/lib/session";
 import { isAdmin, listShops, listTraders } from "@/lib/book/queries";
-import { count, inr, when } from "@/lib/format";
+import { count, inr, when, dueLabel } from "@/lib/format";
 import { NewShop } from "@/components/book/new-shop";
 export const metadata = { title: "Parties" };
 export const dynamic = "force-dynamic";
@@ -171,7 +171,7 @@ export default async function Shops({
                   <div className="bk-row-side">
                     <span className="bk-pay">Trader</span>
                     <span className={"bk-amount" + (r.due > 0 ? " due" : "")}>
-                      {r.due > 0 ? `Due ${inr(r.t.due)}` : "No due"}
+                      {dueLabel(r.t.due)}
                     </span>
                   </div>
                 </Link>
@@ -197,7 +197,7 @@ export default async function Shops({
                   <span
                     className={"bk-amount" + (Number(r.s.due) > 0 ? " due" : "")}
                   >
-                    {Number(r.s.due) > 0 ? `Due ${inr(r.s.due)}` : "No due"}
+                    {dueLabel(r.s.due)}
                   </span>
                 </div>
               </Link>

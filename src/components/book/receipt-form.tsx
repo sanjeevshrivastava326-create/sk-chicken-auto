@@ -263,31 +263,7 @@ export function ReceiptForm({
 
         <div className="bk-grid2">
           <label>
-            Weight (kg)
-            <input
-              inputMode="decimal"
-              autoFocus
-              value={kg}
-              onChange={(e) => setKg(cleanNumber(e.target.value, 3))}
-              placeholder="0.000"
-              aria-invalid={touched && !(Number(kg) > 0)}
-              className="bk-big-input"
-            />
-          </label>
-          <label>
-            Today&apos;s rate (₹ per kg)
-            <input
-              inputMode="decimal"
-              value={rate}
-              onChange={(e) => setRate(cleanNumber(e.target.value))}
-              onFocus={(e) => e.currentTarget.select()}
-              placeholder="0.00"
-              aria-invalid={touched && !(Number(rate) > 0)}
-              className="bk-big-input"
-            />
-          </label>
-          <label>
-            No. of birds (optional)
+            Birds (optional)
             <input
               inputMode="numeric"
               value={birds}
@@ -297,6 +273,31 @@ export function ReceiptForm({
               placeholder="e.g. 160"
             />
           </label>
+          <label>
+            Weight (kg)
+            <input
+              inputMode="decimal"
+              autoFocus
+              value={kg}
+              onChange={(e) => setKg(cleanNumber(e.target.value, 3))}
+              placeholder="0.000"
+              aria-invalid={touched && !(Number(kg) > 0)}
+            />
+          </label>
+          <label>
+            Rate (₹ per kg)
+            <input
+              inputMode="decimal"
+              value={rate}
+              onChange={(e) => setRate(cleanNumber(e.target.value))}
+              onFocus={(e) => e.currentTarget.select()}
+              placeholder="0.00"
+              aria-invalid={touched && !(Number(rate) > 0)}
+            />
+          </label>
+          <p className="bk-line-amount">
+            Amount <strong>{rupees(amount)}</strong>
+          </p>
         </div>
         {shop.rate && (
           <p className="muted bk-rate-hint">

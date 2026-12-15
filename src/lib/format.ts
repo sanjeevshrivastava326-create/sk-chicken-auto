@@ -61,3 +61,9 @@ export function greeting(now = new Date()) {
 /** "1 receipt", "3 receipts". */
 export const count = (n: number, one: string, many = one + "s") =>
   `${n} ${n === 1 ? one : many}`;
+
+/** "Due ₹500", "Advance ₹10" (paid extra, comes off the next bill) or "No due". */
+export const dueLabel = (v: unknown) => {
+  const n = Number(v) || 0;
+  return n > 0.004 ? `Due ${inr(n)}` : n < -0.004 ? `Advance ${inr(-n)}` : "No due";
+};

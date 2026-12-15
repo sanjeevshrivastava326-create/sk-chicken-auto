@@ -125,8 +125,10 @@ export default async function ShopPage({
       )}
       <section className="bk-stats" aria-label="Shop summary">
         <div className={"bk-stat " + (Number(shop.due) > 0 ? "warn" : "")}>
-          <span className="bk-stat-label">Due now</span>
-          <span className="bk-stat-value">{inr(shop.due)}</span>
+          <span className="bk-stat-label">
+            {Number(shop.due) < 0 ? "Advance" : "Due now"}
+          </span>
+          <span className="bk-stat-value">{inr(Math.abs(Number(shop.due)))}</span>
           {Number(shop.openingDue) > 0 && (
             <span className="bk-stat-foot">
               Includes old due {inr(shop.openingDue)}

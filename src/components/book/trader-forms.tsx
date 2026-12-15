@@ -230,7 +230,7 @@ export function TraderCollectForm({
       onSubmit={async (e) => {
         e.preventDefault();
         if (edit) {
-          const r = await send(
+          const r = await send<{ number: string }>(
             {
               type: "collectDue",
               requestId: requestId.current,
@@ -245,7 +245,7 @@ export function TraderCollectForm({
             },
             "Payment updated",
           );
-          if (r) router.push(`/traders/${traderId}#t-payments`);
+          if (r) router.push(`/traders/${traderId}?paid=${r.number}`);
           return;
         }
         const r = await send<{ numbers: string[] }>(
@@ -327,12 +327,15 @@ export function TraderCollectForm({
           : "If he has shops under him, the money is shared across them, the one that owes most first."}
       </p>
       {paid > due + 0.001 && (
-        <p className="form-error">More than this trader owes.</p>
+        <p className="bk-advance-note">
+          {rupees(paid - Math.max(due, 0))} extra will be kept as advance and
+          taken off his next bill.
+        </p>
       )}
       <ErrorLine error={error} />
       <button
         className="primary bk-save"
-        disabled={busy || !(paid > 0) || paid > due + 0.001}
+        disabled={busy || !(paid > 0)}
       >
         {busy
           ? "Saving…"
@@ -549,15 +552,17 @@ export function TraderReceiptForm({
       </div>
       <dl className="bk-trader-sum">
         <div className={balance > 0 ? "warn" : ""}>
-          <dt>Balance after this</dt>
-          <dd>{rupees(balance)}</dd>
+          <dt>{balance < 0 ? "Advance after this" : "Balance after this"}</dt>
+          <dd>{rupees(Math.abs(balance))}</dd>
         </div>
       </dl>
       {balance < -0.001 && (
-        <p className="form-error">Received is more than {traderName} owes.</p>
+        <p className="bk-advance-note">
+          {rupees(-balance)} extra will be kept as advance for {traderName}.
+        </p>
       )}
       <ErrorLine error={error} />
-      <button className="primary bk-save" disabled={busy || !ready || balance < -0.001}>
+      <button className="primary bk-save" disabled={busy || !ready}>
         {busy
           ? "Saving…"
           : `${edit ? "Save changes" : "Save trader receipt"} · ${rupees(sum)}`}

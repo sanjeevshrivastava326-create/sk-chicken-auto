@@ -226,19 +226,22 @@ export function CollectForm({
             <dd>{rupees(paid)}</dd>
           </div>
           <div className={due - paid > 0 ? "warn" : ""}>
-            <dt>Due left</dt>
-            <dd>{rupees(Math.max(due - paid, 0))}</dd>
+            <dt>{due - paid < 0 ? "Advance" : "Due left"}</dt>
+            <dd>{rupees(Math.abs(due - paid))}</dd>
           </div>
         </dl>
         {paid > due + 0.001 && (
-          <p className="form-error">More than this shop owes.</p>
+          <p className="bk-advance-note">
+            {rupees(paid - Math.max(due, 0))} extra will be kept as advance and
+            taken off the next bill.
+          </p>
         )}
       </section>
       <div className="bk-savebar">
         <ErrorLine error={error} />
         <button
           className="primary bk-save"
-          disabled={busy || !(paid > 0) || paid > due + 0.001}
+          disabled={busy || !(paid > 0)}
         >
           {busy
             ? "Saving…"

@@ -13,8 +13,8 @@ import {
 import { CancelControl } from "@/components/book/forms";
 import { EditLink, EditingNote } from "@/components/book/edit-link";
 import { ShareWhatsApp } from "@/components/book/share-whatsapp";
-import { reminderMessage, waNumber } from "@/lib/book/share";
-import { count, inr, when } from "@/lib/format";
+import { paymentMessage, reminderMessage, waNumber } from "@/lib/book/share";
+import { count, inr, when, dueLabel } from "@/lib/format";
 import {
   RemoveFromTrader,
   TraderCollectForm,
@@ -47,6 +47,9 @@ export default async function TraderPage({
   const mine = all.filter((s) => s.traderId === id);
   const others = all.filter((s) => s.traderId !== id && s.active);
   const paid = sp.paid;
+  // The payment just saved (one per shop when shared), to send to him.
+  const paidNumbers = new Set((paid ?? "").split(",").filter(Boolean));
+  const justPaid = payments.filter((p) => paidNumbers.has(p.number));
   const due = Number(trader.due);
   const wa = waNumber(trader.whatsapp || trader.mobile);
   return (
@@ -57,9 +60,28 @@ export default async function TraderPage({
           <CircleCheck aria-hidden="true" />
           <div>
             <strong>Payment saved</strong>
-            <span>Shared across his shops as {paid.split(",").join(", ")}.</span>
+            <span>Send him the payment receipt on WhatsApp.</span>
           </div>
         </div>
+      )}
+      {justPaid.length > 0 && (
+        <section className="bk-share-card" aria-label="Send payment receipt">
+          <ShareWhatsApp
+            phone={wa}
+            label="Share payment on WhatsApp"
+            text={paymentMessage(
+              {
+                number: justPaid.map((p) => p.number).join(", "),
+                date: justPaid[0].date,
+                shop: trader.name,
+                cash: justPaid.reduce((a, p) => a + Number(p.cash), 0).toFixed(2),
+                upi: justPaid.reduce((a, p) => a + Number(p.upi), 0).toFixed(2),
+              },
+              trader.due,
+              settings,
+            )}
+          />
+        </section>
       )}
       <header className="bk-title-row">
         <div>
@@ -82,8 +104,10 @@ export default async function TraderPage({
 
       <section className="bk-stats" aria-label="Trader summary">
         <div className={"bk-stat " + (due > 0 ? "warn" : "")}>
-          <span className="bk-stat-label">Due now</span>
-          <span className="bk-stat-value">{inr(trader.due)}</span>
+          <span className="bk-stat-label">
+            {Number(trader.due) < 0 ? "Advance" : "Due now"}
+          </span>
+          <span className="bk-stat-value">{inr(Math.abs(Number(trader.due)))}</span>
         </div>
         <div className="bk-stat">
           <span className="bk-stat-label">Old due</span>
@@ -179,7 +203,7 @@ export default async function TraderPage({
                   <span
                     className={"bk-amount" + (Number(s.due) > 0 ? " due" : "")}
                   >
-                    {Number(s.due) > 0 ? `Due ${inr(s.due)}` : "No due"}
+                    {dueLabel(s.due)}
                   </span>
                   <Link
                     href={`/receipts/new?shop=${s.id}`}

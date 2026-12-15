@@ -130,16 +130,7 @@ it("BK-04 drivers see only their own receipts", async () => {
   expect(theirs.every((r) => r.driverId === driver)).toBe(true);
 });
 
-it("BK-05 due payment cannot exceed the due and lowers it", async () => {
-  await expect(
-    book(driver, {
-      type: "collectDue",
-      requestId: randomUUID(),
-      customerId: shopId,
-      cash: "900",
-      upi: "0",
-    }),
-  ).rejects.toMatchObject({ status: 422 });
+it("BK-05 due payment lowers the due (extra would be advance: BK-ADV)", async () => {
   const p = await book(driver, {
     type: "collectDue",
     requestId: randomUUID(),
@@ -802,9 +793,6 @@ it("BK-20 a trader holds several shops; one payment is shared, the biggest due f
   await book(owner, cmd); // same request again: saved once
   expect(await due()).toBe("800.00");
   await expect(
-    book(owner, { ...cmd, requestId: randomUUID(), cash: "900" }),
-  ).rejects.toMatchObject({ status: 422 });
-  await expect(
     book(driver, { ...cmd, requestId: randomUUID(), cash: "10" }),
   ).rejects.toMatchObject({ status: 403 });
   // Taking a shop out of the trader moves its due out too.
@@ -1019,18 +1007,6 @@ it("BK-TR trader receipt: a line per drop, received money, balance, hidden accou
   const v2 = await traderReceipt(r2.batch);
   expect(v2?.previous).toBe("14128.50");
   expect(v2?.balance).toBe("15128.50");
-  // Cannot receive more than he owes.
-  await expect(
-    book(owner, {
-      type: "createTraderReceipt",
-      requestId: randomUUID(),
-      traderId: t.id,
-      lines: [{ deliveredAt: "X", kg: "1", rate: "100" }],
-      cash: "99999",
-      upi: "0",
-      upiRef: "",
-    }),
-  ).rejects.toMatchObject({ status: 422 });
   // The trader's dated bill shows where each line was delivered.
   const bill = await partyBill([account!], v!.date, v!.date);
   expect(bill.lines.map((l) => l.shop)).toContain("Raju Chicken, Gate 2");
@@ -1174,4 +1150,35 @@ it("BK-WEEK weekly statement for all parties includes trader receipts, old due a
   expect((await weeklyParties(wk.from, wk.to)).some((p) => p.id === t.id)).toBe(false);
   const row = (await weeklyParties(wk.from, wk.to, undefined, { all: true })).find((p) => p.id === t.id);
   expect(row).toMatchObject({ kind: "trader", week: "1000.00", paid: "300.00", due: "1700.00" });
+});
+
+it("BK-ADV extra money is kept as advance and comes off the next bill (shops and traders)", async () => {
+  const s = await book(owner, {
+    type: "createShop", name: "Advance Shop " + randomUUID().slice(0, 6),
+    mobile: "9876500009", openingDue: "14490",
+  });
+  const p = await book(owner, {
+    type: "collectDue", requestId: randomUUID(), customerId: s.id, cash: "14500", upi: "0",
+  });
+  expect(p.due).toBe("-10.00");
+  expect((await shopDue(s.id)).toFixed(2)).toBe("-10.00");
+  await book(owner, {
+    type: "createReceipt", requestId: randomUUID(), customerId: s.id,
+    kg: "10", rate: "100", cash: "0", upi: "0",
+  });
+  expect((await shopDue(s.id)).toFixed(2)).toBe("990.00");
+  // Trader pays 50 more than he owes: the extra sits on his own account.
+  const t = await book(owner, {
+    type: "createTrader", name: "Advance Agent " + randomUUID().slice(0, 6),
+    mobile: "9876500010", weeklyBill: false, openingDue: "1000",
+  });
+  await book(owner, { type: "collectTrader", requestId: randomUUID(), traderId: t.id, cash: "1050", upi: "0" });
+  expect((await listTraders({ id: t.id }))[0].due).toBe("-50.00");
+  const r = await book(owner, {
+    type: "createTraderReceipt", requestId: randomUUID(), traderId: t.id,
+    lines: [{ deliveredAt: "Z", kg: "1", rate: "100" }], cash: "0", upi: "0", upiRef: "",
+  });
+  const v = await traderReceipt(r.batch);
+  expect(v?.previous).toBe("-50.00");
+  expect(v?.balance).toBe("50.00");
 });
