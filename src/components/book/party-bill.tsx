@@ -56,7 +56,7 @@ export async function PartyBillView({
   const isLast = from === lastWeek.from && to === lastWeek.to;
   const bill: Bill = {
     number: `${from}-to-${to}`,
-    title: "Bill",
+    title: "Statement",
     business: settings.businessName,
     tagline: settings.tagline,
     terms: settings.paymentTerms,
@@ -114,7 +114,7 @@ export async function PartyBillView({
           <span className="bk-stat-foot">old balance</span>
         </div>
         <div className="bk-stat">
-          <span className="bk-stat-label">Chicken</span>
+          <span className="bk-stat-label">Taken (chicken)</span>
           <span className="bk-stat-value">{inr(b.charged)}</span>
           <span className="bk-stat-foot">
             {b.lines.length} receipt{b.lines.length === 1 ? "" : "s"}
@@ -133,14 +133,14 @@ export async function PartyBillView({
       <section className="bk-share-card" aria-label="Send bill">
         <p>
           <strong>
-            {party}: bill for {short(from)} – {short(to)}
+            {party}: statement for {short(from)} – {short(to)}
           </strong>
         </p>
         <BillShare bill={bill} />
       </section>
 
       <section className="bk-section" aria-labelledby="bill-lines">
-        <h2 id="bill-lines">Receipts on this bill</h2>
+        <h2 id="bill-lines">Chicken taken</h2>
         {b.lines.length ? (
           <ul className="bk-rows">
             {b.lines.map((l) => (
@@ -166,7 +166,7 @@ export async function PartyBillView({
         )}
         {b.payments.length > 0 && (
           <>
-            <h2>Payments on this bill</h2>
+            <h2>Money paid</h2>
             <ul className="bk-rows">
               {b.payments.map((p) => (
                 <li key={p.date + p.label} className="bk-row">

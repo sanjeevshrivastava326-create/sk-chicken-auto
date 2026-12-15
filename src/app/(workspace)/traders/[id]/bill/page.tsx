@@ -26,7 +26,7 @@ export default async function TraderBill({
     <div className="bk-page">
       <header className="bk-title-row">
         <div>
-          <h1>Bill for {trader.name}</h1>
+          <h1>Statement for {trader.name}</h1>
           <p className="muted">
             All his receipts (his shops and trader receipts) in one bill.
           </p>

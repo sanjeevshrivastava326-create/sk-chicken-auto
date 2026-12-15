@@ -1159,3 +1159,19 @@ it("BK-TRDUE trader old due on create and edit; his payments can be edited", asy
   // A trader without old due gets no account until needed; shops list never shows accounts.
   expect((await listShops()).some((s) => s.traderId === t.id)).toBe(false);
 });
+
+it("BK-WEEK weekly statement for all parties includes trader receipts, old due and payments", async () => {
+  const t = await book(owner, {
+    type: "createTrader", name: "Week Agent " + randomUUID().slice(0, 6),
+    mobile: "9876500008", weeklyBill: false, openingDue: "1000",
+  });
+  await book(owner, {
+    type: "createTraderReceipt", requestId: randomUUID(), traderId: t.id,
+    lines: [{ deliveredAt: "Y", kg: "10", rate: "100" }], cash: "300", upi: "0", upiRef: "",
+  });
+  const wk = weekOf(businessDate());
+  // Not a weekly payer: only on "all parties".
+  expect((await weeklyParties(wk.from, wk.to)).some((p) => p.id === t.id)).toBe(false);
+  const row = (await weeklyParties(wk.from, wk.to, undefined, { all: true })).find((p) => p.id === t.id);
+  expect(row).toMatchObject({ kind: "trader", week: "1000.00", paid: "300.00", due: "1700.00" });
+});

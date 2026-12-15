@@ -283,7 +283,7 @@ export function simpleNav(admin: boolean): {
               permission: "bookAdmin",
             },
             {
-              ...item("/bills", "Weekly bills", "book", "week statement invoice"),
+              ...item("/bills", "Weekly statements", "book", "week statement bill invoice weekend"),
               permission: "bookAdmin",
             },
             item("/drivers", "Drivers", "truck", "cash advance handover"),

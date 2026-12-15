@@ -1160,31 +1160,67 @@ export async function partyBill(
   };
 }
 
-/** Parties the owner bills weekly: traders, and shops not under a trader. */
-export async function weeklyParties(from: string, to: string, c: Client = db) {
-  const [traders, shops] = await Promise.all([
+/**
+ * Parties for the weekly statement: traders (their shops and own account
+ * together) and shops not under a trader. Weekly payers only, or with `all`
+ * every active party that took chicken, paid, or owes.
+ */
+export async function weeklyParties(
+  from: string,
+  to: string,
+  c: Client = db,
+  opts: { all?: boolean } = {},
+) {
+  const [traders, shops, accounts] = await Promise.all([
     listTraders({}, c),
     listShops({}, c),
+    c.customer.findMany({
+      where: { traderAccount: true },
+      select: { id: true, traderId: true },
+    }),
   ]);
   const out: {
     kind: "trader" | "shop";
     id: string;
     name: string;
     shops: number;
+    weekly: boolean;
     week: string;
+    paid: string;
     due: string;
   }[] = [];
-  for (const t of traders.filter((t) => t.weeklyBill && t.active)) {
-    const ids = shops.filter((s) => s.traderId === t.id).map((s) => s.id);
+  const take = (b: PartyBill, weekly: boolean) =>
+    opts.all
+      ? Number(b.charged) > 0 || Number(b.received) > 0 || Number(b.total) !== 0
+      : weekly;
+  for (const t of traders.filter((t) => t.active && (opts.all || t.weeklyBill))) {
+    const ids = [
+      ...shops.filter((s) => s.traderId === t.id).map((s) => s.id),
+      ...accounts.filter((a) => a.traderId === t.id).map((a) => a.id),
+    ];
     const b = await partyBill(ids, from, to, c);
-    out.push({ kind: "trader", id: t.id, name: t.name, shops: ids.length, week: b.charged, due: b.total });
+    if (take(b, t.weeklyBill))
+      out.push({
+        kind: "trader", id: t.id, name: t.name, shops: t.shops, weekly: t.weeklyBill,
+        week: b.charged, paid: b.received, due: b.total,
+      });
   }
-  const weeklyTrader = new Set(traders.filter((t) => t.weeklyBill).map((t) => t.id));
+  // Shops under a trader listed here are on his statement.
+  const underTrader = new Set(
+    traders.filter((t) => t.active && (opts.all || t.weeklyBill)).map((t) => t.id),
+  );
   for (const s of shops.filter(
-    (s) => s.weeklyBill && s.active && !(s.traderId && weeklyTrader.has(s.traderId)),
+    (s) =>
+      s.active &&
+      (opts.all || s.weeklyBill) &&
+      !(s.traderId && underTrader.has(s.traderId)),
   )) {
     const b = await partyBill([s.id], from, to, c);
-    out.push({ kind: "shop", id: s.id, name: s.name, shops: 1, week: b.charged, due: b.total });
+    if (take(b, s.weeklyBill))
+      out.push({
+        kind: "shop", id: s.id, name: s.name, shops: 1, weekly: s.weeklyBill,
+        week: b.charged, paid: b.received, due: b.total,
+      });
   }
   return out;
 }

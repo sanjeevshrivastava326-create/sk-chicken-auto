@@ -22,7 +22,7 @@ export default async function ShopBill({
     <div className="bk-page">
       <header className="bk-title-row">
         <div>
-          <h1>Bill for {shop.name}</h1>
+          <h1>Statement for {shop.name}</h1>
           <p className="muted">
             All receipts of these dates in one bill.
           </p>

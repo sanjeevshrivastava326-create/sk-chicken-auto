@@ -391,7 +391,7 @@ export function BillShare({ bill }: { bill: Bill }) {
   const [busy, setBusy] = useState<"pdf" | "png" | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const caption = bill.period
-    ? `${bill.business} – Bill ${d(bill.period.from)} to ${d(bill.period.to)}`
+    ? `${bill.business} – ${bill.title ?? "Bill"} ${d(bill.period.from)} to ${d(bill.period.to)}`
     : `${bill.business} – Bill ${bill.number}`;
   const base = `Bill-${bill.number.replace(/[^A-Za-z0-9-]+/g, "-")}`;
   const download = (blob: Blob, name: string) => {
@@ -440,7 +440,7 @@ export function BillShare({ bill }: { bill: Bill }) {
         onClick={() => send("pdf")}
       >
         <FileText size={18} aria-hidden="true" />
-        Send bill PDF on WhatsApp
+        {bill.period ? "Send statement PDF on WhatsApp" : "Send bill PDF on WhatsApp"}
       </button>
       <div className="wa-share-more">
         <button
