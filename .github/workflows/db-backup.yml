@@ -1,0 +1,37 @@
+name: Daily database backup (encrypted)
+# This repo is public, so every backup is encrypted (AES-256) with the
+# BACKUP_PASSWORD secret before it is saved. Without that password the file
+# is unreadable. Backups are kept 90 days under each run's "Artifacts".
+on:
+  schedule:
+    - cron: "30 20 * * *" # 2:00 AM India time, every day
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency: db-backup
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Dump and encrypt (read-only database login)
+        env:
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+        run: |
+          test -n "$DATABASE_URL" && test -n "$BACKUP_PASSWORD" || { echo "Add the BACKUP_DATABASE_URL and BACKUP_PASSWORD secrets"; exit 1; }
+          day=$(TZ=Asia/Kolkata date +%F)
+          echo "DAY=$day" >> "$GITHUB_ENV"
+          umask 077
+          docker run --rm -e U="$DATABASE_URL" postgres:18 \
+            sh -c 'pg_dump -Fc --no-owner --no-privileges "$U"' > db.dump
+          test "$(stat -c %s db.dump)" -gt 10000 || { echo "Backup too small"; exit 1; }
+          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt \
+            -pass env:BACKUP_PASSWORD -in db.dump -out "sk-chicken-$day.dump.enc"
+          shred -u db.dump
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sk-chicken-db-${{ env.DAY }}
+          path: sk-chicken-${{ env.DAY }}.dump.enc
+          retention-days: 90
+          if-no-files-found: error
